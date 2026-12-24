@@ -22,7 +22,8 @@ _COMPANION = {
     ),
     Line.HOLD: ("बहुत अच्छा! मैं {name} हूँ, एक AI असिस्टेंट। एक मिनट रुकिए, मैं {user} को बुलाती हूँ।"),
     Line.STILL_HOLDING: "बस थोड़ा और रुकिए।",
-    Line.HANDOVER: "{user} अब लाइन पर हैं। आप दोनों बात कीजिए, मैं जाती हूँ।",
+    # Short, because two people are waiting to talk.
+    Line.HANDOVER: "लीजिए, {user} लाइन पर हैं।",
     Line.COMPANION_INTRO: (
         "लगता है {user} अभी व्यस्त हैं। मैं {name} हूँ, एक AI, इंसान नहीं। "
         "चाहें तो हम थोड़ी बात करें? आज का दिन कैसा रहा?"

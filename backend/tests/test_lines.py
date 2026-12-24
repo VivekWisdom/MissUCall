@@ -50,5 +50,5 @@ def test_names_cannot_rewrite_the_script(bad):
 
 def test_instructions_carry_the_safety_rules():
     text = companion.instructions("रोहन", "मौसी")
-    for phrase in ("you are an AI", "medical, legal or financial", "112"):
+    for phrase in ("you are an AI", "medical, legal or financial", "112", "not an assistant"):
         assert phrase in text

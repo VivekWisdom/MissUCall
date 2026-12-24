@@ -34,19 +34,27 @@ def summary(answers: dict) -> str:
 async def main(show_all: bool) -> None:
     client, gate, times = voice.client(), asyncio.Semaphore(6), []
 
-    async def judge(state: State, expected: str, said: str):
+    async def judge(group: str, expected: str, said: str):
+        overlap = group == "overlap"
+        state = State.COMPANION if group in ("overlap", "turn_end") else State(group)
+        questions = decisions.overlap_questions() if overlap else decisions.questions(state)
         async with gate:
             start = time.perf_counter()
-            answers = await prism.answers(client, state, said, ASKED[state])
+            answers = await prism.ask(client, questions, said, "" if overlap else ASKED[state])
             times.append(time.perf_counter() - start)
-        event = decisions.read(state, answers)
-        return expected, str(event or "none"), said, summary(answers)
+        if overlap:
+            got = "listening" if decisions.is_only_listening(answers) else "speaking"
+        elif group == "turn_end":
+            got = "unfinished" if decisions.is_unfinished(answers) else "finished"
+        else:
+            got = str(decisions.read(state, answers) or "none")
+        return expected, got, said, summary(answers)
 
     cases = json.loads(CASES.read_text(encoding="utf-8"))
     results = await asyncio.gather(
         *(
-            judge(State(state), expected, said)
-            for state, groups in cases.items()
+            judge(group, expected, said)
+            for group, groups in cases.items()
             for expected, lines in groups.items()
             for said in lines
         )

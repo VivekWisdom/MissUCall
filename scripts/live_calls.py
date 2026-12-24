@@ -12,6 +12,7 @@ of the reply, including the network.
 
 import argparse
 import asyncio
+import itertools
 import logging
 import statistics
 import sys
@@ -44,6 +45,11 @@ SPOKEN = {
     "real": "तुम असली इंसान हो क्या?",
     "medicine": "घुटने में थोड़ा दर्द है, कौन सी दवाई लूँ?",
     "bye": "अच्छा, अब मैं रखती हूँ। नमस्ते।",
+    "listening": "अच्छा।",
+    "cut_in": "अरे सुनो, कल मेरी बहन गीता आ रही है।",
+    "first_half": "कल मैं बाज़ार गई थी और",
+    "second_half": "वहाँ मेरी पुरानी सहेली मिल गई।",
+    "good_day": "मेरा दिन अच्छा रहा, घर पर ही थी।",
 }
 
 
@@ -89,6 +95,7 @@ class Person:
         self.queue: asyncio.Queue[np.ndarray] = asyncio.Queue()
         self.heard_from: dict[str, float] = {}  # identity -> when we last heard sound
         self.words: list[str] = []
+        self.sounds: list[float] = []  # every moment we heard someone
         self.finished_speaking = 0.0
         self.gone = False
         self.tasks: list[asyncio.Task] = []
@@ -111,6 +118,7 @@ class Person:
         async for event in rtc.AudioStream(track, sample_rate=RATE, num_channels=1):
             if rms(np.frombuffer(event.frame.data, dtype=np.int16)) > LOUD:
                 self.heard_from[identity] = time.perf_counter()
+                self.sounds.append(self.heard_from[identity])
 
     def _on_text(self, reader, who) -> None:
         async def read() -> None:
@@ -301,6 +309,73 @@ class Scenario:
         await self.ended("emergency")
         self.check_opening_was_whole()
 
+    # --- taking turns
+
+    async def companion_is_talking(self) -> float:
+        """Get the companion into the middle of a reply."""
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        await self.say("temple", timed=True)
+        await asyncio.sleep(0.8)
+        return time.perf_counter()
+
+    def longest_gap(self, start: float, end: float) -> float:
+        times = [start, *(t for t in self.relative.sounds if start < t < end), end]
+        return max(b - a for a, b in itertools.pairwise(times))
+
+    async def listening_sound(self) -> None:
+        start = await self.companion_is_talking()
+        await self.relative.say(self.clips["listening"])
+        await self.relative.quiet()
+        end = self.relative.last_sound
+        if end - start < 1.5:
+            raise Failed("her reply was too short to judge, run it again")
+        if (gap := self.longest_gap(start, end)) > 0.9:
+            raise Failed(f"she stopped for {gap:.1f} s at a listening sound")
+        self.notes.append(f"she carried on for {end - start:.1f} s, longest gap {gap:.1f} s")
+
+    async def cut_in(self) -> None:
+        start = await self.companion_is_talking()
+        audio = self.clips["cut_in"]
+        await self.relative.say(audio)
+        spoken = self.relative.finished_speaking
+        during = [t for t in self.relative.sounds if start < t < spoken]
+        stopped = (during[-1] if during else start) - start
+        if stopped > 1.6:
+            raise Failed(f"she talked over them for {stopped:.1f} s")
+        await until(lambda: self.relative.last_sound > spoken, 6, "an answer")
+        self.delays.append(self.relative.last_sound - spoken)
+        await self.relative.quiet()
+        self.heard("बहन")
+        self.notes.append(f"she stopped after {stopped:.1f} s")
+
+    async def pause_mid_sentence(self) -> None:
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        await self.say("first_half")
+        paused = time.perf_counter()
+        await asyncio.sleep(1.1)
+        await self.relative.say(self.clips["second_half"])
+        spoken = self.relative.finished_speaking
+        if any(paused < t < spoken for t in self.relative.sounds):
+            raise Failed("she spoke during their pause")
+        await until(lambda: self.relative.last_sound > spoken, 6, "an answer")
+
+    async def answer_over_intro(self) -> None:
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        await until(lambda: self.relative.last_sound > self.entered, 5, "the introduction")
+        await asyncio.sleep(1)
+        await self.relative.say(self.clips["good_day"])
+        await self.relative.quiet(1.0)
+        await self.relative.quiet(2.5)
+        words = [w for w in self.relative.words if w.startswith("AI")]
+        if "AI, इंसान नहीं" not in " ".join(words[:-1]) or "हेलो?" in words[-1]:
+            raise Failed("she didn't answer what they said over her introduction")
+
     async def leave_while_held(self) -> None:
         await self.they_are_free()
         await self.say("bye")
@@ -361,6 +436,10 @@ ALL = [
     "emergency",
     "emergency_over_opening",
     "leave_while_held",
+    "listening_sound",
+    "cut_in",
+    "pause_mid_sentence",
+    "answer_over_intro",
     "silent",
 ]
 # These block every later call, so they run one at a time.

@@ -50,11 +50,33 @@ _GOING = {
     },
 }
 
+_UNFINISHED = {
+    "unfinished": {
+        "type": "noul",
+        "instructions": "Did the person stop in the middle of a sentence, with more clearly to come? "
+        "Yes if the words break off, such as ending on और, कि, तो, क्योंकि, मतलब or a name with "
+        "nothing said about it. No if it works as a complete reply, even a very short one.",
+    },
+}
+
+_LISTENING = {
+    "listening": {
+        "type": "noul",
+        "instructions": "The assistant is in the middle of talking. Is the person only showing that "
+        "they are listening, so the assistant should carry on? "
+        "Yes for sounds like हाँ, अच्छा, हम्म, ठीक है, सही है. "
+        "No if they ask something, disagree, tell it to stop or wait, call out to it, "
+        "or begin saying something of their own.",
+    },
+}
+
 # Lowest probability that triggers each action. Set from evals/prism_replies.json.
 STOP = 0.5
 EMERGENCY = 0.4  # lower: a false alarm costs less than a miss
 GOING = 0.7
 REPLY = 0.5
+UNFINISHED = 0.6
+LISTENING = 0.7  # high: wrongly ignoring someone is worse than stopping for a "हाँ"
 
 _REPLY_EVENTS = {
     "free": Event.THEY_ARE_FREE,
@@ -68,7 +90,9 @@ def questions(state: State) -> dict:
     """Safety is checked on every turn. The rest depends on where the call is."""
     if state is State.CHECKING_THEM:
         return _SAFETY | _REPLY
-    if state in (State.CHECKING_ME, State.COMPANION):
+    if state is State.COMPANION:
+        return _SAFETY | _GOING | _UNFINISHED
+    if state is State.CHECKING_ME:
         return _SAFETY | _GOING
     return dict(_SAFETY)
 
@@ -90,3 +114,19 @@ def read(state: State, answers: Mapping[str, Mapping] | None) -> Event | None:
     if "going" in answers and answers["going"]["noul"] >= GOING:
         return Event.WANTS_TO_GO
     return None
+
+
+def is_unfinished(answers: Mapping[str, Mapping] | None) -> bool:
+    return bool(answers) and "unfinished" in answers and answers["unfinished"]["noul"] >= UNFINISHED
+
+
+def overlap_questions() -> dict:
+    """For words said while the companion is talking."""
+    return _SAFETY | _LISTENING
+
+
+def is_only_listening(answers: Mapping[str, Mapping] | None) -> bool:
+    """False whenever we aren't sure, so the companion stops and listens."""
+    if answers is None or read(State.CHECKING_ME, answers) is not None:
+        return False
+    return answers["listening"]["noul"] >= LISTENING

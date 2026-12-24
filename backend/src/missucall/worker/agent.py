@@ -13,6 +13,7 @@ from livekit.agents import (
     JobContext,
     StopResponse,
     room_io,
+    stt,
 )
 from livekit.agents.utils.audio import audio_frames_from_file
 from livekit.plugins import sarvam
@@ -32,6 +33,9 @@ STILL_HOLDING_AFTER = 13
 CHAT_LIMIT_SECONDS = 10 * 60
 SILENCE_SECONDS = 9
 MAX_SILENCE_PROMPTS = 2
+PATIENCE_SECONDS = 1.2  # extra silence allowed when they pause in the middle of a sentence
+AFTER_LINE_SECONDS = 0.3  # gap before answering something said over a fixed line
+OVERLAPPED_ANSWER_SECONDS = 1.0  # a "हाँ" this close to the end of our question answers it
 LAST_WORDS_SECONDS = 8  # how long our goodbye waits for them to finish a sentence
 SAMPLE_RATE = 24000
 # Silence that ends a turn. Saaras waits 1000 ms by default, which was over half the delay the
@@ -83,9 +87,22 @@ class Companion(Agent):
 
     async def on_user_turn_completed(self, turn_ctx, new_message) -> None:
         """Prism reads every turn first. The chat model answers only in the companion state."""
-        self._call.turns.add(new_message.id)
-        if await self._call.check(new_message.text_content or ""):
+        said = new_message.text_content or ""
+        self._call.turns.append(said)
+        if await self._call.check(said):
+            # LiveKit forgets a turn that gets no reply. Keep it, so she never asks about it again.
+            self._call.turns.remove(said)
+            history = self.chat_ctx.copy()
+            history.items.append(new_message)
+            await self.update_chat_ctx(history)
             raise StopResponse()
+
+    async def stt_node(self, audio, model_settings):
+        """Leave out "हाँ" and "अच्छा" said while she talks, so that she carries on."""
+        async for event in Agent.default.stt_node(self, audio, model_settings):
+            if isinstance(event, stt.SpeechEvent) and await self._call.is_only_listening(event):
+                continue
+            yield event
 
 
 class Call:
@@ -104,7 +121,9 @@ class Call:
         self.timers: list[asyncio.Task] = []
         self.watcher: asyncio.Task | None = None
         self.left = False
-        self.turns: set[str] = set()  # turns that came through the agent's own hook
+        self.turns: list[str] = []  # turns that came through the agent's own hook
+        self.owed: asyncio.Task | None = None  # a reply waiting for them to finish
+        self.listening_sound = ("", 0.0)  # the last one, and when
         self.checks: set[asyncio.Task] = set()  # turns Prism is reading
         self.disclosed = asyncio.Event()  # set once the opening has played in full
 
@@ -167,6 +186,7 @@ class Call:
         for timer in self.timers:
             timer.cancel()
         self.timers.clear()
+        self.cancel_owed_reply()
         if self.action and self.action is not asyncio.current_task():
             self.action.cancel()
         self.action = asyncio.create_task(self.perform(move))
@@ -238,6 +258,7 @@ class Call:
         self.left = True
         if self.watcher:
             self.watcher.cancel()
+        self.cancel_owed_reply()
         try:
             await self.session.aclose()
             if hang_up and RELATIVE in self.ctx.room.remote_participants:
@@ -300,12 +321,13 @@ class Call:
         """Work out what a turn means. True if the chat model should stay quiet."""
         if not said.strip():
             return True
+        self.cancel_owed_reply()  # they went on, so one reply will cover it all
         # "Hello?" said over the opening isn't an answer to its question.
         safety_only = over_line and not self.disclosed.is_set()
         await self.disclosed.wait()  # nothing cuts the AI disclosure short
         state = self.flow.state
         started = time.perf_counter()
-        event = await prism.understand(self.sarvam, state, said, self.last_said)
+        event, unfinished = await prism.understand(self.sarvam, state, said, self.last_said)
         logger.info("Prism %.2f s in %s: %s", time.perf_counter() - started, state, event)
         if safety_only or self.flow.state is not state:
             # Not an answer, or the call moved on while Prism was reading. Only safety matters.
@@ -317,16 +339,79 @@ class Call:
             event = Event.GAVE_TIME
         if event and self.dispatch(event):
             return True
-        return state is not State.COMPANION
+        if state is not State.COMPANION:
+            return True
+        if over_line:
+            self.owe_reply(AFTER_LINE_SECONDS)
+        elif unfinished or self.session.user_state == "speaking":
+            self.owe_reply(PATIENCE_SECONDS)
+            return True
+        return False
+
+    def owe_reply(self, quiet_for: float) -> None:
+        """Answer once nobody has spoken for a moment, unless another turn arrives first."""
+
+        async def wait() -> None:
+            quiet_since = time.monotonic()
+            while time.monotonic() - quiet_since < quiet_for:
+                await asyncio.sleep(0.05)
+                if "speaking" in (self.session.user_state, self.session.agent_state):
+                    quiet_since = time.monotonic()
+            self.owed = None
+            if self.flow.state is State.COMPANION and not self.left:
+                self.session.generate_reply()
+
+        self.cancel_owed_reply()
+        self.owed = asyncio.create_task(wait())
+
+    def cancel_owed_reply(self) -> None:
+        if self.owed:
+            self.owed.cancel()
+            self.owed = None
+
+    async def is_only_listening(self, event: stt.SpeechEvent) -> bool:
+        """Whether these words, said while the companion talks, are just "हाँ" or "अच्छा"."""
+        words = (
+            stt.SpeechEventType.INTERIM_TRANSCRIPT,
+            stt.SpeechEventType.PREFLIGHT_TRANSCRIPT,
+            stt.SpeechEventType.FINAL_TRANSCRIPT,
+        )
+        if event.type not in words or not event.alternatives:
+            return False
+        said = event.alternatives[0].text.strip()
+        speech = self.session.current_speech
+        talking = self.session.agent_state == "speaking" and speech and speech.allow_interruptions
+        if not said or not talking or self.flow.state is not State.COMPANION:
+            return False
+        if not await prism.is_only_listening(self.sarvam, said):
+            return False
+        if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT:
+            logger.info("listening sound, carrying on")
+            self.listening_sound = (said, time.monotonic())
+            if self.session.agent_state != "speaking":  # she finished while Prism was reading
+                self.answer_overlap()
+        return True
+
+    def answer_overlap(self) -> None:
+        said, when = self.listening_sound
+        self.listening_sound = ("", 0.0)
+        recent = time.monotonic() - when < OVERLAPPED_ANSWER_SECONDS
+        if said and recent and self.flow.state is State.COMPANION and not self.left:
+            self.turns.append(said)
+            self.session.generate_reply(user_input=said)
 
     def on_item(self, event) -> None:
         item = event.item
         role = getattr(item, "role", None)
         if role == "assistant":
             self.last_said = item.text_content or ""
-        elif role == "user" and item.id not in self.turns:
-            # Spoken over a line that can't be interrupted, so it skipped the agent's hook.
-            self.check(item.text_content or "", over_line=True)
+        elif role == "user":
+            said = item.text_content or ""
+            if said in self.turns:  # already read. LiveKit may give the message a new ID
+                self.turns.remove(said)
+            else:
+                # Spoken over a line that can't be interrupted, so it skipped the agent's hook.
+                self.check(said, over_line=True)
         metrics = getattr(item, "metrics", None) or {}
         if "e2e_latency" in metrics:
             logger.info(
@@ -341,8 +426,10 @@ class Call:
         if event.new_state == "speaking":
             self.silence_prompts = 0
 
-    def on_agent_state(self, _event) -> None:
+    def on_agent_state(self, event) -> None:
         self.touch()
+        if event.old_state == "speaking" and self.session.user_state != "speaking":
+            self.answer_overlap()
 
     def on_error(self, event) -> None:
         logger.warning("%s error", type(event.source).__name__)

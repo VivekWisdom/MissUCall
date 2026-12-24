@@ -14,6 +14,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Run a call (3 terminals) | `cd backend && uv run uvicorn missucall.api.app:app --port 8000`; `cd backend && uv run python -m missucall.worker dev --log-level info`; `cd web && pnpm dev`, then open `/ring` |
 | Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py`, then the same with `stops` (needs the API and worker) |
 | Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` |
+| Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
 | Backend tests | `cd backend && uv run pytest` |
 | Backend lint | `cd backend && uv run ruff check . && uv run ruff format --check .` |
 
@@ -44,6 +45,9 @@ Each rule needs an automated test.
 - `core/flow.py` decides every move in a call. Models only supply answers. Thresholds live in `core/decisions.py`; after changing a question or threshold, rerun the Prism score.
 - Put a yes/no question's full definition in `instructions`. Prism ignored `criteria` for them when tested.
 - Keep `discard_audio_if_uninterruptible=False` and `aec_warmup_duration=None`. The defaults mute the caller, so a stop request or an emergency would be lost.
+- The companion is company, not an assistant: no recipes, how-tos or suggestions. The user asked to keep it that way. She never asks again what they have already said, or about someone they don't know.
+- Turn-taking: she talks through "हाँ" and "अच्छा", stops for real interruptions, and waits when they pause mid-sentence.
+- LiveKit drops a turn from memory when it gets no reply. `Companion.on_user_turn_completed` puts it back.
 - `private/stopped.json` records a stop request until the database exists. While it exists, no call can start.
 - The product name lives only in `app.config.json`.
 - Never backdate or pad commits.

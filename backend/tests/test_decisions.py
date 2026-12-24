@@ -41,3 +41,16 @@ def test_ordinary_chat_is_left_alone():
     calm = {"stop": yes_no(0.1), "emergency": yes_no(0.1), "going": yes_no(0.1)}
     assert decisions.read(State.COMPANION, calm) is None
     assert decisions.read(State.COMPANION, calm | {"going": yes_no(0.9)}) is Event.WANTS_TO_GO
+
+
+def test_a_listening_sound_needs_to_be_clear():
+    calm = {"stop": yes_no(0.1), "emergency": yes_no(0.1)}
+    assert decisions.is_only_listening(calm | {"listening": yes_no(0.95)})
+    assert not decisions.is_only_listening(calm | {"listening": yes_no(0.6)})
+    assert not decisions.is_only_listening(None)
+
+
+@pytest.mark.parametrize("danger", ["stop", "emergency"])
+def test_a_stop_or_emergency_is_never_treated_as_a_listening_sound(danger):
+    answers = {"stop": yes_no(0.1), "emergency": yes_no(0.1), "listening": yes_no(0.95)}
+    assert not decisions.is_only_listening(answers | {danger: yes_no(0.6)})
