@@ -1,4 +1,9 @@
-"""Fixed lines. No model writes, rewrites or skips these. Only names are filled in."""
+"""Fixed lines. No model writes, rewrites or skips these. Only names are filled in.
+
+Wording avoids gendered verbs for the user, because we don't know their gender.
+"""
+
+from .flow import Line
 
 COMPANION_NAME = "मीरा"
 
@@ -8,13 +13,33 @@ _OPENING_CLONED = (
 # Used when the cloned voice is unavailable, so it must not claim to be their voice.
 _OPENING_PLAIN = "नमस्ते {person}। यह {user} का AI असिस्टेंट है। क्या आपके पास कुछ मिनट हैं?"
 
-_COMPANION_INTRO = (
-    "नमस्ते {person}, मेरा नाम {name} है। मैं भी एक AI हूँ, इंसान नहीं। जब तक {user} नहीं आते, हम थोड़ी बात करें?"
-)
-
-STILL_THERE = "हेलो? क्या मेरी आवाज़ आ रही है?"
-GOODBYE = "अच्छा, अब मैं फ़ोन रखती हूँ। अपना ध्यान रखिएगा। नमस्ते।"
-TECHNICAL_GOODBYE = "माफ़ कीजिए, लाइन में कुछ दिक्कत आ गई है। हम बाद में फिर बात करेंगे। नमस्ते।"
+# Everything after the opening is spoken by the companion, never in the cloned voice.
+_COMPANION = {
+    Line.ASK_AGAIN: "माफ़ कीजिए, मैं ठीक से समझ नहीं पाई। क्या अभी कुछ मिनट बात हो सकती है?",
+    Line.WHO_I_AM: (
+        "मैं {name} हूँ, एक AI असिस्टेंट। मैं {user} नहीं हूँ, और इंसान भी नहीं। "
+        "मैंने {user} की तरफ़ से फ़ोन किया है। क्या अभी कुछ मिनट बात हो सकती है?"
+    ),
+    Line.HOLD: ("बहुत अच्छा! मैं {name} हूँ, एक AI असिस्टेंट। एक मिनट रुकिए, मैं {user} को बुलाती हूँ।"),
+    Line.STILL_HOLDING: "बस थोड़ा और रुकिए।",
+    Line.HANDOVER: "{user} अब लाइन पर हैं। आप दोनों बात कीजिए, मैं जाती हूँ।",
+    Line.COMPANION_INTRO: (
+        "लगता है {user} अभी व्यस्त हैं। मैं {name} हूँ, एक AI, इंसान नहीं। "
+        "चाहें तो हम थोड़ी बात करें? आज का दिन कैसा रहा?"
+    ),
+    Line.ASK_TIME: "कोई बात नहीं। फिर कब फ़ोन करना ठीक रहेगा?",
+    Line.TIME_NOTED: "ठीक है, मैं {user} को बता दूँगी। अपना ध्यान रखिएगा। नमस्ते।",
+    Line.ANOTHER_TIME: "कोई बात नहीं, फिर कभी बात करेंगे। अपना ध्यान रखिएगा। नमस्ते।",
+    Line.WRONG_PERSON: "माफ़ कीजिए, गलत जगह फ़ोन लग गया। नमस्ते।",
+    Line.STOP_CONFIRMED: ("ठीक है, अब हम आपको फ़ोन नहीं करेंगे। परेशानी के लिए माफ़ कीजिए। नमस्ते।"),
+    Line.EMERGENCY: (
+        "यह emergency लग रही है। अभी एक सौ बारह पर फ़ोन कीजिए। एक, एक, दो। "
+        "मैं यह फ़ोन रख रही हूँ, और {user} को ख़बर दे रही हूँ।"
+    ),
+    Line.STILL_THERE: "हेलो? क्या मेरी आवाज़ आ रही है?",
+    Line.GOODBYE: "अच्छा, अब मैं फ़ोन रखती हूँ। अपना ध्यान रखिएगा। नमस्ते।",
+    Line.TECHNICAL: "माफ़ कीजिए, लाइन में कुछ दिक्कत आ गई है। हम बाद में फिर बात करेंगे। नमस्ते।",
+}
 
 
 def _name(value: str) -> str:
@@ -30,5 +55,7 @@ def opening(user: str, person: str, *, cloned: bool) -> str:
     return template.format(user=_name(user), person=_name(person))
 
 
-def companion_intro(user: str, person: str) -> str:
-    return _COMPANION_INTRO.format(user=_name(user), person=_name(person), name=COMPANION_NAME)
+def companion_lines(user: str) -> dict[Line, str]:
+    """Every fixed line except the opening."""
+    values = {"user": _name(user), "name": COMPANION_NAME}
+    return {line: text.format(**values) for line, text in _COMPANION.items()}

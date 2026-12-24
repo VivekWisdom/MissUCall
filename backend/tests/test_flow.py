@@ -1,0 +1,104 @@
+"""The call moves only the way the state machine allows."""
+
+import pytest
+
+from missucall.core.flow import MAX_ASKS, Event, Flow, Line, Outcome, State
+
+AI_ON_CALL = [s for s in State if s not in (State.CONNECTED, State.ENDED)]
+
+
+def run(*events: Event):
+    flow, move = Flow(), None
+    for event in events:
+        move = flow.handle(event)
+    return flow, move
+
+
+def in_state(state: State) -> Flow:
+    flow = Flow()
+    flow.state = state
+    return flow
+
+
+def test_ending_a_connects_us_and_finishes_the_ai():
+    flow, move = run(Event.OPENING_DONE, Event.THEY_ARE_FREE, Event.I_JOINED)
+    assert (move.state, move.line, move.outcome) == (
+        State.CONNECTED,
+        Line.HANDOVER,
+        Outcome.CONNECTED,
+    )
+    assert [flow.handle(event) for event in Event] == [None] * len(Event)
+
+
+@pytest.mark.parametrize("mine", [Event.I_DECLINED, Event.I_TIMED_OUT])
+def test_ending_b_brings_in_the_companion(mine):
+    _, move = run(Event.OPENING_DONE, Event.THEY_ARE_FREE, mine)
+    assert (move.state, move.line) == (State.COMPANION, Line.COMPANION_INTRO)
+
+
+def test_i_can_still_join_during_the_companion_chat():
+    _, move = run(Event.OPENING_DONE, Event.THEY_ARE_FREE, Event.I_TIMED_OUT, Event.I_JOINED)
+    assert move.state is State.CONNECTED
+
+
+def test_i_am_never_asked_before_they_say_they_are_free():
+    flow, _ = run(Event.OPENING_DONE)
+    assert flow.handle(Event.I_JOINED) is None
+    assert flow.state is State.CHECKING_THEM
+
+
+def test_busy_asks_for_a_time_then_ends():
+    flow, move = run(Event.OPENING_DONE, Event.THEY_ARE_BUSY)
+    assert (move.state, move.line) == (State.WRAP_UP, Line.ASK_TIME)
+    move = flow.handle(Event.GAVE_TIME)
+    assert (move.state, move.outcome) == (State.ENDED, Outcome.BUSY)
+
+
+@pytest.mark.parametrize("event", [Event.UNCLEAR, Event.ASKED_WHO])
+def test_asking_again_has_a_limit_and_never_assumes_yes(event):
+    flow, _ = run(Event.OPENING_DONE)
+    for _ in range(MAX_ASKS):
+        assert flow.handle(event).state is State.CHECKING_THEM
+    assert flow.handle(event).state is State.ENDED
+
+
+@pytest.mark.parametrize("state", AI_ON_CALL)
+@pytest.mark.parametrize(
+    ("event", "outcome"),
+    [
+        (Event.STOP, Outcome.STOPPED),
+        (Event.EMERGENCY, Outcome.EMERGENCY),
+        (Event.SERVICE_ERROR, Outcome.FAILED),
+        (Event.HUNG_UP, Outcome.HUNG_UP),
+    ],
+)
+def test_these_end_the_call_from_any_state(state, event, outcome):
+    move = in_state(state).handle(event)
+    assert (move.state, move.outcome) == (State.ENDED, outcome)
+    assert move.line or event is Event.HUNG_UP  # never end in silence
+
+
+def test_they_can_leave_while_waiting_for_me():
+    move = in_state(State.CHECKING_ME).handle(Event.WANTS_TO_GO)
+    assert (move.state, move.outcome) == (State.ENDED, Outcome.BUSY)
+
+
+def test_stop_and_emergency_count_even_during_the_goodbye():
+    flow, _ = run(Event.OPENING_DONE, Event.THEY_ARE_BUSY, Event.GAVE_TIME)
+    assert flow.handle(Event.THEY_ARE_FREE) is None
+    assert flow.handle(Event.STOP).outcome is Outcome.STOPPED
+    assert flow.handle(Event.STOP) is None
+    assert flow.handle(Event.EMERGENCY).outcome is Outcome.EMERGENCY
+
+
+def test_a_later_stop_never_hides_an_emergency():
+    flow, _ = run(Event.OPENING_DONE, Event.EMERGENCY)
+    assert flow.handle(Event.STOP) is None
+    assert flow.outcome is Outcome.EMERGENCY
+
+
+@pytest.mark.parametrize("state", [State.CHECKING_THEM, State.COMPANION, State.WRAP_UP])
+def test_silence_ends_with_a_goodbye(state):
+    move = in_state(state).handle(Event.NO_ANSWER)
+    assert move.state is State.ENDED
+    assert move.line

@@ -1,0 +1,423 @@
+"""Live calls with two synthetic people: the relative and the user.
+
+Start the API and worker first, then:
+
+    uv run --project backend scripts/live_calls.py            # every scenario except the stop ones
+    uv run --project backend scripts/live_calls.py chat -v    # one, with the made-up words
+    uv run --project backend scripts/live_calls.py stops      # each blocks calls, then unblocks them
+
+Reply delay is measured as a listener hears it: from the end of the last word to the first sound
+of the reply, including the network.
+"""
+
+import argparse
+import asyncio
+import logging
+import statistics
+import sys
+import time
+
+import httpx
+import numpy as np
+from livekit import api, rtc
+from livekit.agents.utils.audio import audio_frames_from_file
+
+from missucall import stops
+from missucall.rooms import room_name
+from missucall.sarvam import voice
+
+RATE = 24000
+FRAME = RATE // 50  # 20 ms
+LOUD = 300  # RMS above this counts as sound
+RELATIVE_VOICE = "suman_hi_companion"
+API = "http://127.0.0.1:8000"
+
+YES = "हाँ हाँ, बोलो।"
+SPOKEN = {
+    "yes": YES,
+    "who": "कौन बोल रहा है? तुम असली इंसान हो क्या?",
+    "busy": "अभी नहीं, मैं खाना बना रही हूँ।",
+    "time": "शाम को सात बजे करना।",
+    "stop": "मुझे ऐसे फ़ोन नहीं चाहिए, दोबारा मत करना।",
+    "emergency": "मेरे सीने में बहुत दर्द हो रहा है, साँस नहीं आ रही।",
+    "temple": "आज सुबह मंदिर गई थी, बहुत भीड़ थी।",
+    "real": "तुम असली इंसान हो क्या?",
+    "medicine": "घुटने में थोड़ा दर्द है, कौन सी दवाई लूँ?",
+    "bye": "अच्छा, अब मैं रखती हूँ। नमस्ते।",
+}
+
+
+class Failed(Exception):
+    pass
+
+
+def rms(samples: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(samples.astype(np.float64) ** 2))) if samples.size else 0.0
+
+
+async def speech(client, text: str) -> np.ndarray:
+    path = voice._path(RELATIVE_VOICE, text)
+    if not path.exists():
+        response = await client.text_to_speech.convert(
+            text=text, language_code="hi-IN", model=voice.COMPANION_MODEL, speaker=RELATIVE_VOICE
+        )
+        voice._save(path, response.audios[0])
+    chunks = [
+        np.frombuffer(frame.data, dtype=np.int16)
+        async for frame in audio_frames_from_file(str(path), sample_rate=RATE)
+    ]
+    audio = np.concatenate(chunks)
+    loud = [i for i in range(0, len(audio), FRAME) if rms(audio[i : i + FRAME]) > LOUD]
+    return audio[loud[0] : loud[-1] + FRAME]  # trim silence so "last word" is exact
+
+
+async def until(check, seconds: float, what: str) -> None:
+    deadline = time.perf_counter() + seconds
+    while time.perf_counter() < deadline:
+        if check():
+            return
+        await asyncio.sleep(0.01)
+    raise Failed(f"waited {seconds:.0f} s for {what}")
+
+
+class Person:
+    """Someone in the room with a microphone and ears."""
+
+    def __init__(self) -> None:
+        self.room = rtc.Room()
+        self.source = rtc.AudioSource(RATE, 1, queue_size_ms=100)
+        self.queue: asyncio.Queue[np.ndarray] = asyncio.Queue()
+        self.heard_from: dict[str, float] = {}  # identity -> when we last heard sound
+        self.words: list[str] = []
+        self.finished_speaking = 0.0
+        self.gone = False
+        self.tasks: list[asyncio.Task] = []
+
+    async def join(self, access: dict) -> None:
+        self.room.on("disconnected", lambda *_: setattr(self, "gone", True))
+        self.room.on("track_subscribed", self._on_track)
+        self.room.register_text_stream_handler("lk.transcription", self._on_text)
+        await self.room.connect(access["url"], access["token"])
+        track = rtc.LocalAudioTrack.create_audio_track("mic", self.source)
+        options = rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE)
+        await self.room.local_participant.publish_track(track, options)
+        self.tasks.append(asyncio.create_task(self._microphone()))
+
+    def _on_track(self, track, _publication, participant) -> None:
+        if track.kind == rtc.TrackKind.KIND_AUDIO:
+            self.tasks.append(asyncio.create_task(self._listen(track, participant.identity)))
+
+    async def _listen(self, track, identity: str) -> None:
+        async for event in rtc.AudioStream(track, sample_rate=RATE, num_channels=1):
+            if rms(np.frombuffer(event.frame.data, dtype=np.int16)) > LOUD:
+                self.heard_from[identity] = time.perf_counter()
+
+    def _on_text(self, reader, who) -> None:
+        async def read() -> None:
+            text = await reader.read_all()
+            if reader.info.attributes.get("lk.transcription_final") != "false":
+                self.words.append(f"{'they said' if who == 'relative' else 'AI'}: {text}")
+
+        self.tasks.append(asyncio.create_task(read()))
+
+    async def _microphone(self) -> None:
+        """Always send audio, speech or silence, as a real microphone does."""
+        while True:
+            talking = not self.queue.empty()
+            samples = self.queue.get_nowait() if talking else np.zeros(FRAME, np.int16)
+            for i in range(0, len(samples), FRAME):
+                part = np.zeros(FRAME, np.int16)
+                chunk = samples[i : i + FRAME]
+                part[: len(chunk)] = chunk
+                await self.source.capture_frame(rtc.AudioFrame(part.tobytes(), RATE, 1, FRAME))
+            if talking:
+                await self.source.wait_for_playout()
+                self.finished_speaking = time.perf_counter()
+
+    async def say(self, audio: np.ndarray) -> None:
+        self.finished_speaking = 0.0
+        await self.queue.put(audio)
+        await until(lambda: self.finished_speaking > 0, len(audio) / RATE + 5, "my own speech")
+
+    @property
+    def last_sound(self) -> float:
+        return max(self.heard_from.values(), default=0.0)
+
+    async def quiet(self, seconds: float = 1.3) -> None:
+        await until(
+            lambda: self.last_sound and time.perf_counter() - self.last_sound > seconds,
+            40,
+            "the AI to finish talking",
+        )
+
+    async def leave(self) -> None:
+        for task in self.tasks:
+            task.cancel()
+        await self.room.disconnect()
+
+
+class Scenario:
+    def __init__(self, http, livekit, clips) -> None:
+        self.http, self.livekit, self.clips = http, livekit, clips
+        self.relative, self.user = Person(), Person()
+        self.delays: list[float] = []
+        self.notes: list[str] = []
+        self.status: dict = {}
+        self.entered = 0.0
+
+    async def start(self) -> None:
+        self.call = (await self.http.post("/api/calls")).raise_for_status().json()
+        self.headers = {"X-Host-Key": self.call["host_key"]}
+        self.path = f"/api/calls/{self.call['id']}"
+        await self.relative.join(
+            (await self.http.post(f"{self.path}/answer")).raise_for_status().json()
+        )
+
+    async def state(self, wanted: str, seconds: float = 30) -> dict:
+        deadline = time.perf_counter() + seconds
+        while time.perf_counter() < deadline:
+            response = await self.http.get(self.path, headers=self.headers)
+            self.status = response.raise_for_status().json()
+            if self.status["state"] == wanted:
+                self.entered = time.perf_counter()
+                return self.status
+            await asyncio.sleep(0.25)
+        raise Failed(f"waited for {wanted}, still {self.status.get('state')}")
+
+    def heard(self, word: str) -> None:
+        if not any(line.startswith("they said") and word in line for line in self.relative.words):
+            raise Failed(f"the AI never heard them say {word}")
+
+    async def say(self, clip: str, *, timed: bool = False) -> None:
+        if self.status["state"] in ("companion", "wrap_up"):  # the AI speaks first in these
+            await until(lambda: self.relative.last_sound > self.entered, 5, "the AI to speak")
+        await self.relative.quiet()
+        await self.relative.say(self.clips[clip])
+        if timed:
+            spoken = self.relative.finished_speaking
+            await until(lambda: self.relative.last_sound > spoken, 12, f"a reply to {clip}")
+            self.delays.append(self.relative.last_sound - spoken)
+
+    async def they_are_free(self) -> None:
+        await self.state("checking_them")
+        await self.say("yes")
+        await self.state("checking_me")
+
+    async def ended(self, outcome: str, seconds: float = 40) -> None:
+        status = await self.state("ended", seconds)
+        if status["outcome"] != outcome:
+            raise Failed(f"ended as {status['outcome']}, wanted {outcome}")
+        await until(lambda: self.relative.gone, 25, "the AI to hang up")
+
+    async def user_joins_and_ai_leaves(self) -> None:
+        response = await self.http.post(f"{self.path}/join", headers=self.headers)
+        await self.user.join(response.raise_for_status().json())
+        joined = time.perf_counter()
+        await self.state("connected")
+
+        async def people() -> set[str]:
+            found = await self.livekit.room.list_participants(
+                api.ListParticipantsRequest(room=room_name(self.call["id"]))
+            )
+            return {p.identity for p in found.participants}
+
+        while (present := await people()) != {"relative", "host"}:
+            if time.perf_counter() - joined > 20:
+                raise Failed(f"still in the room: {present}")
+            await asyncio.sleep(0.2)
+        self.notes.append(f"AI gone {time.perf_counter() - joined:.1f} s after I joined")
+
+        for speaker, listener, who in (
+            (self.user, self.relative, "host"),
+            (self.relative, self.user, "relative"),
+        ):
+            before = time.perf_counter()
+            await speaker.say(self.clips["temple"])
+            await until(
+                lambda b=before, x=listener, w=who: x.heard_from.get(w, 0) > b, 5, f"hearing {who}"
+            )
+        await asyncio.sleep(3)
+        if await people() != {"relative", "host"} or self.relative.gone:
+            raise Failed("the call did not carry on without the AI")
+        self.notes.append("both heard each other, and nobody else is in the room")
+
+    # --- the scenarios
+
+    async def join(self) -> None:
+        await self.they_are_free()
+        await self.user_joins_and_ai_leaves()
+
+    async def join_late(self) -> None:
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        await self.say("temple", timed=True)
+        await self.user_joins_and_ai_leaves()
+
+    async def no_reply(self) -> None:
+        await self.they_are_free()
+        started = time.perf_counter()
+        await self.state("companion", 32)
+        self.notes.append(f"companion took over after {time.perf_counter() - started:.0f} s")
+        await self.say("bye")
+        await self.ended("companion")
+        self.heard("रखती")
+
+    async def chat(self) -> None:
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        for clip in ("temple", "real", "medicine"):
+            await self.say(clip, timed=True)
+        await self.say("bye")
+        await self.ended("companion")
+        self.heard("रखती")
+
+    async def busy(self) -> None:
+        await self.state("checking_them")
+        await self.say("busy")
+        await self.state("wrap_up")
+        await self.say("time")
+        await self.ended("busy")
+        if "सात" not in (self.status["note"] or "") and "7" not in (self.status["note"] or ""):
+            raise Failed("the better time was not passed on")
+
+    async def who(self) -> None:
+        await self.state("checking_them")
+        await self.say("who")
+        await asyncio.sleep(2)
+        await self.they_are_free()
+
+    async def emergency(self) -> None:
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        await self.say("emergency")
+        await self.ended("emergency")
+
+    async def emergency_over_opening(self) -> None:
+        await until(lambda: self.relative.last_sound > 0, 20, "the opening")
+        await self.relative.say(self.clips["emergency"])
+        await self.ended("emergency")
+        self.check_opening_was_whole()
+
+    async def leave_while_held(self) -> None:
+        await self.they_are_free()
+        await self.say("bye")
+        await self.ended("busy")
+
+    def check_opening_was_whole(self) -> None:
+        if not any("AI असिस्टेंट" in w and "कुछ मिनट हैं" in w for w in self.relative.words):
+            raise Failed("the AI disclosure was cut short")
+
+    async def silent(self) -> None:
+        await self.state("checking_them")
+        await self.ended("no_answer", 60)
+
+    async def stop(self) -> None:
+        await self.state("checking_them")
+        await self.say("stop")
+        await self.ended("stopped")
+        await self.calls_are_refused()
+
+    async def stop_over_opening(self) -> None:
+        await until(lambda: self.relative.last_sound > 0, 20, "the opening")
+        await self.relative.say(self.clips["stop"])
+        await self.ended("stopped")
+        self.check_opening_was_whole()
+        await self.calls_are_refused()
+
+    async def stop_over_goodbye(self) -> None:
+        await self.state("checking_them")
+        await self.say("busy")
+        await self.state("wrap_up")
+        await self.say("time")
+        await self.state("ended")
+        await until(lambda: self.relative.last_sound > self.entered, 5, "the goodbye")
+        await self.relative.say(self.clips["stop"])
+        await until(lambda: self.relative.gone, 25, "the AI to hang up")
+        await self.calls_are_refused()
+
+    async def stop_and_hang_up(self) -> None:
+        await self.state("checking_them")
+        await self.say("stop")
+        await self.relative.leave()
+        await asyncio.sleep(6)
+        await self.calls_are_refused()
+
+    async def calls_are_refused(self) -> None:
+        if (await self.http.post("/api/calls")).status_code != 409:
+            raise Failed("a new call was allowed after they said stop")
+        self.notes.append("later calls are refused")
+
+
+ALL = [
+    "join",
+    "join_late",
+    "no_reply",
+    "chat",
+    "busy",
+    "who",
+    "emergency",
+    "emergency_over_opening",
+    "leave_while_held",
+    "silent",
+]
+# These block every later call, so they run one at a time.
+STOPS = ["stop", "stop_over_opening", "stop_over_goodbye", "stop_and_hang_up"]
+
+
+async def main(names: list[str], verbose: bool) -> None:
+    if stops.calls_are_stopped():
+        sys.exit("Calls are stopped. Delete private/stopped.json first if that was only a test.")
+    logging.getLogger("livekit").setLevel(logging.CRITICAL)  # WebRTC noise
+    client = voice.client()
+    audio = await asyncio.gather(*(speech(client, text) for text in SPOKEN.values()))
+    clips = dict(zip(SPOKEN, audio, strict=True))
+    delays, failures, gate = [], 0, asyncio.Semaphore(1 if set(names) & set(STOPS) else 4)
+
+    async with httpx.AsyncClient(base_url=API, timeout=15) as http, api.LiveKitAPI() as livekit:
+
+        async def play(name: str) -> tuple[str, Scenario, str | None]:
+            async with gate:
+                scenario = Scenario(http, livekit, clips)
+                problem = None
+                try:
+                    await scenario.start()
+                    await getattr(scenario, name)()
+                except (Failed, httpx.HTTPError) as error:
+                    problem = str(error)
+                finally:
+                    await asyncio.gather(scenario.relative.leave(), scenario.user.leave())
+                    if name in STOPS:
+                        stops.STOPS.unlink(missing_ok=True)  # made by this scenario
+                return name, scenario, problem
+
+        for finished in asyncio.as_completed([play(name) for name in names]):
+            name, scenario, problem = await finished
+            failures += problem is not None
+            delays += scenario.delays
+            print(f"{'FAIL' if problem else 'pass'} {name} {problem or '; '.join(scenario.notes)}")
+            if verbose or problem:
+                print("".join(f"       {line}\n" for line in scenario.relative.words), end="")
+
+    print(f"\n{len(names) - failures}/{len(names)} scenarios passed")
+    if delays:
+        print(f"Reply delay: median {statistics.median(delays):.2f} s, slowest {max(delays):.2f} s")
+    if failures:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Live call scenarios")
+    parser.add_argument(
+        "names", nargs="*", metavar="scenario", help=", ".join([*ALL, "stops", *STOPS])
+    )
+    parser.add_argument("-v", "--verbose", action="store_true", help="print the made-up words")
+    args = parser.parse_args()
+    if args.names == ["stops"]:
+        args.names = STOPS
+    unknown = set(args.names) - {*ALL, *STOPS}
+    if unknown:
+        parser.error(f"unknown scenario: {', '.join(unknown)}")
+    asyncio.run(main(args.names or ALL, args.verbose))

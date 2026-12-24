@@ -11,8 +11,9 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Web app | `cd web && pnpm install && pnpm dev` |
 | Web checks | `cd web && pnpm lint && pnpm build` |
 | M0 voice test | `uv run --project backend scripts/m0_voice.py record`, then `run`, then `delete` |
-| Run a call (3 terminals) | `cd backend && uv run uvicorn missucall.api.app:app --port 8000`; `cd backend && uv run python -m missucall.worker dev --log-level info`; `cd web && pnpm dev`, then open `/call` |
-| Time a call with a synthetic caller | `uv run --project backend scripts/m1_call.py --show-text` (needs the API and worker) |
+| Run a call (3 terminals) | `cd backend && uv run uvicorn missucall.api.app:app --port 8000`; `cd backend && uv run python -m missucall.worker dev --log-level info`; `cd web && pnpm dev`, then open `/ring` |
+| Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py`, then the same with `stops` (needs the API and worker) |
+| Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` |
 | Backend tests | `cd backend && uv run pytest` |
 | Backend lint | `cd backend && uv run ruff check . && uv run ruff format --check .` |
 
@@ -40,5 +41,9 @@ Each rule needs an automated test.
 - Sarvam's latest TTS model is confidential. Its ID lives only in `.env` as `SARVAM_EXPRESSIVE_TTS_MODEL`. Never write its name, ID or docs link in code, docs, commits, logs or the demo. Call it "Sarvam's latest TTS model".
 - The repo stays private until the user says otherwise.
 - LiveKit sessions must start with `record=False`, and interruptions must stay in `vad` mode. The defaults upload recordings and use a non-Sarvam model.
+- `core/flow.py` decides every move in a call. Models only supply answers. Thresholds live in `core/decisions.py`; after changing a question or threshold, rerun the Prism score.
+- Put a yes/no question's full definition in `instructions`. Prism ignored `criteria` for them when tested.
+- Keep `discard_audio_if_uninterruptible=False` and `aec_warmup_duration=None`. The defaults mute the caller, so a stop request or an emergency would be lost.
+- `private/stopped.json` records a stop request until the database exists. While it exists, no call can start.
 - The product name lives only in `app.config.json`.
 - Never backdate or pad commits.

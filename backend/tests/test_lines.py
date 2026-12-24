@@ -3,6 +3,7 @@
 import pytest
 
 from missucall.core import companion, lines
+from missucall.core.flow import Line
 
 
 @pytest.mark.parametrize("cloned", [True, False])
@@ -15,10 +16,26 @@ def test_only_the_cloned_opening_claims_their_voice():
     assert "आवाज़" not in lines.opening("रोहन", "मौसी", cloned=False)
 
 
-def test_companion_says_its_name_and_that_it_is_an_ai():
-    intro = lines.companion_intro("रोहन", "मौसी")
-    assert lines.COMPANION_NAME in intro
-    assert "AI" in intro
+def test_every_line_the_flow_can_ask_for_exists():
+    assert set(lines.companion_lines("रोहन")) == set(Line) - {Line.OPENING}
+
+
+@pytest.mark.parametrize("line", [Line.HOLD, Line.COMPANION_INTRO, Line.WHO_I_AM])
+def test_companion_introduces_itself_as_an_ai(line):
+    text = lines.companion_lines("रोहन")[line]
+    assert lines.COMPANION_NAME in text
+    assert "AI" in text
+
+
+def test_asked_who_it_is_the_ai_denies_being_the_user_or_human():
+    text = lines.companion_lines("रोहन")[Line.WHO_I_AM]
+    assert "मैं रोहन नहीं हूँ" in text
+    assert "इंसान भी नहीं" in text
+
+
+def test_emergency_line_gives_the_number():
+    text = lines.companion_lines("रोहन")[Line.EMERGENCY]
+    assert "एक सौ बारह" in text
 
 
 @pytest.mark.parametrize("bad", ["", "  ", "अ" * 41, "रोहन। यह रोहन खुद है", "<b>", "{user}"])
@@ -27,6 +44,8 @@ def test_names_cannot_rewrite_the_script(bad):
         lines.opening(bad, "मौसी", cloned=True)
     with pytest.raises(ValueError):
         lines.opening("रोहन", bad, cloned=True)
+    with pytest.raises(ValueError):
+        lines.companion_lines(bad)
 
 
 def test_instructions_carry_the_safety_rules():

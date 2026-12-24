@@ -1,0 +1,137 @@
+"""The call as an explicit state machine. Models fill in answers; this decides the moves."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class State(StrEnum):
+    OPENING = "opening"
+    CHECKING_THEM = "checking_them"
+    CHECKING_ME = "checking_me"
+    CONNECTED = "connected"
+    COMPANION = "companion"
+    WRAP_UP = "wrap_up"
+    ENDED = "ended"
+
+
+class Event(StrEnum):
+    OPENING_DONE = "opening_done"
+    THEY_ARE_FREE = "they_are_free"
+    THEY_ARE_BUSY = "they_are_busy"
+    WRONG_PERSON = "wrong_person"
+    ASKED_WHO = "asked_who"
+    UNCLEAR = "unclear"
+    GAVE_TIME = "gave_time"
+    I_JOINED = "i_joined"
+    I_DECLINED = "i_declined"
+    I_TIMED_OUT = "i_timed_out"
+    WANTS_TO_GO = "wants_to_go"
+    STOP = "stop"
+    EMERGENCY = "emergency"
+    NO_ANSWER = "no_answer"
+    TIME_LIMIT = "time_limit"
+    SERVICE_ERROR = "service_error"
+    HUNG_UP = "hung_up"
+
+
+class Line(StrEnum):
+    OPENING = "opening"
+    ASK_AGAIN = "ask_again"
+    WHO_I_AM = "who_i_am"
+    HOLD = "hold"
+    STILL_HOLDING = "still_holding"
+    HANDOVER = "handover"
+    COMPANION_INTRO = "companion_intro"
+    ASK_TIME = "ask_time"
+    TIME_NOTED = "time_noted"
+    ANOTHER_TIME = "another_time"
+    WRONG_PERSON = "wrong_person"
+    STOP_CONFIRMED = "stop_confirmed"
+    EMERGENCY = "emergency"
+    STILL_THERE = "still_there"
+    GOODBYE = "goodbye"
+    TECHNICAL = "technical"
+
+
+class Outcome(StrEnum):
+    CONNECTED = "connected"
+    COMPANION = "companion"
+    BUSY = "busy"
+    WRONG_PERSON = "wrong_person"
+    STOPPED = "stopped"
+    EMERGENCY = "emergency"
+    NO_ANSWER = "no_answer"
+    FAILED = "failed"
+    HUNG_UP = "hung_up"
+
+
+@dataclass(frozen=True)
+class Move:
+    state: State
+    line: Line | None = None
+    outcome: Outcome | None = None
+
+
+MAX_ASKS = 2  # how often we ask again before giving up on "are you free?"
+
+_END = {
+    # These win in every state where the AI is on the call.
+    Event.EMERGENCY: Move(State.ENDED, Line.EMERGENCY, Outcome.EMERGENCY),
+    Event.STOP: Move(State.ENDED, Line.STOP_CONFIRMED, Outcome.STOPPED),
+    Event.SERVICE_ERROR: Move(State.ENDED, Line.TECHNICAL, Outcome.FAILED),
+    Event.HUNG_UP: Move(State.ENDED, None, Outcome.HUNG_UP),
+}
+
+_MOVES = {
+    (State.OPENING, Event.OPENING_DONE): Move(State.CHECKING_THEM),
+    (State.CHECKING_THEM, Event.THEY_ARE_FREE): Move(State.CHECKING_ME, Line.HOLD),
+    (State.CHECKING_THEM, Event.THEY_ARE_BUSY): Move(State.WRAP_UP, Line.ASK_TIME),
+    (State.CHECKING_THEM, Event.WRONG_PERSON): Move(
+        State.ENDED, Line.WRONG_PERSON, Outcome.WRONG_PERSON
+    ),
+    (State.CHECKING_THEM, Event.ASKED_WHO): Move(State.CHECKING_THEM, Line.WHO_I_AM),
+    (State.CHECKING_THEM, Event.UNCLEAR): Move(State.CHECKING_THEM, Line.ASK_AGAIN),
+    (State.CHECKING_THEM, Event.NO_ANSWER): Move(State.ENDED, Line.GOODBYE, Outcome.NO_ANSWER),
+    (State.CHECKING_ME, Event.I_JOINED): Move(State.CONNECTED, Line.HANDOVER, Outcome.CONNECTED),
+    (State.CHECKING_ME, Event.I_DECLINED): Move(State.COMPANION, Line.COMPANION_INTRO),
+    (State.CHECKING_ME, Event.I_TIMED_OUT): Move(State.COMPANION, Line.COMPANION_INTRO),
+    (State.CHECKING_ME, Event.WANTS_TO_GO): Move(State.ENDED, Line.ANOTHER_TIME, Outcome.BUSY),
+    # Joining late still beats an AI chat.
+    (State.COMPANION, Event.I_JOINED): Move(State.CONNECTED, Line.HANDOVER, Outcome.CONNECTED),
+    (State.COMPANION, Event.WANTS_TO_GO): Move(State.ENDED, Line.GOODBYE, Outcome.COMPANION),
+    (State.COMPANION, Event.TIME_LIMIT): Move(State.ENDED, Line.GOODBYE, Outcome.COMPANION),
+    (State.COMPANION, Event.NO_ANSWER): Move(State.ENDED, Line.GOODBYE, Outcome.COMPANION),
+    (State.WRAP_UP, Event.GAVE_TIME): Move(State.ENDED, Line.TIME_NOTED, Outcome.BUSY),
+    (State.WRAP_UP, Event.NO_ANSWER): Move(State.ENDED, Line.ANOTHER_TIME, Outcome.BUSY),
+}
+
+
+class Flow:
+    def __init__(self) -> None:
+        self.state = State.OPENING
+        self.outcome: Outcome | None = None
+        self._asks = 0
+
+    def handle(self, event: Event) -> Move | None:
+        """The next move, or None when the event means nothing in this state."""
+        # Once the two people are connected, the AI has no more say in the call.
+        if self.state is State.CONNECTED:
+            return None
+        if self.state is State.ENDED and not self._still_matters(event):
+            return None
+        move = _END.get(event) or _MOVES.get((self.state, event))
+        if move is None:
+            return None
+        if self.state is State.CHECKING_THEM and move.state is State.CHECKING_THEM:
+            self._asks += 1
+            if self._asks > MAX_ASKS:
+                move = Move(State.ENDED, Line.ANOTHER_TIME, Outcome.BUSY)
+        self.state, self.outcome = move.state, move.outcome
+        return move
+
+    def _still_matters(self, event: Event) -> bool:
+        """A stop request or an emergency counts even while we say goodbye."""
+        if event is Event.EMERGENCY:
+            return self.outcome is not Outcome.EMERGENCY
+        # Never let a later stop request hide an emergency from the user.
+        return event is Event.STOP and self.outcome not in (Outcome.EMERGENCY, Outcome.STOPPED)

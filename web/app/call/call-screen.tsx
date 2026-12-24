@@ -1,87 +1,96 @@
 "use client";
 
-import { Room, RoomEvent, Track } from "livekit-client";
+import type { Room } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
+import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 
-type Status = "ready" | "connecting" | "live" | "ended" | "blocked" | "failed";
+type Phase = "ready" | "connecting" | "live" | "ended" | "blocked" | "failed" | "stopped";
 
-const MESSAGE: Record<Status, string> = {
+const MESSAGE: Record<Phase, string> = {
   ready: "आपके लिए एक कॉल है",
   connecting: "जोड़ रहे हैं…",
   live: "बात कीजिए, हम सुन रहे हैं",
   ended: "कॉल पूरी हुई। धन्यवाद।",
   blocked: "माइक्रोफ़ोन चालू कीजिए, फिर दोबारा दबाइए",
   failed: "कॉल नहीं जुड़ी। दोबारा कोशिश कीजिए।",
+  stopped: "अब इस लिंक से कॉल नहीं आएगी।",
 };
 
 export function CallScreen() {
-  const [status, setStatus] = useState<Status>("ready");
+  const [phase, setPhase] = useState<Phase>("ready");
+  const [status, setStatus] = useState<CallStatus | null>(null);
+  const [aiHere, setAiHere] = useState(true);
   const roomRef = useRef<Room | null>(null);
-  const audioRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => void roomRef.current?.disconnect(), []);
 
   async function answer() {
-    setStatus("connecting");
-    const room = new Room({
-      audioCaptureDefaults: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
-    });
-    roomRef.current = room;
-
-    room.on(RoomEvent.TrackSubscribed, (track) => {
-      if (track.kind !== Track.Kind.Audio) return;
-      audioRef.current?.append(track.attach());
-      setStatus("live");
-    });
-    room.on(RoomEvent.TrackUnsubscribed, (track) => {
-      track.detach().forEach((element) => element.remove());
-    });
-    room.on(RoomEvent.Disconnected, () => {
-      if (roomRef.current !== room) return;
-      roomRef.current = null;
-      setStatus("ended");
-    });
-
+    setPhase("connecting");
+    setStatus(null);
     try {
-      const response = await fetch("/api/calls", { method: "POST" });
-      if (!response.ok) throw new Error("call was not created");
-      const { url, token } = await response.json();
-      await room.connect(url, token);
-      await room.localParticipant.setMicrophoneEnabled(true);
+      // The call ID sits after the # so that it never reaches a server log.
+      const id = window.location.hash.slice(1);
+      const response = await fetch(`/api/calls/${encodeURIComponent(id)}/answer`, {
+        method: "POST",
+      });
+      if (response.status === 409) return setPhase("stopped");
+      if (!response.ok) throw new Error("the call could not be answered");
+      roomRef.current = await joinCall(await response.json(), {
+        onAudio: () => setPhase("live"),
+        onStatus: setStatus,
+        onAi: setAiHere,
+        onEnd: () => {
+          roomRef.current = null;
+          setPhase("ended");
+        },
+      });
     } catch (error) {
-      roomRef.current = null;
-      await room.disconnect();
-      const denied = error instanceof DOMException && error.name === "NotAllowedError";
-      setStatus(denied ? "blocked" : "failed");
+      setPhase(isMicrophoneDenied(error) ? "blocked" : "failed");
     }
   }
 
-  const inCall = status === "connecting" || status === "live";
+  const inCall = phase === "connecting" || phase === "live";
+  const emergency = status?.outcome === "emergency";
+  const connected = phase === "live" && status?.state === "connected";
+  const stopped = phase === "stopped" || (phase === "ended" && status?.outcome === "stopped");
+  const button =
+    "flex min-h-20 w-full items-center justify-center rounded-full px-8 text-3xl font-semibold text-white focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground";
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-between px-6 py-14 text-center">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-between gap-8 px-6 py-14 text-center">
       <div className="flex flex-1 flex-col justify-center gap-4">
         <h1 aria-live="polite" className="text-4xl leading-snug font-semibold text-balance">
-          {MESSAGE[status]}
+          {emergency
+            ? "अभी 112 पर फ़ोन कीजिए"
+            : connected
+              ? "आप दोनों अब लाइन पर हैं"
+              : MESSAGE[phase]}
         </h1>
-        {status !== "ended" && (
-          <p className="text-2xl text-muted">इस कॉल में एक AI आपसे बात करेगा</p>
+        {!emergency && (phase === "ready" || inCall) && (
+          <p className="text-2xl text-muted">
+            {!connected
+              ? "इस कॉल में एक AI आपसे बात करेगा"
+              : aiHere
+                ? "AI अब जा रहा है"
+                : "AI अब इस कॉल में नहीं है"}
+          </p>
         )}
       </div>
-      <button
-        type="button"
-        onClick={inCall ? () => void roomRef.current?.disconnect() : answer}
-        className={`min-h-20 w-full rounded-full px-8 text-3xl font-semibold text-white focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground ${
-          inCall ? "bg-danger" : "bg-accent"
-        }`}
-      >
-        {inCall ? "फ़ोन रखें" : status === "ready" ? "बात करें" : "फिर से बात करें"}
-      </button>
-      <div ref={audioRef} hidden />
+      {emergency ? (
+        <a href="tel:112" className={`${button} bg-danger`}>
+          112 पर फ़ोन करें
+        </a>
+      ) : (
+        !stopped && (
+          <button
+            type="button"
+            onClick={inCall ? () => void roomRef.current?.disconnect() : answer}
+            className={`${button} ${inCall ? "bg-danger" : "bg-accent"}`}
+          >
+            {inCall ? "फ़ोन रखें" : phase === "ready" ? "बात करें" : "फिर से बात करें"}
+          </button>
+        )
+      )}
     </main>
   );
 }
