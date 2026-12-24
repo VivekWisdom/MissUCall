@@ -11,6 +11,8 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Web app | `cd web && pnpm install && pnpm dev` |
 | Web checks | `cd web && pnpm lint && pnpm build` |
 | M0 voice test | `uv run --project backend scripts/m0_voice.py record`, then `run`, then `delete` |
+| Run a call (3 terminals) | `cd backend && uv run uvicorn missucall.api.app:app --port 8000`; `cd backend && uv run python -m missucall.worker dev --log-level info`; `cd web && pnpm dev`, then open `/call` |
+| Time a call with a synthetic caller | `uv run --project backend scripts/m1_call.py --show-text` (needs the API and worker) |
 | Backend tests | `cd backend && uv run pytest` |
 | Backend lint | `cd backend && uv run ruff check . && uv run ruff format --check .` |
 
@@ -37,5 +39,6 @@ Each rule needs an automated test.
 - Never log audio, transcripts or keys. Never commit real names, voices or recordings.
 - Sarvam's latest TTS model is confidential. Its ID lives only in `.env` as `SARVAM_EXPRESSIVE_TTS_MODEL`. Never write its name, ID or docs link in code, docs, commits, logs or the demo. Call it "Sarvam's latest TTS model".
 - The repo stays private until the user says otherwise.
+- LiveKit sessions must start with `record=False`, and interruptions must stay in `vad` mode. The defaults upload recordings and use a non-Sarvam model.
 - The product name lives only in `app.config.json`.
 - Never backdate or pad commits.

@@ -1,6 +1,6 @@
 # Plan
 
-Status: LiveKit approved 25 December 2026. M0 in progress. Docs checked the same day.
+Status: LiveKit approved 25 December 2026. M0 and M1 done. Docs checked the same day.
 
 ## Transport
 
@@ -24,6 +24,22 @@ web (Next.js, Vercel) --> api (FastAPI, Vercel) --> Supabase
 - **Sarvam's latest TTS model**, if our account gets access, voices lines prepared ahead of the call, such as the companion's introduction and goodbye. The live chat stays on Bulbul v4 Flash.
 - **Rules live in one Python package** used by both the API and the worker: consent, stop, calling hours, disclosure, private items, mood. One implementation, one test suite.
 - **The state machine is plain Python** with no network calls, so scripted conversations can test it directly.
+
+## Measured on 25 December
+
+| What | Result |
+|---|---|
+| Cloned voice, time to first audio | 0.93 s over HTTP, 0.85 s over WebSocket. Neither matters on a call, because the opening is rendered beforehand. |
+| Delay the caller hears before a reply | **1.41 s** median, 1.43 s slowest (one call, four replies, synthetic caller) |
+| Same, before tuning | 1.95 s |
+
+Most of the delay is Saaras deciding that someone has finished. It waits 1000 ms by default; we use 500 ms. It can go lower, but would cut off people who pause mid-sentence.
+
+## Opening styles (M4, My voice screen)
+
+The clone copies the mood of its reference clip, and cloning has no emotion setting we can rely on. So each style (neutral, warm, happy, expressive, sad) is its own recording and its own saved voice. The user records the ones they want, listens, and picks a style per person.
+
+The wording can also vary, from a fixed set of templates. Every template says it is an AI, and a test checks each one.
 
 ## Folders
 

@@ -5,7 +5,13 @@ description = "Call rules, API and voice worker"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.120",
+    "httpx>=0.29.0",
+    "livekit-agents[sarvam]>=1.9.7,<2",
+    "livekit-api>=2.1,<3",
+    "python-dotenv>=1.2.4",
     "sarvamai>=0.1.52",
+    "uvicorn>=0.38",
 ]
 
 [build-system]
@@ -14,6 +20,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pyjwt>=2.15.1",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

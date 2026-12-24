@@ -1,14 +1,18 @@
 # Progress
 
-**Now:** M0. The script is written but has not run against Sarvam yet. It needs the API key and a voice recording.
+**Now:** M1 is working locally and waiting for a try-out. Next is M2, the two endings.
 
 ## 25 December
-- Repo, web app, Python package and Supabase config set up. Web build, lint and backend tests pass.
-- Vercel project created. Nothing is deployed, and it is not connected to git, so pushes do not deploy.
+- Repo, web app, Python package and Supabase config set up. Vercel project created, with nothing deployed.
 - LiveKit approved as the call transport. The repo stays private for now.
-- Read the Sarvam, Pipecat and LiveKit docs.
+- **M0 done.** Voice cloning is enabled on the account. Sarvam's latest TTS model is enabled too.
+- **M1 done.** A browser call opens in the cloned voice, then the companion chats in Hindi. Replies take 1.41 s. Timings are in `docs/plan.md`.
+
+## Known gaps
+- Emergency, "stop calling me" and "is this a good time" are not checked in code yet. The companion only has instructions for emergencies. Prism checks come in M2.
+- Consent and calling hours are not enforced yet, because there is no database. Only run calls to yourself.
+- The call API has no login or rate limit. Don't deploy it as it is.
+- The 1.41 s figure comes from a synthetic caller in a quiet setting, not from real people or noisy rooms.
 
 ## Not done
-- Supabase project: not created. It will go in a new account, needed by M3.
-- LiveKit account: not created.
-- Voice cloning: not tested yet (M0).
+- Supabase project: not created. Needed by M3.
