@@ -10,6 +10,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 |---|---|
 | Web app | `cd web && pnpm install && pnpm dev` |
 | Web checks | `cd web && pnpm lint && pnpm build` |
+| M0 voice test | `uv run --project backend scripts/m0_voice.py record`, then `run`, then `delete` |
 | Backend tests | `cd backend && uv run pytest` |
 | Backend lint | `cd backend && uv run ruff check . && uv run ruff format --check .` |
 
@@ -34,5 +35,7 @@ Each rule needs an automated test.
 - Ask before spending money, signing up for a service, calling a real number, making the repo public, deploying or deleting data.
 - Sarvam models only at run time.
 - Never log audio, transcripts or keys. Never commit real names, voices or recordings.
+- Sarvam's latest TTS model is confidential. Its ID lives only in `.env` as `SARVAM_EXPRESSIVE_TTS_MODEL`. Never write its name, ID or docs link in code, docs, commits, logs or the demo. Call it "Sarvam's latest TTS model".
+- The repo stays private until the user says otherwise.
 - The product name lives only in `app.config.json`.
 - Never backdate or pad commits.

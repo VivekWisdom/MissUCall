@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Call rules, API and voice worker"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "sarvamai>=0.1.52",
+]
 
 [build-system]
 requires = ["uv_build>=0.11.3,<0.12.0"]

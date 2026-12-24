@@ -1,6 +1,6 @@
 # Plan
 
-Status: **proposed**, waiting for approval. Docs checked 25 December 2026.
+Status: LiveKit approved 25 December 2026. M0 in progress. Docs checked the same day.
 
 ## Transport
 
@@ -21,6 +21,7 @@ web (Next.js, Vercel) --> api (FastAPI, Vercel) --> Supabase
 ```
 
 - **The opening is rendered before the call**, not during it. The text is fixed, so we generate it once per person with Sarvam's quality check on (streaming skips that check) and store it privately. No cloning delay on the call, and if cloning fails we already know to use the Bulbul wording.
+- **Sarvam's latest TTS model**, if our account gets access, voices lines prepared ahead of the call, such as the companion's introduction and goodbye. The live chat stays on Bulbul v4 Flash.
 - **Rules live in one Python package** used by both the API and the worker: consent, stop, calling hours, disclosure, private items, mood. One implementation, one test suite.
 - **The state machine is plain Python** with no network calls, so scripted conversations can test it directly.
 
