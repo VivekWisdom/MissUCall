@@ -1,0 +1,62 @@
+# Plan
+
+Status: **proposed**, waiting for approval. Docs checked 25 December 2026.
+
+## Transport
+
+**LiveKit Cloud rooms, with LiveKit Agents in place of Pipecat.**
+
+- Pipecat's own WebRTC transport is peer-to-peer: one browser to one bot. A third person can't join, so it can't do Ending A.
+- Daily and LiveKit both have real rooms. LiveKit also hosts the voice worker, in Mumbai (`ap-south`), on its free plan. With Daily, or with Pipecat on LiveKit, the worker needs a separate paid host, because Vercel is not suited to a process that stays connected for a whole call.
+- Sarvam maintains a LiveKit guide covering Saaras v4, 105B and Bulbul v4 Flash.
+- Ending A is clean: the worker leaves the room and its process ends the session, so it cannot hear anything. The two people stay connected.
+- Cost of this choice: it departs from the brief's Pipecat suggestion, and Sarvam's most detailed latency guide is written for Pipecat.
+
+## Shape
+
+```
+web (Next.js, Vercel) --> api (FastAPI, Vercel) --> Supabase
+        |                                              ^
+        +--> LiveKit room <-- worker (LiveKit Cloud, Mumbai) --> Sarvam
+```
+
+- **The opening is rendered before the call**, not during it. The text is fixed, so we generate it once per person with Sarvam's quality check on (streaming skips that check) and store it privately. No cloning delay on the call, and if cloning fails we already know to use the Bulbul wording.
+- **Rules live in one Python package** used by both the API and the worker: consent, stop, calling hours, disclosure, private items, mood. One implementation, one test suite.
+- **The state machine is plain Python** with no network calls, so scripted conversations can test it directly.
+
+## Folders
+
+```
+app.config.json      the product name, in one place
+web/                 Next.js app: my screens and the relative's call page
+backend/src/missucall/
+  core/              rules, state machine, templates (no network)
+  sarvam/            cloning, Prism, recap
+  api/               FastAPI
+  worker/            LiveKit agent
+backend/tests/       safety tests and scripted conversations
+scripts/             M0 risk test
+supabase/            migrations
+docs/                this plan
+```
+
+Folders appear when their first real code does.
+
+## Three biggest risks
+
+1. **Prism is cautious in Indian languages.** Sarvam reports only about 38% of Indian-language answers reach 0.9 probability. One high threshold would make the app ask again constantly and return `not_sure` for most moods. Plan: a threshold per question, tuned on the scripted conversations. Stop and emergency trigger at a low probability; connecting and sharing need a high one.
+2. **Delay and cold starts.** 105B thinks before replying by default: Sarvam measured 8.9 s to first word, against 0.3 s with reasoning off. We turn it off. LiveKit's free plan also stops idle workers, adding 10 to 20 s to the first call, so we start the worker when the link opens, before the button is pressed.
+3. **Credits and beta cloning.** New accounts get ₹100. A 10-minute companion call costs roughly ₹15 (estimate), so about six full calls. A public demo needs a top-up and a limit on calls per visitor. Cloning is in beta, which is why M0 comes first.
+
+## Where the docs differ from the brief
+
+| Brief | Docs |
+|---|---|
+| `sarvamai>=0.1.37` | Cloning needs 0.1.37, but `decisions.create` needs **0.1.43**. Current is 0.1.52. |
+| `sarvam-105b` for conversation | Reasoning is on by default and must be set to `"none"`. There is also `sarvam-105b-conversations`, for live dialogue. M1 compares both. |
+| `bulbul:v4-flash` | Needs a full persona ID such as `simran_hi_conversation`. With none set, the LiveKit plugin uses an English voice, even for Hindi. |
+| Prism yes/no and choice | Yes/no is called `noul`. Thresholds apply to the probability, not the `confidence` field. |
+| Clip of 10 to 15 s | Confirmed. Under 5 s is rejected. |
+| Hindi opening | Write it in Devanagari and pass `hi-IN`. Romanised Hindi without a language code is rejected. |
+| Consent before cloning | Sarvam's consent box is in its dashboard. The API pages I read show no consent field, so our own check is the safeguard. |
+| `saaras:v4` | Confirmed. For mixed Hindi and English, the docs recommend `hi-IN` with `mode="codemix"`. |

@@ -1,0 +1,38 @@
+# Project guide
+
+An app that gets people talking to family and friends. It rings someone in the user's cloned voice, connects both people if they are free, and otherwise lets an AI companion chat and send a recap. The goal is real conversations between people, not AI minutes.
+
+See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief is `PROMPT.md`, kept local and out of git.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Web app | `cd web && pnpm install && pnpm dev` |
+| Web checks | `cd web && pnpm lint && pnpm build` |
+| Backend tests | `cd backend && uv run pytest` |
+| Backend lint | `cd backend && uv run ruff check . && uv run ruff format --check .` |
+
+## Rules that must hold in code, not only in prompts
+
+- Every call starts with the spoken AI disclosure. It is a fixed template that no model can rewrite or skip.
+- The cloned voice speaks only the opening and messages the user typed or approved. Never open conversation.
+- Users clone only their own voice, after a recorded consent sentence and a ticked box. Store the time.
+- Never call anyone without recorded consent. "Stop calling me" blocks all later calls.
+- Asked whether it is the user, or "Are you a real person?", the AI always says it is an AI.
+- No medical, legal or financial advice. Emergency: say to call 112, end the chat, alert the user at once.
+- Call only between 9 AM and 8 PM in the person's time zone.
+- People can delete their data. Deleting a user also deletes the cloned voice at Sarvam.
+- Private items never appear in the recap, including through the mood reason.
+- Mood comes from words, not tone. Below the threshold it is `not_sure`. Adults only. Never a diagnosis.
+
+Each rule needs an automated test.
+
+## Working rules
+
+- Work one milestone at a time, then stop for a go-ahead.
+- Ask before spending money, signing up for a service, calling a real number, making the repo public, deploying or deleting data.
+- Sarvam models only at run time.
+- Never log audio, transcripts or keys. Never commit real names, voices or recordings.
+- The product name lives only in `app.config.json`.
+- Never backdate or pad commits.

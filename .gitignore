@@ -1,0 +1,45 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# recordings, voices and transcripts: never commit anyone's voice
+recordings/
+private/
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+*.flac
+*.webm
+*.aac
+*.pcm
+
+# databases and dumps
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+supabase/.temp/
+supabase/.branches/
+
+# build brief contains personal notes; kept local
+PROMPT.md
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# node / next / vercel
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+.DS_Store
