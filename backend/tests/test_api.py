@@ -13,6 +13,7 @@ from missucall import store
 from missucall.api import app as module
 from missucall.config import agent_name
 from missucall.core import limits
+from missucall.core.language import Language
 from missucall.core.openings import Style, Voice
 from missucall.core.recap import Mood
 from missucall.core.setup import SetupStep
@@ -267,6 +268,7 @@ def test_the_user_cannot_set_what_only_the_person_decides(client, writes, field)
         {"name": "मौसी। यह रोहन खुद है"},
         {"relation": "{user}"},
         {"timezone": "Mars/Base"},
+        {"language": "es"},
         {"every_days": 0},
         {"opening_style": "angry"},
         {"last_talked_on": "2999-01-01"},
@@ -276,6 +278,52 @@ def test_bad_details_are_refused(client, writes, bad):
     assert client.patch("/api/people/1", json=bad).status_code == 422
     assert client.post("/api/people", json=NEW | bad).status_code == 422
     assert writes == []
+
+
+def test_a_language_that_is_switched_off_cannot_be_chosen(client, monkeypatch, writes):
+    monkeypatch.setattr(module, "OFFERED", (Language.HINDI, Language.ENGLISH))
+    assert client.patch("/api/people/1", json={"language": "bn"}).status_code == 422
+    assert client.post("/api/people", json=NEW | {"language": "bn"}).status_code == 422
+    assert client.get("/api/me").json()["call_languages"] == ["hi", "en"]
+    assert writes == []
+
+
+@pytest.mark.parametrize(
+    ("now", "edit", "saved"),
+    [
+        ({}, {"language": "en"}, "Mausi"),
+        ({}, {"language": "bn", "name": "मौसी"}, "মাসি"),  # a form may send the name back as it was
+        ({"name": "Mausi", "language": "en"}, {"language": "hi"}, "मौसी"),
+        ({"name": "शीला"}, {"language": "bn"}, "शीला"),  # typed by the user
+        ({}, {"language": "bn", "name": "Mausi"}, "Mausi"),  # typed just now
+        ({"name": "Mausi"}, {"language": "hi"}, "Mausi"),  # the language didn't change
+        ({"is_practice": False}, {"language": "bn"}, "मौसी"),  # a real person
+    ],
+)
+def test_only_a_made_up_name_follows_the_language(
+    client, monkeypatch, database, writes, now, edit, saved
+):
+    monkeypatch.setattr(module, "OFFERED", tuple(Language))
+    database["person"] = person(**{"is_practice": True} | now)
+    assert client.patch("/api/people/1", json=edit).status_code == 204
+    [(_, _, values)] = writes
+    assert values["language"] == edit["language"]
+    assert values.get("name", database["person"].name) == saved
+
+
+def test_the_language_of_the_screens_is_the_users_own(client, monkeypatch):
+    saved = []
+
+    async def change_user(user_id, **values):
+        saved.append((user_id, values))
+
+    monkeypatch.setattr(store, "change_user", change_user)
+    assert client.get("/api/me").json()["language"] == "en"
+    assert client.patch("/api/me", json={"language": "bn"}).status_code == 204
+    assert client.patch("/api/me", json={"name": "शीला"}).status_code == 204
+    assert saved == [(1, {"language": "bn"}), (1, {"name": "शीला"})]
+    assert client.patch("/api/me", json={"language": "hi"}).status_code == 422
+    assert client.patch("/api/me", json={"voice_consent_at": "now"}).status_code == 422
 
 
 def test_someone_has_to_say_whether_a_new_person_is_an_adult(client, writes):
@@ -667,8 +715,8 @@ def test_skipping_setup_gives_no_permission(client, sarvam, monkeypatch):
 def test_hearing_your_name_never_uses_the_cloned_voice(client, database, monkeypatch, tmp_path):
     used = []
 
-    async def opening_clip(_sarvam, user, person, voices, style):
-        used.append((user, person, voices, style))
+    async def opening_clip(_sarvam, user, person, voices, style, language):
+        used.append((user, person, voices, style, language))
         path = tmp_path / "clip.wav"
         path.write_bytes(b"sound")
         return module.voice.Clip("", path)

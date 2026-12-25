@@ -19,18 +19,25 @@ from sarvamai.core.api_error import ApiError
 from .. import config
 from ..config import PRIVATE, app_name
 from ..core import decisions, lines
+from ..core.language import Language, code
 from ..core.openings import Style, Voice, pick_voice
 from . import prism
 
 logger = logging.getLogger("missucall.voice")
 
-LANGUAGE = "hi-IN"
 COMPANION_MODEL = "bulbul:v4-flash"
-COMPANION_VOICE = "roopa_hi_companion"
+# The same speaker in each language. Every line and the live chat use these.
+COMPANION_VOICE = {
+    Language.HINDI: "roopa_hi_companion",
+    Language.ENGLISH: "roopa_en_conversational",
+    Language.BENGALI: "roopa_bn_conversational",
+}
 CLIPS = PRIVATE / "clips"
 
 
 MIN_SECONDS, MAX_SECONDS = 5, 30
+# The languages a voice can be cloned from.
+CLONES = ["as", "bn", "en", "gu", "hi", "kn", "ml", "mr", "od", "pa", "ta", "te"]
 
 
 class BadRecording(Exception):
@@ -51,12 +58,12 @@ def client() -> AsyncSarvamAI:
     return AsyncSarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"], timeout=20)
 
 
-def _digest(text: str) -> str:
-    return hashlib.sha256(text.encode()).hexdigest()[:24]
+def _digest(*parts: str) -> str:
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:24]
 
 
-def bulbul_path(speaker: str, text: str) -> Path:
-    return CLIPS / f"{_digest(speaker + chr(10) + text)}.wav"
+def bulbul_path(speaker: str, language: Language, text: str) -> Path:
+    return CLIPS / f"{_digest(speaker, language, text)}.wav"
 
 
 def _cloned_clips(voice_id: str) -> Path:
@@ -71,26 +78,29 @@ def _save(path: Path, audio: str) -> None:
     partial.replace(path)
 
 
-async def companion_clip(sarvam: AsyncSarvamAI, text: str) -> Clip:
-    path = bulbul_path(COMPANION_VOICE, text)
+async def companion_clip(sarvam: AsyncSarvamAI, text: str, language: Language) -> Clip:
+    speaker = COMPANION_VOICE[language]
+    path = bulbul_path(speaker, language, text)
     if not path.exists():
         response = await sarvam.text_to_speech.convert(
-            text=text, language_code=LANGUAGE, model=COMPANION_MODEL, speaker=COMPANION_VOICE
+            text=text, language_code=code(language), model=COMPANION_MODEL, speaker=speaker
         )
         _save(path, response.audios[0])
     return Clip(text, path)
 
 
-async def cloned_opening(sarvam: AsyncSarvamAI, user: str, person: str, chosen: Voice) -> Clip:
-    """The only thing the cloned voice can say."""
-    text = lines.opening(user, person, chosen.style, cloned=True)
+async def cloned_opening(
+    sarvam: AsyncSarvamAI, user: str, person: str, chosen: Voice, language: Language
+) -> Clip:
+    """The only thing the cloned voice can say, in whichever language the call is."""
+    text = lines.opening(user, person, language, chosen.style, cloned=True)
     # On a host the API can't reach the worker's disk to delete a clip with its voice. So each
     # call there gets its own copy, and `drop` deletes it straight after.
     own = f"-{uuid4()}" if config.HOSTED else ""
-    path = _cloned_clips(chosen.voice_id) / f"{_digest(text)}{own}.wav"
+    path = _cloned_clips(chosen.voice_id) / f"{_digest(language, text)}{own}.wav"
     if not path.exists():
         response = await sarvam.voice_cloning.convert(
-            voice_id=chosen.voice_id, text=text, language_code=LANGUAGE, enable_qc=True
+            voice_id=chosen.voice_id, text=text, language_code=code(language), enable_qc=True
         )
         _save(path, response.audio_b64 or response.audio)
     return Clip(text, path)
@@ -103,15 +113,21 @@ def drop(clip: Clip) -> None:
 
 
 async def opening_clip(
-    sarvam: AsyncSarvamAI, user: str, person: str, voices: Sequence[Voice], style: Style
+    sarvam: AsyncSarvamAI,
+    user: str,
+    person: str,
+    voices: Sequence[Voice],
+    style: Style,
+    language: Language,
 ) -> Clip:
     """The opening in the user's cloned voice, or in Bulbul with wording that fits."""
     if chosen := pick_voice(voices, style):
         try:
-            return await cloned_opening(sarvam, user, person, chosen)
+            return await cloned_opening(sarvam, user, person, chosen, language)
         except (ApiError, httpx.HTTPError) as error:
             logger.warning("cloned opening failed (%s), using Bulbul", type(error).__name__)
-    return await companion_clip(sarvam, lines.opening(user, person, style, cloned=False))
+    text = lines.opening(user, person, language, style, cloned=False)
+    return await companion_clip(sarvam, text, language)
 
 
 # --- making and deleting a cloned voice
@@ -127,25 +143,35 @@ def check_recording(recording: bytes) -> None:
         raise BadRecording("That recording is too short or too long. Please record it again.")
 
 
+async def _hear(sarvam: AsyncSarvamAI, recording: bytes) -> tuple[str, str]:
+    """What was said, and the language Saaras heard it in."""
+    response = await sarvam.speech_to_text.transcribe(
+        file=("recording.wav", recording, "audio/wav"), model="saaras:v4", language_code="unknown"
+    )
+    return (response.transcript or "").strip(), response.language_code or ""
+
+
 async def heard_consent(sarvam: AsyncSarvamAI, recording: bytes) -> bool:
     """Whether they say it's their own voice and that they agree to clone it. Keeps nothing."""
-    response = await sarvam.speech_to_text.transcribe(
-        file=("consent.wav", recording, "audio/wav"), model="saaras:v4", language_code="unknown"
-    )
-    said = (response.transcript or "").strip()
+    said, _ = await _hear(sarvam, recording)
     if not said:
         return False
-    found = await prism.ask_safely(10, sarvam, decisions.CONSENT, prism.turn(said))
+    state = {"assistant_said": "", "person_replied": said}
+    found = await prism.ask_safely(10, sarvam, decisions.CONSENT, state)
     return decisions.agreed_to_clone(found)
 
 
 async def clone(sarvam: AsyncSarvamAI, recording: bytes, style: Style) -> str:
     """Saves the voice at Sarvam and returns its ID."""
+    # They may say anything, in any language, and Sarvam needs to be told which.
+    _, spoken = await _hear(sarvam, recording)
+    if spoken.partition("-")[0] not in CLONES:
+        spoken = code(Language.HINDI)
     try:
         made = await sarvam.voice_cloning.create_voice(
             file=("reference.wav", recording, "audio/wav"),
             name=f"{app_name()} {style}",
-            language=LANGUAGE,
+            language=spoken,
             request_options={"timeout_in_seconds": 60},
         )
     except ApiError as error:

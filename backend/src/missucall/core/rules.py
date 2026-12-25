@@ -5,6 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
+from .language import OFFERED, Language
 from .openings import Style
 
 FIRST_HOUR, LAST_HOUR = 9, 20  # from 9 AM until 8 PM where they live
@@ -16,6 +17,7 @@ class Person:
     name: str
     relation: str
     timezone: str
+    language: Language  # of the call
     is_adult: bool
     is_practice: bool  # the user plays this person themselves, so nobody else is called
     consent_at: str | None
@@ -37,6 +39,7 @@ class Person:
 
 class Refusal(StrEnum):
     STOPPED = "stopped"
+    LANGUAGE_OFF = "language_off"
     NO_CONSENT = "no_consent"
     OUTSIDE_HOURS = "outside_hours"
 
@@ -45,6 +48,8 @@ def why_not_call(person: Person, now: datetime) -> Refusal | None:
     """The reason this person must not be called now, or None. `now` needs a time zone."""
     if person.stopped_at:
         return Refusal.STOPPED
+    if person.language not in OFFERED:
+        return Refusal.LANGUAGE_OFF
     if person.is_practice:
         return None
     if not person.consent_at:

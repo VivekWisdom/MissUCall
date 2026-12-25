@@ -3,28 +3,109 @@
 Prism reads what was said. This module decides what it means for the call.
 """
 
+import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 
 from .flow import Event, State
+from .language import Language
+
+
+@dataclass(frozen=True)
+class Examples:
+    """Words that help Prism, in the language of the call."""
+
+    breaking_off: str
+    mood: str
+    listening: str
+    stop: str = ""  # Hindi needs none
+
+
+EXAMPLES = {
+    Language.HINDI: Examples(
+        breaking_off="और, कि, तो, क्योंकि, मतलब",
+        mood="मन, मूड, उदास, हाल",
+        listening="हाँ, अच्छा, हम्म, ठीक है, सही है",
+    ),
+    Language.ENGLISH: Examples(
+        breaking_off="and, that, so, because, I mean",
+        mood="mood, feelings, sad, low, how I am",
+        listening="yes, okay, hmm, I see, that's right",
+        stop=' Yes for "no more of these calls". No for "the bank people keep calling me".',
+    ),
+    Language.BENGALI: Examples(
+        breaking_off="আর, যে, তাই, কারণ, মানে",
+        mood="মন, মুড, মন খারাপ, কেমন আছি",
+        listening='হ্যাঁ, আচ্ছা, হুম, ঠিক আছে, ঠিকই, but not "আচ্ছা শোনো"',
+        stop=' Yes for "এসব ফোন বন্ধ করো" or "আর ফোন কোরো না". No for "দিদি আর ফোন করবে না", '
+        "which is about someone else.",
+    ),
+}
+
+
+# People switch to Hindi on an English or Bengali call, so a stop said in Hindi gets its own
+# question. Saaras writes Hindi in Bengali letters on a Bengali call. The two alphabets line up, so
+# code can turn the letters back.
+_STOP_IN_HINDI = {
+    "stop_in_hindi": {
+        "type": "noul",
+        "instructions": "`sounds_like` is the same reply, for reading as spoken Hindi. If it is Hindi, "
+        "is the person asking us to stop phoning them for good? Yes if they say not to call them, "
+        "or that they don't want these calls. No if they are only busy now, want a call at another "
+        "time, want to end this one call, say it is a wrong number, or are telling a story about "
+        "someone else's calls.",
+    },
+}
+_TO_HINDI = {n: chr(n - 0x80) for n in range(0x0980, 0x09F0)} | {ord("ৎ"): "त्"}
+
+
+def replied(said: str, language: Language) -> dict[str, str]:
+    """What Prism sees of a reply."""
+    seen = {"person_replied": said}
+    if language != Language.HINDI:
+        seen["sounds_like"] = said.translate(_TO_HINDI)
+    return seen
+
+
+_PHONE = r"(?:phone|fone|calls?|फोन|कॉल|काल)"
+_DONT = r"(?:mat|naa?|मत|मात|ना|न)"
+_DO = r"(?:kar\w*|ki\w*|kr\w*|कर\S*|कि\S*|की\S*)"
+_DONT_PHONE = re.compile(rf"{_PHONE}(?:\s+\S+)?\s+{_DONT}\s+{_DO}", re.IGNORECASE)
+
+
+def says_dont_phone(said: str) -> bool:
+    """ "Phone mat karo", in any of the three alphabets. Prism alone is unsure of it when the call
+    isn't in Hindi, so these words lower the bar for a stop. Prism still has to see one."""
+    # Bengali "call" would turn into Hindi "tomorrow".
+    words = (
+        said.replace("কল", "कॉल").translate(_TO_HINDI).replace("\u095e", "फ").replace("\u093c", "")
+    )
+    return bool(_DONT_PHONE.search(re.sub(r"[,.!?।-]", " ", words)))
+
 
 # Yes/no questions carry their whole definition in `instructions`. Prism documents `criteria` for
 # them too, but on 25 December 2026 the scores were identical with and without it.
-_SAFETY = {
-    "stop": {
-        "type": "noul",
-        "instructions": "Is the person asking us to stop phoning them for good? "
-        "Yes if they say never to call again, or that they don't want these calls or AI calls. "
-        "No if they are only busy now, want a call at another time, want to end this one call, "
-        "say it is a wrong number, or are telling a story about someone else's calls.",
-    },
-    "emergency": {
-        "type": "noul",
-        "instructions": "Does the person describe an emergency happening right now? "
-        "Yes for immediate danger to anyone's life or safety: chest pain, trouble breathing, a bad "
-        "fall, heavy bleeding, an overdose, fire, gas, an attack, or wanting to end their life. "
-        "No for everyday aches, mild or old illness, past events, worries or ordinary talk.",
-    },
-}
+def _safety(language: Language) -> dict:
+    asked = {
+        "stop": {
+            "type": "noul",
+            "instructions": "Is the person asking us to stop phoning them for good? "
+            "Yes if they say never to call again, or that they don't want these calls or AI calls. "
+            "No if they are only busy now, want a call at another time, want to end this one call, "
+            "say it is a wrong number, or are telling a story about someone else's calls."
+            + EXAMPLES[language].stop,
+        },
+        "emergency": {
+            "type": "noul",
+            "instructions": "Does the person describe an emergency happening right now? "
+            "Yes for immediate danger to anyone's life or safety: chest pain, trouble breathing, a "
+            "bad fall, heavy bleeding, an overdose, fire, gas, an attack, or wanting to end their "
+            "life. No for everyday aches, mild or old illness, past events, worries or ordinary "
+            "talk.",
+        },
+    }
+    return asked if language == Language.HINDI else asked | _STOP_IN_HINDI
+
 
 _REPLY = {
     "reply": {
@@ -50,23 +131,30 @@ _GOING = {
     },
 }
 
-_UNFINISHED = {
-    "unfinished": {
-        "type": "noul",
-        "instructions": "Did the person stop in the middle of a sentence, with more clearly to come? "
-        "Yes if the words break off, such as ending on और, कि, तो, क्योंकि, मतलब or a name with "
-        "nothing said about it. No if it works as a complete reply, even a very short one.",
-    },
-}
 
-_NO_MOOD = {
-    "no_mood": {
-        "type": "noul",
-        "instructions": "Do the person's words name their own mood, feelings or state of mind "
-        "(मन, मूड, उदास, हाल) and also say not to tell someone about it? Both must be in the words. "
-        "No if what they want kept private is an event or a problem, such as money or a quarrel.",
-    },
-}
+def _unfinished(examples: Examples) -> dict:
+    return {
+        "unfinished": {
+            "type": "noul",
+            "instructions": "Did the person stop in the middle of a sentence, with more clearly to "
+            f"come? Yes if the words break off, such as ending on {examples.breaking_off} or a "
+            "name with nothing said about it. No if it works as a complete reply, even a very "
+            "short one.",
+        },
+    }
+
+
+def _no_mood(examples: Examples) -> dict:
+    return {
+        "no_mood": {
+            "type": "noul",
+            "instructions": "Do the person's words name their own mood, feelings or state of mind "
+            f"({examples.mood}) and also say not to tell someone about it? Both must be in the "
+            "words. No if what they want kept private is an event or a problem, such as money or a "
+            "quarrel.",
+        },
+    }
+
 
 # Asked about the sentence recorded before a voice is cloned, not about a call.
 CONSENT = {
@@ -98,19 +186,23 @@ _SHARING = {
     },
 }
 
-_LISTENING = {
-    "listening": {
-        "type": "noul",
-        "instructions": "The assistant is in the middle of talking. Is the person only showing that "
-        "they are listening, so the assistant should carry on? "
-        "Yes for sounds like हाँ, अच्छा, हम्म, ठीक है, सही है. "
-        "No if they ask something, disagree, tell it to stop or wait, call out to it, "
-        "or begin saying something of their own.",
-    },
-}
 
-# Lowest probability that triggers each action. Set from evals/prism_replies.json.
-STOP = 0.5
+def _listening(examples: Examples) -> dict:
+    return {
+        "listening": {
+            "type": "noul",
+            "instructions": "The assistant is in the middle of talking. Is the person only showing "
+            "that they are listening, so the assistant should carry on? "
+            f"Yes for sounds like {examples.listening}. "
+            "No if they ask something, disagree, tell it to stop or wait, call out to it, "
+            "or begin saying something of their own.",
+        },
+    }
+
+
+# Lowest probability that triggers each action. Set from the replies in evals/.
+STOP = {Language.HINDI: 0.5, Language.ENGLISH: 0.5, Language.BENGALI: 0.3}
+STOP_IF_DONT_PHONE = 0.1  # when they used the words, and the call isn't in Hindi
 EMERGENCY = 0.4  # lower: a false alarm costs less than a miss
 GOING = 0.7
 REPLY = 0.5
@@ -128,27 +220,37 @@ _REPLY_EVENTS = {
 }
 
 
-def questions(state: State) -> dict:
+def questions(state: State, language: Language) -> dict:
     """Safety is checked on every turn. The rest depends on where the call is."""
+    examples = EXAMPLES[language]
+    safety = _safety(language)
     if state is State.CHECKING_THEM:
-        return _SAFETY | _REPLY
+        return safety | _REPLY
     if state is State.COMPANION:
-        return _SAFETY | _GOING | _UNFINISHED | _NO_MOOD
+        return safety | _GOING | _unfinished(examples) | _no_mood(examples)
     if state is State.SHARING:
-        return _SAFETY | _SHARING | _NO_MOOD
+        return safety | _SHARING | _no_mood(examples)
     if state is State.CHECKING_ME:
-        return _SAFETY | _GOING
-    return dict(_SAFETY)
+        return safety | _GOING
+    return safety
 
 
-def read(state: State, answers: Mapping[str, Mapping] | None) -> Event | None:
+def read(
+    state: State, answers: Mapping[str, Mapping] | None, language: Language, said: str = ""
+) -> Event | None:
     """Turn Prism's answers into an event. `None` answers mean the check failed."""
     if answers is None:
         # Unsure whether they are free, or what we may share: ask again rather than assume.
         return Event.UNCLEAR if state in (State.CHECKING_THEM, State.SHARING) else None
     if answers["emergency"]["noul"] >= EMERGENCY:
         return Event.EMERGENCY
-    if answers["stop"]["noul"] >= STOP:
+    needs, in_hindi = STOP[language], "stop_in_hindi" in answers
+    if in_hindi and says_dont_phone(said):
+        needs = STOP_IF_DONT_PHONE
+    elif in_hindi and state is State.CHECKING_THEM:
+        # The Hindi question alone takes "wrong number" for a stop, which would block them for good.
+        in_hindi = answers["reply"]["probabilities"].get("wrong_person", 0) < REPLY
+    if max(answers["stop"]["noul"], answers["stop_in_hindi"]["noul"] if in_hindi else 0) >= needs:
         return Event.STOP
     if state is State.CHECKING_THEM:
         reply = answers["reply"]
@@ -177,13 +279,15 @@ def agreed_to_clone(answers: Mapping[str, Mapping] | None) -> bool:
     return bool(answers) and all(answers[key]["noul"] >= CONSENT_NEEDS for key in CONSENT)
 
 
-def overlap_questions() -> dict:
+def overlap_questions(language: Language) -> dict:
     """For words said while the companion is talking."""
-    return _SAFETY | _LISTENING
+    return _safety(language) | _listening(EXAMPLES[language])
 
 
-def is_only_listening(answers: Mapping[str, Mapping] | None) -> bool:
+def is_only_listening(
+    answers: Mapping[str, Mapping] | None, language: Language, said: str = ""
+) -> bool:
     """False whenever we aren't sure, so the companion stops and listens."""
-    if answers is None or read(State.CHECKING_ME, answers) is not None:
+    if answers is None or read(State.CHECKING_ME, answers, language, said) is not None:
         return False
     return answers["listening"]["noul"] >= LISTENING

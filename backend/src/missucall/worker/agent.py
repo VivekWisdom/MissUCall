@@ -26,6 +26,7 @@ from .. import store
 from ..config import agent_name
 from ..core import companion, limits, lines
 from ..core.flow import Event, Flow, Line, Move, Outcome, State
+from ..core.language import Language, code, in_language
 from ..core.rules import why_not_call
 from ..logs import protect_logs
 from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, call_id
@@ -49,6 +50,17 @@ SAMPLE_RATE = 24000
 # Silence that ends a turn. Saaras waits 1000 ms by default, which was over half the delay the
 # caller heard. Lower is faster still, but cuts off people who pause mid-sentence.
 END_OF_TURN_MS = 500
+# People switch to Hindi on a Bengali call. Without these, Saaras heard "don't phone" as nonsense.
+LISTEN_FOR = {
+    Language.BENGALI: [
+        "फ़ोन मत करना",
+        "फ़ोन मत करो",
+        "फ़ोन मत कीजिए",
+        "मत किया करो",
+        "दोबारा मत करना",
+        "बंद करो",
+    ],
+}
 
 # States where we are waiting for the relative to speak.
 LISTENING = {State.CHECKING_THEM, State.COMPANION, State.SHARING, State.WRAP_UP}
@@ -67,21 +79,22 @@ INTERRUPTIBLE = {
 server = AgentServer()
 
 
-def build_session() -> AgentSession:
+def build_session(language: Language) -> AgentSession:
     return AgentSession(
         stt=sarvam.STTRealtime(
             model="saaras:v4",
-            language=voice.LANGUAGE,
-            mode="codemix",
+            language=code(language),
+            mode="codemix",  # keeps the English words people mix in
             stream_type="fast",
             vad_min_silence_ms=END_OF_TURN_MS,
+            keyterms=LISTEN_FOR.get(language),
         ),
         # Reasoning off: with it on, the first word can take seconds.
         llm=sarvam.LLM(model="sarvam-105b", reasoning_effort="none", max_tokens=200),
         tts=sarvam.TTS(
             model=voice.COMPANION_MODEL,
-            target_language_code=voice.LANGUAGE,
-            speaker=voice.COMPANION_VOICE,
+            target_language_code=code(language),
+            speaker=voice.COMPANION_VOICE[language],
         ),
         vad=None,  # Saaras detects speech itself
         turn_handling={
@@ -127,6 +140,8 @@ class Call:
         self.ctx = ctx
         self.record = record
         self.person, self.user = record.person, record.user
+        self.language = Language(self.person.language)
+        self.user_name = in_language(self.user.name, self.language)
         self.memories = memories  # from earlier calls, never anything private
         self.mood_wanted = self.person.mood_allowed
         self.mood_told = self.person.mood_told_at is not None
@@ -134,7 +149,7 @@ class Call:
         self.saves: set[asyncio.Task] = set()
         self.sarvam = voice.client()
         self.flow = Flow()
-        self.session = build_session()
+        self.session = build_session(self.language)
         self.clips: dict[Line, voice.Clip] = {}
         self.last_said = ""
         self.note: str | None = None
@@ -173,8 +188,9 @@ class Call:
             agent=Companion(
                 self,
                 companion.instructions(
-                    self.user.name,
+                    self.user_name,
                     self.person.name,
+                    self.language,
                     self.memories,
                     self.local_time(),
                     self.person.relation,
@@ -193,19 +209,21 @@ class Call:
         """Prepare every fixed line first, so a later failure can't leave dead air."""
         started = time.perf_counter()
         texts = lines.companion_lines(
-            self.user.name,
+            self.user_name,
+            self.language,
             tell_mood=self.mood_wanted and not self.mood_told,
             returning=bool(self.memories),
         )
         opening, *rest = await asyncio.gather(
             voice.opening_clip(
                 self.sarvam,
-                self.user.name,
+                self.user_name,
                 self.person.name,
                 self.user.voices,
                 self.person.opening_style,
+                self.language,
             ),
-            *(voice.companion_clip(self.sarvam, text) for text in texts.values()),
+            *(voice.companion_clip(self.sarvam, text, self.language) for text in texts.values()),
         )
         self.clips = {Line.OPENING: opening} | dict(zip(texts, rest, strict=True))
         logger.info("clips ready in %.2f s", time.perf_counter() - started)
@@ -272,7 +290,7 @@ class Call:
         # Unless they are already talking, begin with something they told her before.
         waiting = self.owed or self.checks or self.session.user_state == "speaking"
         if self.memories and not waiting:
-            self.session.generate_reply(instructions=companion.RECALL)
+            self.session.generate_reply(instructions=companion.recall(self.language))
 
     async def catch_last_words(self) -> None:
         """Someone may say "don't call me again" over our goodbye, or say it and hang up."""
@@ -360,7 +378,9 @@ class Call:
         if outcome is Outcome.CONNECTED:
             self.save(lambda: store.they_talked(self.person.id))
         if self.note:
-            when = await recap.when_to_call(self.sarvam, self.note, self.local_time())
+            when = await recap.when_to_call(
+                self.sarvam, self.note, self.local_time(), self.language
+            )
             if when:
                 suggested = when.isoformat()
                 self.save(
@@ -377,10 +397,11 @@ class Call:
             found = recap.Recap()  # not even a mood: they were promised nothing would be passed on
         else:
             talk = recap.Talk(
-                user=self.user.name,
+                user=self.user_name,
                 person=self.person.name,
                 turns=self.talk,
                 now=self.local_time(),
+                language=self.language,
                 known=[memory.text for memory in self.memories],
                 mood=self.mood_wanted and self.mood_told,
             )
@@ -455,7 +476,7 @@ class Call:
         if state in CHATTING:
             self.talk.append(recap.Turn(True, said.strip()))
         event, unfinished, refuses_mood = await prism.understand(
-            self.sarvam, state, said, self.last_said
+            self.sarvam, state, said, self.last_said, self.language
         )
         logger.info("Prism %.2f s in %s: %s", time.perf_counter() - started, state, event)
         if refuses_mood and self.mood_wanted:
@@ -515,7 +536,7 @@ class Call:
         talking = self.session.agent_state == "speaking" and speech and speech.allow_interruptions
         if not said or not talking or self.flow.state is not State.COMPANION:
             return False
-        if not await prism.is_only_listening(self.sarvam, said):
+        if not await prism.is_only_listening(self.sarvam, said, self.language):
             return False
         if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT:
             logger.info("listening sound, carrying on")

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from missucall.config import VISITOR_NAMES
 from missucall.core import lines
+from missucall.core.language import Language
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = "web/public/example-opening.mp3"
@@ -16,7 +17,7 @@ def test_the_example_opening_is_the_one_a_call_uses():
     words = (ROOT / "web/components/landing/words.ts").read_text(encoding="utf-8")
     shown = re.search(r"OPENING: .*?= \[(.*?)\n\];", words, re.DOTALL)[1]
     hindi = re.findall(r'\["(.+?)", ', shown)
-    assert " ".join(hindi) == lines.opening(*VISITOR_NAMES, cloned=False)
+    assert " ".join(hindi) == lines.opening(*VISITOR_NAMES, Language.HINDI, cloned=False)
 
 
 def test_no_other_audio_is_in_git():

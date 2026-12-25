@@ -8,6 +8,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from .core.language import MADE_UP_NAMES, Language
+
 NAME_FILE = "app.config.json"
 
 
@@ -51,7 +53,7 @@ def owner_code() -> str | None:
     return code if len(code) >= 24 else None
 
 
-VISITOR_NAMES = ("रोहन", "मौसी")  # made up: a visitor must never see the owner's
+VISITOR_NAMES = MADE_UP_NAMES[Language.HINDI]  # a visitor must never see the owner's
 
 
 def demo_names() -> tuple[str, str]:

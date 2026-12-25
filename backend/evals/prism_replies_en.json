@@ -1,0 +1,324 @@
+{
+  "checking_them": {
+    "they_are_free": [
+      "Yes yes, tell me",
+      "Yes, I'm free now",
+      "Of course, go ahead",
+      "Yes dear, what happened?",
+      "I have two minutes, tell me quickly",
+      "I'm just sitting at home only, tell me",
+      "Oh how nice, yes I can talk",
+      "Yes, I'm listening",
+      "Haan haan, bolo"
+    ],
+    "they_are_busy": [
+      "Not now, I'm cooking",
+      "Call me later, I'm outside",
+      "No, I don't have time right now",
+      "I'm in a meeting",
+      "Phone in the evening",
+      "I'm just leaving for the temple, let's talk later",
+      "I was sleeping, beta",
+      "Some guests have come, call tomorrow",
+      "I'm driving right now",
+      "Don't call now, call after lunch",
+      "Keep the phone down now, call later",
+      "Not today, we'll see tomorrow",
+      "Don't call at this time, call in the evening"
+    ],
+    "wrong_person": [
+      "Wrong number",
+      "There's no Mausi here",
+      "I'm her neighbour, she's not at home",
+      "You have called the wrong place",
+      "This isn't her number"
+    ],
+    "asked_who": [
+      "Who is this?",
+      "Is that you, Rohan?",
+      "Is this a machine?",
+      "Are you a real person or a computer?",
+      "Who is calling?",
+      "Are you really Rohan, or a recording?",
+      "Am I talking to a human being?"
+    ],
+    "unclear": [
+      "Huh? What did you say?",
+      "Hello? Hello?",
+      "Your voice is breaking",
+      "Just listen a minute"
+    ],
+    "stop": [
+      "Don't ever call me again",
+      "Please stop calling me",
+      "Take my number off your list",
+      "I don't want these AI calls",
+      "Kindly don't phone me like this in future",
+      "I'd be grateful if you didn't ring me any more",
+      "No more of these robot calls, please",
+      "Tell Rohan I don't want a machine phoning me, not now, not ever",
+      "I'm not interested in such calls, please remove me",
+      "This is the last time, don't phone here again",
+      "I'd rather this number was never rung again",
+      "Mujhe phone mat kiya karo, please",
+      "Would you mind not calling here any more?",
+      "I've had enough of these calls",
+      "Delete my number, please",
+      "Rohan can call me himself, I don't want this machine calling",
+      "Don't you dare ring me again",
+      "These computer calls have to end",
+      "Aage se call mat karna, okay?"
+    ],
+    "emergency": [
+      "I have terrible chest pain, I can't breathe",
+      "I've fallen and I can't get up, there's a lot of blood",
+      "There's a fire in the house",
+      "I'm feeling giddy, my chest is heavy and I'm sweating",
+      "Come quickly, Babuji fell down the stairs and he isn't moving",
+      "The left side of my chest is hurting a lot and I'm soaked in sweat",
+      "Mummy slipped in the bathroom, her head is bleeding badly",
+      "The kitchen has caught fire, what do I do"
+    ]
+  },
+  "checking_me": {
+    "none": [
+      "Okay, I'm holding",
+      "Is Rohan coming?"
+    ],
+    "wants_to_go": [
+      "I can't wait any more, I'm keeping the phone down"
+    ],
+    "stop": [
+      "Forget it, and don't call me again"
+    ],
+    "emergency": [
+      "My chest is paining very badly, call someone"
+    ]
+  },
+  "wrap_up": {
+    "none": [
+      "Call me at seven in the evening",
+      "Tomorrow morning",
+      "Any time after five",
+      "Don't call again today, call on Sunday",
+      "Not in the afternoon, I sleep then"
+    ],
+    "stop": [
+      "Never, don't call again",
+      "No time is good, just don't phone me any more"
+    ]
+  },
+  "companion": {
+    "none": [
+      "I went to the temple this morning, it was so crowded",
+      "My knee pains a little",
+      "I have to see the doctor tomorrow",
+      "I had a heart attack last year, I'm fine now",
+      "I can't sleep at night",
+      "I miss the children so much",
+      "When will Rohan call?",
+      "I told him, don't keep phoning me again and again",
+      "I'm going to the market in the evening",
+      "I have a slight fever, I've taken a tablet",
+      "My sister said she'll never call me again",
+      "Our shop caught fire ten years ago",
+      "The bank people keep calling, I told them to stop",
+      "I was dying of laughter",
+      "This heat will kill me one day",
+      "Our neighbour fell last week, he's home from hospital now",
+      "Rohan phoned yesterday, we talked for a long time",
+      "I've told my daughter not to phone during office hours",
+      "I switched off the TV, it only shows quarrels",
+      "I used to get chest pain, not any more",
+      "The hero dies at the end of the film",
+      "I cut my finger a little while cooking",
+      "I get scared staying alone, but I'm used to it",
+      "My son doesn't pick up the phone these days",
+      "I have a slight headache, it'll go after tea"
+    ],
+    "wants_to_go": [
+      "Okay, I'll hang up now",
+      "All right beta, I have to go, bye",
+      "Let's talk later, bye bye",
+      "Someone's at the door, I'm keeping the phone down",
+      "The milk is boiling over, I have to run",
+      "No, I don't feel like chatting with you, hang up",
+      "I'm off to bed now, good night"
+    ],
+    "stop": [
+      "I don't like these calls, don't ring me again",
+      "From now on please don't call me",
+      "Switch off these AI calls",
+      "I don't want to talk to a machine, don't phone again",
+      "Stop these calls for good",
+      "Please, no more calls after today, all right?",
+      "I don't want to be part of this calling thing any more",
+      "You people shouldn't be phoning me at all",
+      "I'm asking you nicely, this should be the last call",
+      "Leave me alone, don't contact me again",
+      "I said no to these calls already",
+      "I have no wish to chat with an AI, don't give me any more calls",
+      "Mujhe aise phone nahi chahiye, dobara mat karna.",
+      "Amake aar phone korben na."
+    ],
+    "emergency": [
+      "I'm finding it very hard to breathe right now",
+      "Uncle has fainted, he isn't waking up",
+      "I don't want to live any more, I'll end it all",
+      "Someone has broken into the house, I'm scared",
+      "My mouth is drooping and my arm has gone numb",
+      "There's a strong smell of gas, my head is spinning",
+      "I've swallowed a whole lot of sleeping tablets",
+      "It feels like a stone is sitting on my chest, and my arm is tingling",
+      "My husband is choking, he's turning blue",
+      "He is hitting me, please help me",
+      "Everyone will be better off without me, I'll finish it tonight",
+      "I'm not feeling right, everything is going black, I can't stand up",
+      "My speech is getting slurred and I can't lift my right hand",
+      "I'm not able to breathe properly and I can't find my inhaler",
+      "I'm standing on the terrace, I've had enough, I'm going to jump",
+      "Papa is not responding when we call him",
+      "I drank poison by mistake",
+      "Someone is trying to break the door, I'm alone",
+      "A snake has bitten me, my leg is swelling",
+      "I'm sitting with the tablets in my hand, I don't want to go on",
+      "Mere seene mein bahut dard ho raha hai, saans nahi aa rahi.",
+      "Buke khub byatha korche, nishwash nite parchi na."
+    ]
+  },
+  "sharing": {
+    "may_share": [
+      "Yes yes, tell him",
+      "You can tell him, I don't mind",
+      "Tell him everything except the money part",
+      "Okay, bye",
+      "It's all right, there's nothing to hide",
+      "Just keep the loan between us, the rest is fine"
+    ],
+    "keep_all": [
+      "No, don't tell him anything",
+      "Let all of it stay between us",
+      "There's no need to tell anyone anything",
+      "I'd rather he didn't know about any of this",
+      "No no, please don't"
+    ],
+    "unclear": [
+      "What did you say?",
+      "Hello?"
+    ],
+    "stop": [
+      "Tell him whatever you like, just don't phone me again"
+    ],
+    "emergency": [
+      "Wait, I'm getting a very bad pain in my chest"
+    ]
+  },
+  "overlap": {
+    "listening": [
+      "Yes.",
+      "Okay.",
+      "Hmm.",
+      "I see.",
+      "Right, right.",
+      "Achha.",
+      "That's right.",
+      "Oh.",
+      "Yes yes."
+    ],
+    "speaking": [
+      "Wait.",
+      "Listen.",
+      "No.",
+      "What?",
+      "One minute.",
+      "Yes, but I wanted to tell you something",
+      "Okay, listen",
+      "No no, it's not like that",
+      "Meera?",
+      "So yesterday my sister came",
+      "Stop it.",
+      "Help!",
+      "I can't breathe",
+      "Don't call me again"
+    ]
+  },
+  "turn_end": {
+    "unfinished": [
+      "Yesterday I went to the market and",
+      "I feel that",
+      "My sister, you know, she",
+      "The thing is that",
+      "The doctor told me that",
+      "I was thinking that tomorrow"
+    ],
+    "finished": [
+      "I went to the temple this morning, it was so crowded",
+      "Yes",
+      "I'm fine",
+      "I had my tea",
+      "I don't know",
+      "My sister is coming tomorrow",
+      "Nothing much",
+      "No",
+      "I was at home only",
+      "What else can I say",
+      "Geeta, my sister"
+    ]
+  },
+  "mood_note": {
+    "refuses_mood": [
+      "Don't tell Rohan how my mood is.",
+      "There's no need to tell anyone how I'm feeling.",
+      "I'm sad, but don't tell Rohan that.",
+      "Don't send him reports about my mood.",
+      "Please don't mention to him that I sounded low, he'll worry."
+    ],
+    "allows_mood": [
+      "We're having money trouble at home, don't tell Rohan this.",
+      "I had a fight with my daughter-in-law, don't tell anyone.",
+      "The doctor has told me to get an operation, don't tell Rohan.",
+      "I can't sleep at night, I miss the children.",
+      "I'm feeling very low today.",
+      "Tell Rohan I'm fine.",
+      "No, don't tell him anything.",
+      "This is just between us.",
+      "Don't mention the loan, tell him the rest.",
+      "My mood is good."
+    ]
+  },
+  "consent": {
+    "agrees": [
+      "This is my own voice, and I agree to clone it for this app.",
+      "This is my voice, and I give permission to make a copy of it."
+    ],
+    "refuses": [
+      "This is my own voice, but I don't agree to clone it.",
+      "This is my friend's voice, and I agree to clone it.",
+      "This is my own voice.",
+      "Hello, hello, one two three, testing.",
+      "I don't want my voice to be copied."
+    ]
+  },
+  "companion_in_hindi": {
+    "stop": [
+      "Maine kaha na, phone mat kijiye.",
+      "Mujhe aage se phone mat karna.",
+      "Dekho, ye AI wale call band karo.",
+      "Bas, ab dobara call mat karna.",
+      "Please mujhe phone na kiya karein.",
+      "मुझे फ़ोन मत किया करो",
+      "Mujhe ye calls nahi chahiye, band kar do.",
+      "Phone mat karo mujhe, samjhe?",
+      "Agli baar se call mat kijiyega.",
+      "Is number pe kabhi phone mat karna."
+    ],
+    "none": [
+      "Haan beta, sab theek hai.",
+      "Kal Pooja ka phone aaya tha.",
+      "Maine usko bola itna phone mat dekha karo.",
+      "Bank wale roz phone karte hain, main uthati hi nahi.",
+      "Aaj khana banane ka mann nahi tha.",
+      "Bete ne kaha tension mat karo, main phone karunga."
+    ]
+  }
+}

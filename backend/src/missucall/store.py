@@ -33,6 +33,7 @@ class User:
     expires_at: str | None = None  # only a visitor's space expires
     setup_step: SetupStep = SetupStep.HOW
     setup_paused: bool = False
+    language: str = "en"  # of the screens, not of any call
 
     @property
     def is_visitor(self) -> bool:
@@ -70,6 +71,7 @@ def _user(row: dict) -> User:
         row["expires_at"],
         SetupStep(row["setup_step"]),
         row["setup_paused"],
+        row["language"],
     )
 
 
@@ -106,7 +108,7 @@ async def _send(method: str, table: str, *, prefer: str = "", **request) -> list
 # --- the user
 
 
-USER_COLUMNS = "id,name,voice_consent_at,expires_at,setup_step,setup_paused,voices(*)"
+USER_COLUMNS = "id,name,voice_consent_at,expires_at,setup_step,setup_paused,language,voices(*)"
 
 
 async def find_user(user_key: str) -> User | None:
@@ -209,8 +211,8 @@ async def use(kind: limits.Kind, user: User | None) -> limits.TooMany | None:
     return refused
 
 
-async def rename_user(user_id: int, name: str) -> None:
-    await _send("PATCH", "users", params={"id": f"eq.{user_id}"}, json={"name": name})
+async def change_user(user_id: int, **values) -> None:
+    await _send("PATCH", "users", params={"id": f"eq.{user_id}"}, json=values)
 
 
 async def save_setup(user_id: int, step: SetupStep, *, paused: bool) -> None:

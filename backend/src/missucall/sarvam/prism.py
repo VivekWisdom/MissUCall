@@ -11,6 +11,7 @@ from sarvamai.errors import TooManyRequestsError
 
 from ..core import decisions
 from ..core.flow import Event, State
+from ..core.language import Language
 
 logger = logging.getLogger("missucall.prism")
 
@@ -31,8 +32,8 @@ async def ask(sarvam: AsyncSarvamAI, questions: dict, state: dict[str, str]) -> 
     return {key: answer.model_dump() for key, answer in response.answers.items()}
 
 
-def turn(said: str, asked: str = "") -> dict[str, str]:
-    return {"assistant_said": asked, "person_replied": said}
+def turn(said: str, language: Language, asked: str = "") -> dict[str, str]:
+    return {"assistant_said": asked} | decisions.replied(said, language)
 
 
 async def ask_safely(
@@ -54,17 +55,19 @@ async def ask_safely(
         return None
 
 
-async def understand(sarvam: AsyncSarvamAI, state: State, said: str, asked: str) -> Reading:
-    questions = decisions.questions(state)
-    found = await ask_safely(TIMEOUT_SECONDS, sarvam, questions, turn(said, asked))
+async def understand(
+    sarvam: AsyncSarvamAI, state: State, said: str, asked: str, language: Language
+) -> Reading:
+    questions = decisions.questions(state, language)
+    found = await ask_safely(TIMEOUT_SECONDS, sarvam, questions, turn(said, language, asked))
     return Reading(
-        decisions.read(state, found),
+        decisions.read(state, found, language, said),
         decisions.is_unfinished(found),
         decisions.refuses_mood(found),
     )
 
 
-async def is_only_listening(sarvam: AsyncSarvamAI, said: str) -> bool:
-    questions = decisions.overlap_questions()
-    found = await ask_safely(OVERLAP_TIMEOUT_SECONDS, sarvam, questions, turn(said))
-    return decisions.is_only_listening(found)
+async def is_only_listening(sarvam: AsyncSarvamAI, said: str, language: Language) -> bool:
+    questions = decisions.overlap_questions(language)
+    found = await ask_safely(OVERLAP_TIMEOUT_SECONDS, sarvam, questions, turn(said, language))
+    return decisions.is_only_listening(found, language, said)
