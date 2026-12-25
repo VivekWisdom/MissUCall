@@ -33,10 +33,10 @@
 - **M10, the user's screens in Bengali.** The user picks English or Bengali for setup, Today, People, My voice and calling. The landing and privacy pages stay in English, and so do the notes Meera's chats leave. No fluent speaker has checked the Bengali yet, and the app says so.
 
 ## Measured with synthetic callers in a quiet setting
-- 20 live scenarios pass (`scripts/live_calls.py`), including two calls in a row where the second uses the first.
+- 20 live scenarios run in Hindi and 9 each in English and Bengali (`scripts/live_calls.py`), including two calls in a row where the second uses the first. All pass, except that the recap sometimes leaves out a harmless note when something else was private (2 of 4 tries at one scenario).
 - Replies take about 1.5 s as heard. The recap is ready 1 to 2 s after a call, or about 7 s after hanging up suddenly.
 - Prism gets 149 of 153 made-up replies right, with no missed stop request or emergency.
-- In English it gets 232 of 238 and in Bengali 283 of 293, with no missed stop request or emergency in either, including ones said in Hindi. Nine live scenarios pass in each.
+- In English it gets 232 of 238 and in Bengali 283 of 293, with no missed stop request or emergency in either, including ones said in Hindi.
 - Recaps: 51 of 57 made-up conversations came out clean, and nothing private got through. The misses were a dropped note, or a note meant only for Meera shown to the user.
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
 - When someone cuts in, she stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
