@@ -2,7 +2,7 @@
 
 **Now:** the app is online at https://missucall.vercel.app, and M7, first-time setup, is built. Next needs a go-ahead.
 
-**Planned, not started** (see `docs/plan.md`, with the order): M6 contacts, M8 landing page, M9 sign-in, M10 languages, M12 age groups, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls. Family messages and Sarvam Translate are under "Later".
+**Planned, not started** (see `docs/plan.md`, with the order): M6 contacts, M9 sign-in, M10 languages, M12 age groups, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls. Family messages and Sarvam Translate are under "Later".
 
 ## 25 December
 - Repo, web app, Python package and Supabase config set up. Vercel project created, with nothing deployed.
@@ -27,7 +27,8 @@
 - **M7 is online,** and the user has tried the app on their phone.
 - The relation is now a dropdown, with wife, husband, daughter, son and more.
 - **Sharing the call link.** For a real person the main button opens the phone's share menu, or WhatsApp where there is none, with a short Hindi message. The app no longer suggests that a phone will ring by itself.
-- **M11 built, not online yet.** Each person has usual times, one-off times and dates to avoid, on their own clock. Today respects them, and calling outside them asks first. The time zone is no longer assumed.
+- **M11 is online.** Each person has usual times, one-off times and dates to avoid, on their own clock. Today respects them, and calling outside them asks first. The time zone is no longer assumed.
+- **M8 is online.** Anyone without a space sees the landing page at `/`, with an example opening and recap that are labelled as made up. `/privacy` says what is kept. The privacy page still needs a contact address.
 
 ## Measured with synthetic callers in a quiet setting
 - 20 live scenarios pass (`scripts/live_calls.py`), including two calls in a row where the second uses the first.

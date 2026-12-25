@@ -35,7 +35,10 @@ export function Kept({ me, next }: StepProps) {
         </p>
         <p className={hint}>
           You should be 18 or over to use this. Sarvam’s AI models listen, talk and write the notes.
-          LiveKit carries the sound.
+          LiveKit carries the sound.{" "}
+          <Link href="/privacy" className="underline underline-offset-4">
+            More about privacy
+          </Link>
         </p>
       </div>
       <button type="button" onClick={next} className={primary}>

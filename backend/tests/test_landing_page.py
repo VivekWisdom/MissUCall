@@ -1,0 +1,30 @@
+"""What the public page plays and quotes is what the app really says, in a stock voice."""
+
+import re
+import subprocess
+from pathlib import Path
+
+from missucall.config import VISITOR_NAMES
+from missucall.core import lines
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLE = "web/public/example-opening.mp3"
+AUDIO = ["wav", "mp3", "m4a", "ogg", "opus", "flac", "webm", "aac", "pcm"]
+
+
+def test_the_example_opening_is_the_one_a_call_uses():
+    words = (ROOT / "web/components/landing/words.ts").read_text(encoding="utf-8")
+    shown = re.search(r"OPENING: .*?= \[(.*?)\n\];", words, re.DOTALL)[1]
+    hindi = re.findall(r'\["(.+?)", ', shown)
+    assert " ".join(hindi) == lines.opening(*VISITOR_NAMES, cloned=False)
+
+
+def test_no_other_audio_is_in_git():
+    listed = subprocess.run(
+        ["git", "ls-files", *(f"*.{kind}" for kind in AUDIO)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert listed.stdout.split() == [EXAMPLE]

@@ -22,3 +22,92 @@ body {
   color: var(--foreground);
   font-family: var(--font-mukta), sans-serif;
 }
+
+/* The string on the landing page: red thread with a yellow twist. */
+.thread-core,
+.thread-twist {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.thread-core {
+  stroke: #b8321f;
+  stroke-width: 5;
+}
+.thread-twist {
+  stroke: #f2b134;
+  stroke-width: 5;
+  stroke-dasharray: 4 11;
+}
+.cup-rib {
+  fill: none;
+  stroke: var(--background);
+  stroke-opacity: 0.35;
+  stroke-width: 2.5;
+}
+.on-dark .cup-rib {
+  stroke: var(--foreground);
+}
+.cup-inside {
+  fill: #1a1310;
+}
+
+/* How far the string hangs: 1 is slack and 0 is tight. Animating this number and not the
+   transform makes browsers redraw the string at each step, so it stays sharp. */
+@property --drop {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.thread path,
+.humming path {
+  transform: scaleY(var(--drop));
+}
+.tighten,
+.humming {
+  --drop: 0.01;
+}
+
+/* Reaching for "Try it" pulls the string tight. */
+.pull:has(.tug:hover, .tug:focus-visible, .tug[aria-busy="true"]) .thread {
+  --drop: 0.01;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pull .thread {
+    transition: --drop 0.9s cubic-bezier(0.3, 1.7, 0.5, 1);
+    animation: go-slack 1.4s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .humming[data-playing="true"] {
+    animation: hum 0.12s ease-in-out infinite alternate;
+  }
+  /* The last string tightens as it scrolls into view. Elsewhere it is simply tight. */
+  @supports (animation-timeline: view()) {
+    .tighten {
+      animation: tighten linear both;
+      animation-timeline: view();
+      animation-range: entry 20% entry 90%;
+    }
+  }
+}
+
+@keyframes go-slack {
+  from {
+    --drop: 0.01;
+  }
+}
+@keyframes tighten {
+  from {
+    --drop: 1;
+  }
+  to {
+    --drop: 0.01;
+  }
+}
+@keyframes hum {
+  from {
+    --drop: 1;
+  }
+  to {
+    --drop: -1;
+  }
+}

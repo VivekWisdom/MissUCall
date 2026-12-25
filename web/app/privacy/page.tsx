@@ -1,0 +1,167 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { quiet } from "@/lib/ui";
+import app from "../../../app.config.json";
+
+export const metadata: Metadata = {
+  title: "Privacy",
+  description: `What ${app.name} keeps, for how long, who handles it and how to delete it.`,
+  alternates: { canonical: "/privacy" },
+};
+
+// Check the code before changing a line here: each one describes what it does.
+
+const KEPT: [string, string][] = [
+  ["About you", "The name you type, and how far you got in setup."],
+  [
+    "About the people you add",
+    "Name, relation, time zone, whether they’re an adult, how often you’d like to talk, the days, times and dates that suit them or that you want to avoid, when you last talked, and when they agreed to calls.",
+  ],
+  [
+    "What they decided",
+    "Whether they asked for calls to stop, whether they were told about the mood note, and whether they said no to it.",
+  ],
+  [
+    "About each call",
+    "When it was and how it ended. If they were busy, the better time they gave, in their own words.",
+  ],
+  [
+    "After a chat with Meera",
+    "Short notes, a mood with its reason, a question to ask next and a time to call. Some notes are only for Meera, such as a subject they’d rather avoid, and you don’t see those.",
+  ],
+  [
+    "Your voice, if you record it",
+    "The copy is saved at Sarvam. We keep its ID and the time you agreed.",
+  ],
+  [
+    "One cookie",
+    "A random key that opens your space. The database holds only a scrambled form of it. There are no ads and no trackers.",
+  ],
+];
+
+const NEVER: string[] = [
+  "Recordings of calls. The app switches recording off.",
+  "Transcripts. The words stay in memory during the call, and are dropped once the recap is written.",
+  "Anything they ask Meera to keep private. AI models check for this, and if they can’t tell, the note is left out.",
+  "Your voice recordings. They go to Sarvam to make the copy, and the app doesn’t save them.",
+];
+
+const HANDLERS: [string, string, string][] = [
+  [
+    "Sarvam",
+    "Its AI models hear the call, speak, chat and write the notes, so it receives the sound, the words, the names and earlier notes. It also makes and holds the copy of your voice.",
+    "https://www.sarvam.ai/privacy-policy",
+  ],
+  [
+    "LiveKit",
+    "Carries the sound between browsers, and runs the program that holds the call and writes the recap.",
+    "https://livekit.com/legal/privacy-policy",
+  ],
+  ["Supabase", "Holds the database, in Mumbai.", "https://supabase.com/privacy"],
+  [
+    "Vercel",
+    "Runs this website, so what you type and record passes through it. Like any web host, it sees your internet address.",
+    "https://vercel.com/legal/privacy-policy",
+  ],
+];
+
+const link =
+  "font-semibold underline underline-offset-4 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground";
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-5">
+      <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-16 px-6 py-10 text-xl md:py-16">
+      <header className="flex flex-col gap-6">
+        <Link href="/" className={`${quiet} flex items-center self-start`}>
+          {app.name}
+        </Link>
+        <h1 className="text-5xl leading-none font-semibold tracking-tight md:text-7xl">Privacy</h1>
+        <p className="text-2xl">
+          This is a hackathon project for adults. It isn’t a safety service. Please don’t use real
+          names or private matters while you try it.
+        </p>
+      </header>
+
+      <Section title="What is kept">
+        <dl className="flex flex-col gap-5">
+          {KEPT.map(([name, text]) => (
+            <div key={name}>
+              <dt className="font-semibold">{name}</dt>
+              <dd className="text-muted">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section title="What this app never keeps">
+        <ul className="flex list-disc flex-col gap-3 pl-6">
+          {NEVER.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="For how long">
+        <p>
+          Your space closes three days after you open it. It’s then deleted, with any copy of your
+          voice, by a daily clean-up or when another visitor arrives.
+        </p>
+        <p>
+          Two things can last longer. Daily limits need a count of visits, calls and recordings, so
+          the kind and time of each stays, without your name. The AI voice’s fixed lines, some of
+          which say your names, can stay on our servers’ temporary disks until those restart.
+        </p>
+      </Section>
+
+      <Section title="Who handles it">
+        <ul className="flex flex-col gap-5">
+          {HANDLERS.map(([name, text, policy]) => (
+            <li key={name}>
+              <a href={policy} className={link}>
+                {name}
+              </a>
+              <p className="text-muted">{text}</p>
+            </li>
+          ))}
+        </ul>
+        <p>
+          We don’t know how long each company keeps what passes through it. The links go to their
+          own privacy pages.
+        </p>
+      </Section>
+
+      <Section title="How to delete it">
+        <ul className="flex list-disc flex-col gap-3 pl-6">
+          <li>
+            <b className="font-semibold">Everything:</b> open{" "}
+            <Link href="/voice" className={link}>
+              My voice
+            </Link>{" "}
+            and choose “Delete everything about me”. Your voices are deleted at Sarvam too.
+          </li>
+          <li>
+            <b className="font-semibold">One voice:</b> delete it in My voice.
+          </li>
+          <li>
+            <b className="font-semibold">One person:</b> open them in People and delete them. Their
+            calls, moods and notes go too.
+          </li>
+        </ul>
+        <p>
+          If this app called you, the person who added you can delete you. On a call, you can say
+          “stop calling me”, ask Meera to keep something private, or say you don’t want your mood
+          passed on.
+        </p>
+      </Section>
+    </main>
+  );
+}

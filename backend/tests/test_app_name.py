@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = {
     ROOT / "backend" / "src": {".py"},
     ROOT / "web" / "app": {".ts", ".tsx"},
+    ROOT / "web" / "components": {".ts", ".tsx"},
+    ROOT / "web" / "lib": {".ts", ".tsx"},
 }
 
 

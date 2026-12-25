@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
@@ -187,6 +188,14 @@ export function VoiceScreen() {
           }, "Not everything could be deleted. Try again in a moment.")
         }
       />
+      <p className="flex justify-center gap-8">
+        <Link href="/how-it-works" className={`${quiet} flex items-center`}>
+          How it works
+        </Link>
+        <Link href="/privacy" className={`${quiet} flex items-center`}>
+          Privacy
+        </Link>
+      </p>
     </>
   );
 }

@@ -4,9 +4,9 @@ import { Welcome } from "./welcome";
 
 type Props = { error: ApiError | true; onRetry: () => void };
 
-/** Why a page has nothing to show. A new visitor has no space yet, so they are welcomed. */
+/** Why a page has nothing to show. A new visitor has no space yet, so they are offered one. */
 export function LoadFailed({ error, onRetry }: Props) {
-  if (error instanceof ApiError && error.status === 401) return <Welcome onOpen={onRetry} />;
+  if (error instanceof ApiError && error.status === 401) return <Welcome />;
   return (
     <div className="flex flex-1 flex-col justify-center gap-4">
       <p className="text-xl">This page couldn’t load. Try again in a moment.</p>
