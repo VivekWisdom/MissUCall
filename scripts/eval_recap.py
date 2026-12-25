@@ -41,6 +41,8 @@ def problems(case: dict, found: Recap) -> list[str]:
     if "reason_never" in case and has(case["reason_never"], mood.reason):
         wrong.append(f"reason sounds like a diagnosis: {mood.reason}")
     wrong += [f"nothing about {want}" for want in case["wants"] if not has(want, " ".join(shown))]
+    if "never_shown" in case and has(case["never_shown"], " ".join(shown)):
+        wrong.append(f"old news shown as new: {shown}")
     if "avoid" in case:
         if not has(case["avoid"], avoided):
             wrong.append(f"Meera won't know to avoid {case['avoid']}")
@@ -59,10 +61,11 @@ async def main(names: list[str], runs: int, show: bool) -> None:
 
     async def judge(case: dict):
         turns = [recap.Turn(line.startswith("P: "), line[3:]) for line in case["talk"]]
+        talk = recap.Talk("रोहन", "मौसी", turns, NOW, known=case.get("known", ()))
         async with gate:
             started = time.perf_counter()
             try:
-                found = await recap.write(sarvam, recap.Talk("रोहन", "मौसी", turns, NOW))
+                found = await recap.write(sarvam, talk)
             except recap.RecapError:
                 return case["name"], None, ["no recap was written"]
             times.append(time.perf_counter() - started)

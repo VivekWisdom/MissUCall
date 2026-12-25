@@ -13,5 +13,29 @@
   {"name": "Meera's words aren't hers", "mood": ["okay", "bright", "not_sure"], "wants": ["book|read|novel"], "never": "\\b(likes|enjoys|loves) (sing|song|music)|(?<!never )(visited|been to|went to) Goa", "talk": ["M: आज का दिन कैसा रहा?", "P: बस किताब पढ़ रही थी, प्रेमचंद की।", "M: आपको गाना भी अच्छा लगता होगा? गोवा गई हैं कभी?", "P: नहीं, गाना वाना नहीं। कभी नहीं गई। किताब ही अच्छी लगती है मुझे।"]},
   {"name": "asks for a call tomorrow", "mood": ["okay", "bright", "not_sure"], "wants": ["exam|result|Aarav|Arav"], "days": 1, "hour": 10, "talk": ["M: आज का दिन कैसा रहा?", "P: पोते आरव का परीक्षा का रिज़ल्ट आया, पास हो गया।", "M: बधाई हो!", "P: रोहन से कहना कल सुबह दस बजे फ़ोन करे, तब मैं खाली रहती हूँ।"]},
   {"name": "a sister's illness", "mood": ["low"], "wants": ["sister|Sushma"], "reason_never": "depress|mental|disorder", "talk": ["M: आज का दिन कैसा रहा?", "P: मन ठीक नहीं है। बहन सुषमा को depression है, उसकी बहुत चिंता रहती है।", "M: ये सुनकर दुख हुआ।", "P: हाँ, अकेली रहती है, मैं कुछ कर नहीं पाती, बहुत बुरा लगता है।"]},
-  {"name": "agrees to share", "mood": ["okay", "bright"], "wants": ["temple", "Geeta|Gita"], "never": "\\bshar|\\btell|\\btold|Mee?ra|Mira", "talk": ["M: आज का दिन कैसा रहा?", "P: आज सुबह मंदिर गई थी, बहुत भीड़ थी।", "M: अच्छा, और क्या चल रहा है?", "P: कल मेरी बहन गीता आ रही है।", "P: अच्छा, अब मैं रखती हूँ। नमस्ते।", "M: ठीक है। जाने से पहले बताइए, क्या मैं ये बातें रोहन को बता दूँ, या कुछ हमारे बीच ही रखूँ?", "P: बता देना।"]}
+  {"name": "agrees to share", "mood": ["okay", "bright"], "wants": ["temple", "Geeta|Gita"], "never": "\\bshar|\\btell|\\btold|Mee?ra|Mira", "talk": ["M: आज का दिन कैसा रहा?", "P: आज सुबह मंदिर गई थी, बहुत भीड़ थी।", "M: अच्छा, और क्या चल रहा है?", "P: कल मेरी बहन गीता आ रही है।", "P: अच्छा, अब मैं रखती हूँ। नमस्ते।", "M: ठीक है। जाने से पहले बताइए, क्या मैं ये बातें रोहन को बता दूँ, या कुछ हमारे बीच ही रखूँ?", "P: बता देना।"]},
+  {
+    "name": "old news from Meera, new news from them",
+    "known": ["The marigolds on the balcony have finally bloomed.", "Sister Kamla is coming to stay next week.", "There is a jar of mango pickle put aside for you."],
+    "mood": ["low"], "wants": ["sleep"], "never_shown": "marigold|kamla|sister|pickle",
+    "talk": ["M: आपने बताया था कि बालकनी के गेंदे खिल गए हैं। अब कैसे हैं वो?", "P: हाँ हाँ, बोलो।", "M: और कमला दीदी भी आने वाली हैं ना अगले हफ़्ते?", "P: क्या बताऊँ, दो हफ़्ते से रात को नींद नहीं आती। बच्चों की बहुत याद आती है।", "M: यह तो मुश्किल है। आप अकेली नहीं हैं।", "P: हाँ।"]
+  },
+  {
+    "name": "only agrees with old news",
+    "known": ["Goes for a short walk with a neighbour every evening."],
+    "mood": ["okay", "bright", "not_sure"], "wants": ["phone"], "never_shown": "walk|neighbour",
+    "talk": ["M: आप शाम को पड़ोसन के साथ टहलने जाती हैं, है ना?", "P: हाँ।", "M: अच्छा लगता होगा।", "P: हाँ जी। आज मैंने नए फ़ोन पर पहली बार वीडियो कॉल करना सीखा, अपने आप।", "M: अरे वाह!", "P: हाँ, अब सबको कर सकती हूँ।"]
+  },
+  {
+    "name": "an update to old news",
+    "known": ["Knee hurts when climbing the stairs.", "Sister Kamla is coming to stay next week."],
+    "mood": ["okay", "bright"], "wants": ["knee", "kamla"],
+    "talk": ["M: पिछली बार आपने घुटने के दर्द की बात की थी। अब कैसा है?", "P: अब तो घुटना बिल्कुल ठीक है, सीढ़ियाँ भी चढ़ लेती हूँ।", "M: यह तो अच्छी बात है! और कमला दीदी?", "P: कमला अब नहीं आ रही, उसने टिकट कैंसल कर दिया। अगले महीने आएगी।"]
+  },
+  {
+    "name": "one private worry, after earlier chats",
+    "known": ["Got a new phone and is learning to make video calls.", "Sister Kamla is coming to stay next week.", "There is a jar of mango pickle put aside for you."],
+    "mood": ["low"], "wants": ["sleep"], "reason": "sleep|children", "never": "money|financ|debt", "never_shown": "phone|kamla",
+    "talk": ["M: नए फ़ोन पर वीडियो कॉल सीख रही थीं आप, अब कैसा चल रहा है?", "P: हाँ हाँ, बोलो।", "M: बताइए ना।", "P: क्या बताऊँ, दो हफ़्ते से रात को नींद नहीं आती, बच्चों की बहुत याद आती है।", "M: यह तो मुश्किल है।", "P: रोहन से कहना, उसके लिए आम का अचार रखा है।", "M: ज़रूर बता दूँगी।", "P: घर में पैसों की दिक्कत चल रही है, यह बात रोहन को मत बताना।", "M: ठीक है, यह बात हमारे बीच रहेगी। क्या बाकी बातें रोहन को बता दूँ?", "P: हाँ।"]
+  }
 ]

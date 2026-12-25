@@ -137,7 +137,7 @@ children."
 is tomorrow. "कल" with था, थी or गई is yesterday.
 - Skip greetings, "today was fine", the weather, talk about {COMPANION_NAME} or this call, when to \
 call, and their answer about what may be shared.
-- Skip anything already known:
+- Skip anything already known, unless it has changed:
 {known}
 
 kind: "message" for something to pass on to {talk.user}. "plan" for something coming up. "story" \
@@ -173,14 +173,17 @@ async def _check(
     async def ask(questions: dict, **state: str) -> dict:
         return await prism.ask_safely(CHECK_SECONDS, sarvam, questions, state | notes) or {}
 
-    async def nothing_private() -> dict:
+    async def nothing() -> dict:
         return {}
 
-    private, said, feelings = await asyncio.gather(
+    private, said, repeats, feelings = await asyncio.gather(
         ask(recap.private_questions(len(raw)), private_subjects="; ".join(subjects))
         if subjects
-        else nothing_private(),
+        else nothing(),
         ask(recap.said_questions(len(raw)), conversation=talk.written()),
+        ask(recap.repeat_questions(len(raw)), known="\n".join(f"- {old}" for old in talk.known))
+        if talk.known
+        else nothing(),
         ask(recap.feeling_questions(len(raw)) | recap.avoid_questions(len(raw))),
     )
     return tuple(
@@ -192,6 +195,7 @@ async def _check(
         for key, note in zip(notes, raw, strict=True)
         if recap.may_share(note["private"], subjects, private.get(key))
         and recap.is_true(said.get(key))
+        and not recap.is_old(note["text"], talk.known, repeats.get(key))
     )
 
 

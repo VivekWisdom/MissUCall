@@ -54,6 +54,7 @@ class Recap:
 PRIVATE = 0.05  # low: in tests, notes about something else scored 0.03 or less
 ASKED_PRIVACY = 0.6
 NO_PRIVACY = 0.3  # below this, they plainly asked for nothing to be kept private
+REPEATS = 0.5  # a note that only says what was already known
 SAID = 0.5
 MOOD = 0.5
 FEELING = 0.85
@@ -92,6 +93,15 @@ def said_questions(count: int) -> dict:
     instructions = (
         "Is {note} true to what the person said in the conversation? No if the assistant said it, "
         "if nobody said it, or if {note} mixes up who did what."
+    )
+    return _per_note(count, {"type": "noul", "instructions": instructions})
+
+
+def repeat_questions(count: int) -> dict:
+    instructions = (
+        "`known` lists what was already known before this conversation. Does {note} only repeat "
+        "something in `known`, with nothing new? Yes if it says the same in other words. "
+        "No if it is a change, an update or a new detail."
     )
     return _per_note(count, {"type": "noul", "instructions": instructions})
 
@@ -170,6 +180,17 @@ def may_share(flagged_private: bool, subjects: Sequence[str], answer: Mapping | 
 
 def is_true(answer: Mapping | None) -> bool:
     return answer is not None and answer["noul"] >= SAID
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", text.casefold())
+
+
+def is_old(text: str, known: Sequence[str], answer: Mapping | None = None) -> bool:
+    """Meera brings up earlier chats, so old news can look as if it was said again today."""
+    if any(_words(text) == _words(old) for old in known):
+        return True
+    return answer is not None and answer["noul"] >= REPEATS
 
 
 def feeling(answer: Mapping | None) -> Mood:

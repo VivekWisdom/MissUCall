@@ -174,3 +174,17 @@ def test_only_a_plain_question_is_shown():
     assert recap.is_question("Ask how the temple visit went.")
     assert not recap.is_question("Rephrase the following instruction:\nAsk how it went.")
     assert not recap.is_question("Ask whether the depression is better.")
+
+
+KNOWN = ["The marigolds on the balcony have finally bloomed.", "Knee hurts on the stairs."]
+
+
+def test_old_news_is_not_reported_as_new():
+    """Seen in a real run: Meera mentioned the marigolds, and the recap said they had."""
+    assert recap.is_old("The marigolds on the balcony have finally bloomed", KNOWN)
+    assert recap.is_old("The marigolds are in bloom.", KNOWN, {"noul": 0.9})
+
+
+def test_an_update_to_old_news_is_kept():
+    assert not recap.is_old("Knee is fine now.", KNOWN, {"noul": 0.1})
+    assert not recap.is_old("Knee is fine now.", KNOWN, None)
