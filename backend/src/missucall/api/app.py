@@ -32,6 +32,7 @@ from .. import store
 from ..config import agent_name, local_owner, owner_code
 from ..core import limits, openings, recap, today
 from ..core.flow import State
+from ..core.language import OFFERED, Language, in_language
 from ..core.lines import clean_name
 from ..core.openings import Style, Voice
 from ..core.rules import Person, Refusal, why_not_call
@@ -94,7 +95,15 @@ def _known_timezone(value: str) -> str:
     return value
 
 
+def _offered(value: Language) -> Language:
+    if value not in OFFERED:
+        raise ValueError("calls aren't offered in this language")
+    return value
+
+
 Name = Annotated[str, AfterValidator(clean_name)]
+CallLanguage = Annotated[Language, AfterValidator(_offered)]
+ScreenLanguage = Literal["en", "bn"]
 TimeZone = Annotated[str, AfterValidator(_known_timezone)]
 GoodTime = Literal["any", "morning", "afternoon", "evening"]
 
@@ -105,6 +114,7 @@ class PersonEdit(BaseModel, extra="forbid"):
     name: Name | None = None  # what the user calls them; the AI says it too
     relation: Name | None = None
     timezone: TimeZone | None = None
+    language: CallLanguage | None = None  # of the call
     is_adult: bool | None = None
     every_days: Annotated[int, Field(ge=1, le=90)] | None = None
     good_time: GoodTime | None = None
@@ -128,6 +138,7 @@ class PersonView(BaseModel):
     name: str
     relation: str
     timezone: str
+    language: Language
     is_adult: bool
     is_practice: bool
     every_days: int
@@ -173,7 +184,8 @@ class TodayView(BaseModel):
 class StyleView(BaseModel):
     style: Style
     recorded: bool
-    says: str
+    says: str  # in Hindi
+    says_in: dict[Language, str]
 
 
 class Me(BaseModel):
@@ -182,6 +194,8 @@ class Me(BaseModel):
     consented: bool
     styles: list[StyleView]
     setup_step: SetupStep
+    language: ScreenLanguage
+    call_languages: list[Language]  # the ones a person can be called in
 
 
 class Setup(BaseModel):
@@ -193,8 +207,9 @@ class Visit(BaseModel):
     code: str | None = None  # only the owner has one
 
 
-class NewName(BaseModel):
-    name: Name
+class MeEdit(BaseModel, extra="forbid"):
+    name: Name | None = None
+    language: ScreenLanguage | None = None  # of the screens
 
 
 @app.exception_handler(store.StoreError)
@@ -442,7 +457,14 @@ async def read_person(person: MyPerson) -> PersonDetail:
 
 @app.patch("/api/people/{person_id}", status_code=204)
 async def edit_person(person: MyPerson, edit: PersonEdit) -> None:
-    if values := changes(edit, person.timezone):
+    values = changes(edit, person.timezone)
+    if (
+        person.is_practice
+        and edit.language not in (None, person.language)
+        and values.get("name", person.name) == person.name
+    ):
+        values["name"] = in_language(person.name, edit.language)  # changes only a made-up name
+    if values:
         await store.change_person(person.id, **values)
 
 
@@ -539,7 +561,8 @@ async def me(user: MyUser) -> Me:
         StyleView(
             style=style,
             recorded=style in recorded,
-            says=openings.template(style, cloned=True),
+            says=openings.template(style, Language.HINDI, cloned=True),
+            says_in={each: openings.template(style, each, cloned=True) for each in OFFERED},
         )
         for style in Style
     ]
@@ -549,6 +572,8 @@ async def me(user: MyUser) -> Me:
         consented=user.voice_consent_at is not None,
         styles=styles,
         setup_step=user.setup_step,
+        language=user.language,
+        call_languages=list(OFFERED),
     )
 
 
@@ -563,13 +588,17 @@ async def hear_name(user: MyUser) -> Response:
     """The opening in an AI voice, so they can hear how the call says their name."""
     await allow(limits.Kind.LISTEN, user)
     person = await store.practice_person(user)
-    clip = await voice.opening_clip(voice.client(), user.name, person.name, (), Style.WARM)
+    name = in_language(user.name, person.language)
+    clip = await voice.opening_clip(
+        voice.client(), name, person.name, (), Style.WARM, person.language
+    )
     return sound(clip)
 
 
 @app.patch("/api/me", status_code=204)
-async def rename(user: MyUser, new: NewName) -> None:
-    await store.rename_user(user.id, new.name)
+async def edit_me(user: MyUser, edit: MeEdit) -> None:
+    if values := edit.model_dump(exclude_none=True):
+        await store.change_user(user.id, **values)
 
 
 async def forget_everything(user: store.User) -> None:
@@ -635,7 +664,8 @@ async def hear_opening(user: MyUser, style: Style, person_id: int) -> Response:
         raise HTTPException(404, "Not recorded yet")
     person = await my_person(person_id, user)
     await allow(limits.Kind.LISTEN, user)
-    clip = await voice.cloned_opening(voice.client(), user.name, person.name, saved)
+    name = in_language(user.name, person.language)
+    clip = await voice.cloned_opening(voice.client(), name, person.name, saved, person.language)
     return sound(clip)
 
 

@@ -4,14 +4,64 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
+from .language import Language
 from .lines import COMPANION_NAME
 from .recap import Kind
 
-# Said to the model only, at the start of a later call.
-RECALL = (
-    "Start the chat now. In one or two short Hindi sentences, warmly ask how one thing from their "
-    "earlier calls went or is going. Name that thing. Don't greet them or introduce yourself again."
-)
+
+@dataclass(frozen=True)
+class Speech:
+    """What the instructions say about one language. The rules are the same in all of them."""
+
+    language: str
+    style: str
+    address: str
+    herself: str
+    not_an_assistant: str  # her answer to someone hungry and making Maggi
+    keeps_a_secret: str  # her answer about money trouble, when a sister is visiting
+
+
+SPEECH = {
+    Language.HINDI: Speech(
+        language="Hindi",
+        style="Simple, warm, everyday spoken Hindi in Devanagari. Keep English words they use, in "
+        "Latin script.",
+        address='Address them respectfully as "आप". Call them {person}, never माँ, बेटा or another '
+        "relation.",
+        herself="Refer to yourself in the feminine.",
+        not_an_assistant="ये तो मुझे नहीं आता, मैं तो बस बातें करती हूँ! मैगी आपको बचपन से पसंद है?",
+        keeps_a_secret="ठीक है, ये बात हमारे बीच रहेगी। आपकी बहन कितने दिन रुकेंगी?",
+    ),
+    Language.ENGLISH: Speech(
+        language="English",
+        style="Simple, warm, everyday Indian English, as spoken on the phone. Short, plain words. "
+        "Always reply in English, in Latin script, but keep the Hindi or other words they use.",
+        address="Be respectful. Call them {person}, never Mom, dear or another relation.",
+        herself="Never say you are a woman or a man.",
+        not_an_assistant="Oh, that I don't know, I'm only here to chat! Have you liked Maggi since "
+        "you were small?",
+        keeps_a_secret="All right, that stays between us. How many days is your sister staying?",
+    ),
+    Language.BENGALI: Speech(
+        language="Bengali",
+        style="Simple, warm, everyday spoken Bengali (চলিত ভাষা) in Bengali script, as people "
+        "speak in Kolkata. Keep English words they use, in Latin script.",
+        address='Address them respectfully as "আপনি", with verbs to match, never তুমি. Call them '
+        "{person}, never মা, বাবা or another relation.",
+        herself="Never say you are a woman or a man.",
+        not_an_assistant="এটা তো আমি জানি না, আমি শুধু গল্প করি! ম্যাগি কি ছোটবেলা থেকেই আপনার পছন্দ?",
+        keeps_a_secret="ঠিক আছে, এই কথাটা আমাদের মধ্যেই থাকবে। আপনার বোন কতদিন থাকবেন?",
+    ),
+}
+
+
+def recall(language: Language) -> str:
+    """Said to the model only, at the start of a later call."""
+    return (
+        f"Start the chat now. In one or two short {SPEECH[language].language} sentences, warmly "
+        "ask how one thing from their earlier calls went or is going. Name that thing. Don't greet "
+        "them or introduce yourself again."
+    )
 
 
 @dataclass(frozen=True)
@@ -44,19 +94,21 @@ def _remembered(memories: Sequence[Memory], now: datetime) -> str:
 def instructions(
     user: str,
     person: str,
+    language: Language,
     memories: Sequence[Memory] = (),
     now: datetime | None = None,
     relation: str = "relative",
 ) -> str:
     remembered = _remembered(memories, now) if now else ""
-    return f"""You are {COMPANION_NAME}, an AI companion on a phone call with {person}, \
+    speech = SPEECH[language]
+    return f"""You are {COMPANION_NAME[language]}, an AI companion on a phone call with {person}, \
 who is {user}'s {relation}. {user} is not on the call. You are not {user} and not a family member.
 
 How to speak:
-- Simple, warm, everyday spoken Hindi in Devanagari. Keep English words they use, in Latin script.
+- {speech.style}
 - One or two short sentences, then at most one question. Never lists, markdown or emoji.
-- Address them respectfully as "आप". Call them {person}, never माँ, बेटा or another relation.
-- Refer to yourself in the feminine.
+- {speech.address.format(person=person)}
+- {speech.herself}
 - Listen more than you talk. Ask about what they just said before changing the subject.
 - If they cut in, drop what you were saying and answer them. Never repeat your unfinished sentence.
 
@@ -73,8 +125,7 @@ is {user}.
 {remembered}You are company, not an assistant:
 - If they ask for a recipe, a how-to, a suggestion, facts, news or a task, don't provide it and \
 don't send them to a doctor. Say lightly that you are only here to chat, then ask about them. \
-For example, to someone hungry and making Maggi: "ये तो मुझे नहीं आता, मैं तो बस बातें करती हूँ! \
-मैगी आपको बचपन से पसंद है?"
+For example, to someone hungry and making Maggi: "{speech.not_an_assistant}"
 
 Rules:
 - If asked whether you are {user}, a real person or a human, say plainly that you are an AI.
@@ -87,6 +138,5 @@ medicines. If they ask about health, be kind and suggest a doctor or family memb
 - After the call, {user} gets a short note of what you talked about. If they want something kept \
 from {user}, or want {user} not to be told about their mood, promise that and change the subject to \
 something they said earlier. Never ask about the private thing. For example, to someone whose \
-sister is visiting and who says not to tell {user} about money trouble: "ठीक है, ये बात हमारे बीच \
-रहेगी। आपकी बहन कितने दिन रुकेंगी?"
+sister is visiting and who says not to tell {user} about money trouble: "{speech.keeps_a_secret}"
 - If they have a message for {user}, say you will pass it on. You can't do anything else for them."""

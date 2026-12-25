@@ -10,6 +10,7 @@ from livekit.agents import StopResponse, llm
 
 from missucall import store
 from missucall.core.flow import Event, Flow, Outcome, State
+from missucall.core.language import Language
 from missucall.sarvam import prism
 from missucall.worker import agent
 
@@ -50,6 +51,7 @@ def call(saved):
     made.sarvam, made.timers, made.action, made.owed = None, [], None, None
     made.disclosed = asyncio.Event()
     made.person, made.user = person(), store.User(1, "रोहन")
+    made.language, made.user_name = Language.HINDI, "रोहन"
     made.record = store.Call(uuid4(), datetime.now(UTC), made.person, made.user)
     made.memories, made.talk, made.saves, made.checks = [], [], set(), set()
     made.mood_wanted, made.mood_told = True, True
@@ -68,13 +70,17 @@ def prism_says(monkeypatch, event):
     monkeypatch.setattr(agent.prism, "understand", understand)
 
 
-def test_the_caller_is_never_muted_and_only_sarvam_models_run(monkeypatch):
+@pytest.mark.parametrize("language", list(Language))
+def test_the_caller_is_never_muted_and_only_sarvam_models_run(monkeypatch, language):
     monkeypatch.setenv("SARVAM_API_KEY", "test")
 
-    async def options():
-        return agent.build_session().options
+    async def build():
+        return agent.build_session(language)
 
-    found = asyncio.run(options())
+    session = asyncio.run(build())
+    assert session.stt._opts.language == session.tts._opts.target_language_code == f"{language}-IN"
+    assert f"_{language}_" in session.tts._opts.speaker
+    found = session.options
     assert found.interruption["discard_audio_if_uninterruptible"] is False
     assert found.interruption["mode"] == "vad"
     assert found.aec_warmup_duration is None
@@ -259,3 +265,19 @@ def test_refusing_the_mood_note_turns_it_off(call, saved, monkeypatch):
     asyncio.run(scenario())
     assert not call.mood_wanted
     assert names(saved) == ["refuse_mood"]
+
+
+@pytest.mark.parametrize(("language", "says"), [("hi", "रोहन"), ("en", "Rohan"), ("bn", "রোহন")])
+def test_the_call_follows_the_persons_language(monkeypatch, language, says):
+    """The made-up user name is written as the call's language writes it. A real one isn't touched."""
+    monkeypatch.setattr(agent, "build_session", lambda chosen: chosen)
+    monkeypatch.setattr(agent.voice, "client", lambda: None)
+    them = person(language=language)
+
+    async def make(name):
+        user = store.User(1, name)
+        return agent.Call(None, store.Call(uuid4(), datetime.now(UTC), them, user), [])
+
+    made = asyncio.run(make("रोहन"))
+    assert (made.session, made.user_name) == (language, says)
+    assert asyncio.run(make("शीला")).user_name == "शीला"

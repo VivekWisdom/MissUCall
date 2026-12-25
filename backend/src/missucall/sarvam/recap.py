@@ -13,6 +13,7 @@ from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
 from ..core import recap
+from ..core.language import Language
 from ..core.lines import COMPANION_NAME
 from ..core.recap import Kind, Note, Recap
 from . import prism
@@ -42,6 +43,7 @@ class Talk:
     person: str
     turns: Sequence[Turn]
     now: datetime  # their local time
+    language: Language
     known: Sequence[str] = ()  # notes from earlier calls
     mood: bool = True  # whether the user may get a mood note
 
@@ -50,9 +52,9 @@ class Talk:
         return [turn.text for turn in self.turns if turn.by_person]
 
     def written(self) -> str:
+        companion = COMPANION_NAME[self.language]
         return "\n".join(
-            f"{self.person if turn.by_person else COMPANION_NAME}: {turn.text}"
-            for turn in self.turns
+            f"{self.person if turn.by_person else companion}: {turn.text}" for turn in self.turns
         )
 
 
@@ -80,10 +82,42 @@ _NOTES = _object(
     },
     call_back=_CALL_BACK,
 )
-_CALL_BACK_RULE = """call_back: when they said a phone call would suit them. `hour` is 0 to 23: \
-evening is 18, night is 19, morning is 10, afternoon is 14, unless they gave a time. Hours without \
-"morning" are usually PM: "सात बजे" in the evening is 19. Both are null unless they named a day \
-or an hour for a call."""
+
+
+@dataclass(frozen=True)
+class Speech:
+    """What the prompts say about the language of the talk. The notes are always in English."""
+
+    translate: str
+    days: str  # words that are easy to get wrong
+    hours: str
+
+
+SPEECH = {
+    Language.HINDI: Speech(
+        translate="translated into plain English, never Hindi in Latin letters",
+        days=' "कल" with है, होगा or जाऊँगी is tomorrow. "कल" with था, थी or गई is yesterday.',
+        hours='Hours without "morning" are usually PM: "सात बजे" in the evening is 19.',
+    ),
+    Language.ENGLISH: Speech(
+        translate="in plain English, with any Hindi or other words translated",
+        days="",
+        hours='Hours without "morning" are usually PM: "around seven" in the evening is 19.',
+    ),
+    Language.BENGALI: Speech(
+        translate="translated into plain English, never Bengali in Latin letters",
+        days=' "কাল" with আসবে, যাব or হবে is tomorrow. "কাল" with গেছিলাম, এসেছিল or ছিল is '
+        "yesterday.",
+        hours='বিকেল is 16, সন্ধ্যা is 18 and রাত is 19. Hours without "সকাল" are usually PM: '
+        '"সাতটা" in the evening is 19.',
+    ),
+}
+
+
+def _call_back_rule(language: Language) -> str:
+    return f"""call_back: when they said a phone call would suit them. `hour` is 0 to 23: \
+evening is 18, night is 19, morning is 10, afternoon is 14, unless they gave a time. \
+{SPEECH[language].hours} Both are null unless they named a day or an hour for a call."""
 
 
 async def _write(sarvam: AsyncSarvamAI, system: str, text: str, schema: dict | None = None) -> dict:
@@ -113,29 +147,29 @@ async def _write(sarvam: AsyncSarvamAI, system: str, text: str, schema: dict | N
 
 def _notes_prompt(talk: Talk) -> str:
     known = "\n".join(f"- {note}" for note in talk.known) or "- nothing"
-    return f"""{talk.person} had a phone chat with {COMPANION_NAME}, an AI companion. Write notes \
+    companion, speech = COMPANION_NAME[talk.language], SPEECH[talk.language]
+    return f"""{talk.person} had a phone chat with {companion}, an AI companion. Write notes \
 for {talk.user}, who is close to {talk.person} and wasn't on the call. \
 Now it is {talk.now:%A %d %B %Y, %H:%M}.
 
 private_subjects: what they asked to keep to themselves, or not to tell {talk.user} or anyone, \
 in a few English words each, such as "the trouble at work". Look at the whole chat, and at their \
-answer when {COMPANION_NAME} asks what may be shared. Empty if they asked for nothing like that.
+answer when {companion} asks what may be shared. Empty if they asked for nothing like that.
 
 avoid: people they said they don't know, and subjects they said they don't want to talk about, \
 each as a short sentence such as "Doesn't know anyone called Verma." Empty if there are none. Don't \
 repeat these in the notes.
 
 notes: at most {MAX_NOTES}, the most personal first.
-- Only what {talk.person} said, never what {COMPANION_NAME} said. Never guess or add.
-- One short sentence each, translated into plain English, never Hindi in Latin letters. One \
+- Only what {talk.person} said, never what {companion} said. Never guess or add.
+- One short sentence each, {speech.translate}. One \
 subject per note, and no subject twice.
 - Start with the verb, and leave out {talk.person}, he, she and they: "Went to the temple this \
 morning." Write other names in Latin letters.
 - If they said how they feel or why, put it in the note: "Not sleeping well, and misses the \
 children."
-- Keep "tomorrow" and "next week" as they said them, never a date. "कल" with है, होगा or जाऊँगी \
-is tomorrow. "कल" with था, थी or गई is yesterday.
-- Skip greetings, "today was fine", the weather, talk about {COMPANION_NAME} or this call, when to \
+- Keep "tomorrow" and "next week" as they said them, never a date.{speech.days}
+- Skip greetings, "today was fine", the weather, talk about {companion} or this call, when to \
 call, and their answer about what may be shared.
 - Skip anything already known, unless it has changed:
 {known}
@@ -143,7 +177,7 @@ call, and their answer about what may be shared.
 kind: "message" for something to pass on to {talk.user}. "plan" for something coming up. "story" \
 for something that happened. "fact" for anything else about their life.
 private: true if the note is about one of the private_subjects, or hints at one.
-{_CALL_BACK_RULE}"""
+{_call_back_rule(talk.language)}"""
 
 
 async def _notes(sarvam: AsyncSarvamAI, talk: Talk) -> dict:
@@ -268,10 +302,12 @@ async def write(sarvam: AsyncSarvamAI, talk: Talk) -> Recap:
     return result
 
 
-async def when_to_call(sarvam: AsyncSarvamAI, said: str, now: datetime) -> datetime | None:
+async def when_to_call(
+    sarvam: AsyncSarvamAI, said: str, now: datetime, language: Language
+) -> datetime | None:
     """The time in a busy person's own words, such as "शाम को सात बजे". None if there isn't one."""
     system = f"""A busy person was asked when to call back. Now it is {now:%A %d %B %Y, %H:%M}.
-{_CALL_BACK_RULE}"""
+{_call_back_rule(language)}"""
     try:
         found = (await _write(sarvam, system, said, _object(call_back=_CALL_BACK)))["call_back"]
     except RecapError:

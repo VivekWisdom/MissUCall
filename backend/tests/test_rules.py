@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from missucall.core import rules
+from missucall.core.language import Language
 from missucall.core.rules import Person, Refusal, why_not_call
 
 INDIA = ZoneInfo("Asia/Kolkata")
@@ -17,6 +19,7 @@ def person(**changes) -> Person:
         "name": "मौसी",
         "relation": "aunt",
         "timezone": "Asia/Kolkata",
+        "language": "hi",
         "is_adult": True,
         "is_practice": False,
         "consent_at": "2026-12-01T10:00:00+00:00",
@@ -76,3 +79,13 @@ def test_no_mood_for_a_child_or_when_turned_off():
 def test_the_user_cannot_turn_on_a_mood_note_the_person_refused():
     refused = person(mood_enabled=True, mood_refused_at="2026-12-02T10:00:00+00:00")
     assert not refused.mood_allowed
+
+
+@pytest.mark.parametrize("practice", [True, False])
+def test_nobody_is_called_in_a_language_that_is_switched_off(monkeypatch, practice):
+    bengali = person(language="bn", is_practice=practice)
+    monkeypatch.setattr(rules, "OFFERED", tuple(Language))
+    assert why_not_call(bengali, NOON) is None
+    monkeypatch.setattr(rules, "OFFERED", (Language.HINDI, Language.ENGLISH))
+    assert why_not_call(bengali, NOON) is Refusal.LANGUAGE_OFF
+    assert why_not_call(person(), NOON) is None
