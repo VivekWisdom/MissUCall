@@ -18,6 +18,9 @@ type CallPage = {
   aiWillTalk: string;
   aiIsLeaving: string;
   aiHasLeft: string;
+  /** When it stays, because the user asked for it. */
+  aiIsTranslating: string;
+  withoutAi: string;
   bothOnLine: string;
   /** The buttons. The messages below quote the first one. */
   talk: string;
@@ -40,6 +43,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "इस कॉल में एक AI आपसे बात करेगा",
     aiIsLeaving: "AI अब जा रहा है",
     aiHasLeft: "AI अब इस कॉल में नहीं है",
+    aiIsTranslating: "एक AI अनुवाद कर रहा है। वह आप दोनों को सुनता है, पर कुछ सेव नहीं करता।",
+    withoutAi: "AI के बिना बात करें",
     bothOnLine: "आप दोनों अब लाइन पर हैं",
     talk: "बात करें",
     talkAgain: "फिर से बात करें",
@@ -59,6 +64,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "An AI will talk to you on this call",
     aiIsLeaving: "The AI is leaving now",
     aiHasLeft: "The AI is no longer on this call",
+    aiIsTranslating: "An AI is translating. It hears you both and saves nothing.",
+    withoutAi: "Talk without the AI",
     bothOnLine: "You’re both on the line now",
     talk: "Talk",
     talkAgain: "Talk again",
@@ -78,6 +85,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "এই কলে একটা AI আপনার সঙ্গে কথা বলবে",
     aiIsLeaving: "AI এখন চলে যাচ্ছে",
     aiHasLeft: "AI আর এই কলে নেই",
+    aiIsTranslating: "একটা AI অনুবাদ করছে। সে আপনাদের দুজনের কথাই শোনে, কিন্তু কিছু সেভ করে না।",
+    withoutAi: "AI ছাড়া কথা বলুন",
     bothOnLine: "আপনারা দুজনেই এখন লাইনে আছেন",
     talk: "কথা বলুন",
     talkAgain: "আবার কথা বলুন",
@@ -97,6 +106,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "இந்த அழைப்புல ஒரு AI உங்ககிட்ட பேசும்",
     aiIsLeaving: "AI இப்போ விலகுது",
     aiHasLeft: "AI இப்போ இந்த அழைப்புல இல்லை",
+    aiIsTranslating: "ஒரு AI மொழிபெயர்க்குது. உங்க ரெண்டு பேரையும் கேட்குது, ஆனா எதையும் சேமிக்காது.",
+    withoutAi: "AI இல்லாம பேசுங்க",
     bothOnLine: "இப்போ நீங்க ரெண்டு பேரும் லைன்ல இருக்கீங்க",
     talk: "பேசுங்க",
     talkAgain: "மறுபடியும் பேசுங்க",
@@ -116,6 +127,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "ఈ కాల్‌లో ఒక AI మీతో మాట్లాడుతుంది",
     aiIsLeaving: "AI ఇప్పుడు వెళ్ళిపోతోంది",
     aiHasLeft: "AI ఇప్పుడు ఈ కాల్‌లో లేదు",
+    aiIsTranslating: "ఒక AI అనువదిస్తోంది. మీ ఇద్దరినీ వింటుంది, కానీ ఏదీ సేవ్ చేయదు.",
+    withoutAi: "AI లేకుండా మాట్లాడండి",
     bothOnLine: "ఇప్పుడు మీరిద్దరూ లైన్‌లో ఉన్నారు",
     talk: "మాట్లాడండి",
     talkAgain: "మళ్ళీ మాట్లాడండి",
@@ -135,6 +148,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "ಈ ಕರೆಯಲ್ಲಿ ಒಂದು AI ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡುತ್ತದೆ",
     aiIsLeaving: "AI ಈಗ ಹೊರಡುತ್ತಿದೆ",
     aiHasLeft: "AI ಈಗ ಈ ಕರೆಯಲ್ಲಿ ಇಲ್ಲ",
+    aiIsTranslating: "ಒಂದು AI ಅನುವಾದಿಸುತ್ತಿದೆ. ನಿಮ್ಮಿಬ್ಬರ ಮಾತನ್ನೂ ಕೇಳುತ್ತದೆ, ಆದರೆ ಏನನ್ನೂ ಸೇವ್ ಮಾಡುವುದಿಲ್ಲ.",
+    withoutAi: "AI ಇಲ್ಲದೆ ಮಾತಾಡಿ",
     bothOnLine: "ಈಗ ನೀವಿಬ್ಬರೂ ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ",
     talk: "ಮಾತಾಡಿ",
     talkAgain: "ಮತ್ತೆ ಮಾತಾಡಿ",
@@ -154,6 +169,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "ഈ കോളിൽ ഒരു AI നിങ്ങളോട് സംസാരിക്കും",
     aiIsLeaving: "AI ഇപ്പോൾ പോകുകയാണ്",
     aiHasLeft: "AI ഇപ്പോൾ ഈ കോളിൽ ഇല്ല",
+    aiIsTranslating: "ഒരു AI വിവർത്തനം ചെയ്യുകയാണ്. നിങ്ങൾ രണ്ടുപേരെയും കേൾക്കും, പക്ഷേ ഒന്നും സേവ് ചെയ്യില്ല.",
+    withoutAi: "AI ഇല്ലാതെ സംസാരിക്കൂ",
     bothOnLine: "ഇപ്പോൾ നിങ്ങൾ രണ്ടുപേരും ലൈനിലുണ്ട്",
     talk: "സംസാരിക്കൂ",
     talkAgain: "വീണ്ടും സംസാരിക്കൂ",
@@ -173,6 +190,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "या कॉलमध्ये एक AI तुमच्याशी बोलेल",
     aiIsLeaving: "AI आता जात आहे",
     aiHasLeft: "AI आता या कॉलमध्ये नाही",
+    aiIsTranslating: "एक AI भाषांतर करत आहे. तो तुम्हा दोघांना ऐकतो, पण काहीही सेव्ह करत नाही.",
+    withoutAi: "AI शिवाय बोला",
     bothOnLine: "तुम्ही दोघं आता लाईनवर आहात",
     talk: "बोला",
     talkAgain: "पुन्हा बोला",
@@ -192,6 +211,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "આ કૉલમાં એક AI તમારી સાથે વાત કરશે",
     aiIsLeaving: "AI હવે જઈ રહ્યું છે",
     aiHasLeft: "AI હવે આ કૉલમાં નથી",
+    aiIsTranslating: "એક AI અનુવાદ કરે છે. એ તમને બંનેને સાંભળે છે, પણ કંઈ સેવ કરતું નથી.",
+    withoutAi: "AI વગર વાત કરો",
     bothOnLine: "તમે બંને હવે લાઇન પર છો",
     talk: "વાત કરો",
     talkAgain: "ફરી વાત કરો",
@@ -211,6 +232,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "ਇਸ ਕਾਲ ਵਿੱਚ ਇੱਕ AI ਤੁਹਾਡੇ ਨਾਲ ਗੱਲ ਕਰੇਗਾ",
     aiIsLeaving: "AI ਹੁਣ ਜਾ ਰਿਹਾ ਹੈ",
     aiHasLeft: "AI ਹੁਣ ਇਸ ਕਾਲ ਵਿੱਚ ਨਹੀਂ ਹੈ",
+    aiIsTranslating: "ਇੱਕ AI ਅਨੁਵਾਦ ਕਰ ਰਿਹਾ ਹੈ। ਉਹ ਤੁਹਾਨੂੰ ਦੋਵਾਂ ਨੂੰ ਸੁਣਦਾ ਹੈ, ਪਰ ਕੁਝ ਸੇਵ ਨਹੀਂ ਕਰਦਾ।",
+    withoutAi: "AI ਤੋਂ ਬਿਨਾਂ ਗੱਲ ਕਰੋ",
     bothOnLine: "ਤੁਸੀਂ ਦੋਵੇਂ ਹੁਣ ਲਾਈਨ ਉੱਤੇ ਹੋ",
     talk: "ਗੱਲ ਕਰੋ",
     talkAgain: "ਫਿਰ ਗੱਲ ਕਰੋ",
@@ -230,6 +253,8 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     aiWillTalk: "ଏହି କଲ୍‌ରେ ଗୋଟିଏ AI ଆପଣଙ୍କ ସହ କଥା ହେବ",
     aiIsLeaving: "AI ଏବେ ଯାଉଛି",
     aiHasLeft: "AI ଏବେ ଏହି କଲ୍‌ରେ ନାହିଁ",
+    aiIsTranslating: "ଗୋଟିଏ AI ଅନୁବାଦ କରୁଛି। ସେ ଆପଣ ଦୁହିଁଙ୍କୁ ଶୁଣେ, କିନ୍ତୁ କିଛି ସେଭ୍ କରେ ନାହିଁ।",
+    withoutAi: "AI ବିନା କଥା ହୁଅନ୍ତୁ",
     bothOnLine: "ଆପଣ ଦୁହେଁ ଏବେ ଲାଇନରେ ଅଛନ୍ତି",
     talk: "କଥା ହୁଅନ୍ତୁ",
     talkAgain: "ପୁଣି କଥା ହୁଅନ୍ତୁ",

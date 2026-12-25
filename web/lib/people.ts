@@ -35,6 +35,8 @@ export type Person = {
   next_good: Slot | null;
   opening_style: Style;
   mood_enabled: boolean;
+  /** Whether the AI stays on their calls to translate, when the two use different languages. */
+  translate_calls: boolean;
   mood_refused: boolean;
   consent_at: string | null;
   stopped: boolean;
@@ -64,6 +66,7 @@ export type Me = {
   language: Language;
   /** The ones a person can be called in. */
   call_languages: CallLanguage[];
+  can_translate: boolean;
 };
 
 type Opening = {

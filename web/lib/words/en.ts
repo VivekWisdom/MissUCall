@@ -237,6 +237,9 @@ export const en = {
       "You haven’t recorded this one, so another of your voices is used. Record it in My voice.",
     aiVoiceUsed: "You haven’t recorded your voice, so an AI voice is used. Record yours in My voice.",
     moodRefused: "They asked us not to note their mood, so we don’t.",
+    translate: "Translate our calls",
+    translateHint:
+      "Jumbo stays on the call and says what each of you said in the other’s language. It hears you both while it does, and keeps nothing. Either of you can send it away.",
     noteMood: "Note their mood after a chat with Jumbo",
     noteMoodHint: "It tells them first, and they can say no.",
   },
@@ -384,6 +387,9 @@ export const en = {
     talking: (name: string) => `You're talking to ${name}`,
     aiLeaving: "The AI is leaving.",
     aiLeft: "The AI has left the call.",
+    translating: "Jumbo is translating. It hears you both and keeps nothing.",
+    withoutJumbo: "Talk without Jumbo",
+    emergencyTogether: "Jumbo told them to call 112 and left. You’re both still on the line.",
 
     // How it ended.
     emergency: (name: string) => `${name} may need help now`,

@@ -11,9 +11,9 @@ import { LogoMark } from "@/components/logo/logo-mark";
 import { Marked } from "@/components/marked";
 import { useWords } from "@/components/screens";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
-import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
+import { type CallStatus, isMicrophoneDenied, joinCall, talkWithoutAi } from "@/lib/call";
 import type { CallLanguage } from "@/lib/call-languages";
-import { htmlLang } from "@/lib/languages";
+import { htmlLang, langOf } from "@/lib/languages";
 import type { LogoState } from "@/lib/logo-motion";
 import { type Me, openingFor, type Person, type Refusal, type Style } from "@/lib/people";
 import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
@@ -57,6 +57,7 @@ function describe(
   introducing: string,
   t: Words["ring"],
 ): [string, string?] {
+  if (state === "connected" && outcome === "emergency") return [t.emergency(person)];
   if (state === "ended") {
     switch (outcome) {
       case "emergency":
@@ -89,6 +90,7 @@ function describe(
     sharing: [t.goodbye(person), t.askingWhatToTell],
     wrap_up: [t.busy(person), t.askingForTime],
     connected: [t.talking(person)],
+    translating: [t.talking(person)],
   };
   return text[state] ?? [""];
 }
@@ -135,6 +137,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState(false);
   const [aiHere, setAiHere] = useState(true);
+  const [caption, setCaption] = useState<string | null>(null);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [confirming, setConfirming] = useState(false);
   const practice = usePracticeLanguage(person, () => {
@@ -144,7 +147,9 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const roomRef = useRef<Room | null>(null);
   const [settled, setSettled] = useState(false);
   const ended = status.state === "ended";
-  const done = settled || status.state === "connected";
+  const translating = status.state === "translating";
+  const talking = translating || status.state === "connected";
+  const done = settled || talking;
 
   useEffect(() => () => void roomRef.current?.disconnect(), []);
 
@@ -218,6 +223,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       setConfirming(false);
       setStatus(WAITING);
       setSettled(false);
+      setCaption(null);
       setCopied(false);
       setSent(false);
       setCall(made);
@@ -249,6 +255,14 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
     router.push("/setup");
   }
 
+  async function sendAway() {
+    if (!call) return;
+    setBusy(true);
+    setError(null);
+    await talkWithoutAi(call.id).catch(() => setError(t.didntGoThrough));
+    setBusy(false);
+  }
+
   async function respond(join: boolean) {
     if (!call) return;
     setBusy(true);
@@ -262,13 +276,18 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       if (!join) return;
       roomRef.current = await joinCall(await response.json(), {
         onAi: setAiHere,
+        // The room still says "Join?" for a moment, and later that they stopped or need help.
+        onStatus: (next) => {
+          if (next.state === "translating" || next.state === "connected") setStatus(next);
+        },
+        onCaption: setCaption,
         onEnd: () => {
           roomRef.current = null;
           setSettled(true);
-          setStatus({ state: "ended", outcome: "connected" });
+          setStatus(({ outcome }) => ({ state: "ended", outcome: outcome ?? "connected" }));
         },
       });
-      setStatus({ state: "connected" });
+      setStatus((now) => (now.state === "translating" ? now : { state: "connected" }));
     } catch {
       setError(join ? t.couldntJoin : t.didntGoThrough);
     } finally {
@@ -313,9 +332,16 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
               : [t.nowSend(name), t.comeBack]
             : describe(status, name, introducing, t);
   const opening = me && style && openingFor(style, me, person);
-  const talking = status.state === "connected";
-  const note = talking ? (aiHere ? t.aiLeaving : t.aiLeft) : detail;
   const urgent = status.outcome === "emergency";
+  const note = !talking
+    ? detail
+    : urgent
+      ? t.emergencyTogether
+      : translating
+        ? t.translating
+        : aiHere
+          ? t.aiLeaving
+          : t.aiLeft;
   const link = call ? new URL(`/call?in=${call.language}#${call.id}`, window.location.href).href : "";
 
   return (
@@ -339,6 +365,11 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           </p>
         )}
         {note && <p className="text-xl text-muted">{note}</p>}
+        {translating && caption && (
+          <p lang={langOf(caption)} className="border-l-4 border-accent pl-4 text-2xl">
+            {caption}
+          </p>
+        )}
         {error && <p className="text-xl text-danger">{error}</p>}
       </div>
       {call && ended && status.outcome === "companion" && (
@@ -458,6 +489,11 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
             className={secondary}
           >
             {t.notNowButton}
+          </button>
+        )}
+        {translating && (
+          <button type="button" onClick={sendAway} disabled={busy} className={secondary}>
+            {t.withoutJumbo}
           </button>
         )}
         {talking && (

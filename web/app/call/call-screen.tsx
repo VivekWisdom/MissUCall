@@ -3,11 +3,12 @@
 import type { Room } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/logo/logo-mark";
-import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
+import { type CallStatus, isMicrophoneDenied, joinCall, talkWithoutAi } from "@/lib/call";
 import type { CallLanguage } from "@/lib/call-languages";
 import { htmlLang } from "@/lib/languages";
 import type { LogoState } from "@/lib/logo-motion";
 import { CALL_PAGE } from "@/lib/to-them";
+import { secondary } from "@/lib/ui";
 
 type Phase = "ready" | "connecting" | "live" | "ended" | "blocked" | "failed" | "stopped" | "busy";
 
@@ -28,6 +29,7 @@ export function CallScreen({ language }: { language: CallLanguage }) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [status, setStatus] = useState<CallStatus | null>(null);
   const [aiHere, setAiHere] = useState(true);
+  const [caption, setCaption] = useState<string | null>(null);
   const roomRef = useRef<Room | null>(null);
 
   useEffect(() => () => void roomRef.current?.disconnect(), []);
@@ -35,6 +37,7 @@ export function CallScreen({ language }: { language: CallLanguage }) {
   async function answer() {
     setPhase("connecting");
     setStatus(null);
+    setCaption(null);
     try {
       // The call ID sits after the # so that it never reaches a server log.
       const id = window.location.hash.slice(1);
@@ -48,6 +51,7 @@ export function CallScreen({ language }: { language: CallLanguage }) {
         onAudio: () => setPhase("live"),
         onStatus: setStatus,
         onAi: setAiHere,
+        onCaption: setCaption,
         onEnd: () => {
           roomRef.current = null;
           setPhase("ended");
@@ -60,7 +64,8 @@ export function CallScreen({ language }: { language: CallLanguage }) {
 
   const inCall = phase === "connecting" || phase === "live";
   const emergency = status?.outcome === "emergency";
-  const connected = phase === "live" && status?.state === "connected";
+  const translating = phase === "live" && status?.state === "translating";
+  const connected = translating || (phase === "live" && status?.state === "connected");
   const stopped = phase === "stopped" || (phase === "ended" && status?.outcome === "stopped");
   const button =
     "flex min-h-20 w-full items-center justify-center rounded-full px-8 text-3xl font-semibold text-white focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground";
@@ -85,12 +90,24 @@ export function CallScreen({ language }: { language: CallLanguage }) {
           <p className="text-2xl text-muted">
             {!connected
               ? words.aiWillTalk
-              : aiHere
+              : translating
+                ? words.aiIsTranslating
+                : aiHere
                 ? words.aiIsLeaving
                 : words.aiHasLeft}
           </p>
         )}
+        {translating && caption && <p className="text-3xl">{caption}</p>}
       </div>
+      {translating && (
+        <button
+          type="button"
+          onClick={() => void talkWithoutAi(window.location.hash.slice(1)).catch(() => null)}
+          className={`${secondary} min-h-16 text-2xl`}
+        >
+          {words.withoutAi}
+        </button>
+      )}
       {emergency ? (
         <a href="tel:112" className={`${button} bg-danger`}>
           {words.call112}

@@ -9,6 +9,7 @@ export type CallStatus = {
     | "checking_them"
     | "checking_me"
     | "connected"
+    | "translating"
     | "companion"
     | "sharing"
     | "wrap_up"
@@ -28,11 +29,24 @@ type Handlers = {
   onStatus?: (status: CallStatus) => void;
   /** Whether the AI is in the room right now, taken from the room itself. */
   onAi?: (present: boolean) => void;
+  /** What the other person just said, in this one's language. */
+  onCaption?: (text: string) => void;
   onEnd: () => void;
 };
 
 // How long to wait alone in a call before hanging up, so a brief dropout doesn't end it.
 const ALONE_MS = 4000;
+
+const CAPTION_TOPIC = "caption"; // as in rooms.py
+// Under the translation the other voice is still there, but low. iPhones ignore this.
+const UNDER = 0.2;
+
+/** Send the interpreter away. Either of the two may. */
+export async function talkWithoutAi(id: string) {
+  const path = `/api/calls/${encodeURIComponent(id)}/no-translation`;
+  const response = await fetch(path, { method: "POST" });
+  if (!response.ok) throw new Error("the AI could not be sent away");
+}
 
 /** Join a call with the microphone on, playing everyone else's audio. */
 export async function joinCall({ url, token }: Access, handlers: Handlers) {
@@ -45,30 +59,44 @@ export async function joinCall({ url, token }: Access, handlers: Handlers) {
   });
   let alone: ReturnType<typeof setTimeout> | undefined;
 
-  const elements = new Map<RemoteTrack, HTMLMediaElement>();
+  const elements = new Map<RemoteTrack, { element: HTMLMediaElement; isAi: boolean }>();
+  let status: CallStatus | null = null;
+  const setVolumes = () => {
+    for (const { element, isAi } of elements.values()) {
+      element.volume = status?.state === "translating" && !isAi ? UNDER : 1;
+    }
+  };
   const checkAi = () => {
     handlers.onAi?.([...room.remoteParticipants.values()].some((person) => person.isAgent));
   };
 
   const readStatus = () => {
-    if (room.metadata) handlers.onStatus?.(JSON.parse(room.metadata));
+    if (!room.metadata) return;
+    status = JSON.parse(room.metadata) as CallStatus;
+    setVolumes();
+    handlers.onStatus?.(status);
   };
 
   room
-    .on(RoomEvent.TrackSubscribed, (track) => {
+    .on(RoomEvent.TrackSubscribed, (track, _publication, person) => {
       if (track.kind !== Track.Kind.Audio) return;
       const element = track.attach();
       element.hidden = true;
       document.body.append(element);
-      elements.set(track, element);
+      elements.set(track, { element, isAi: person.isAgent });
+      setVolumes();
       handlers.onAudio?.();
     })
     .on(RoomEvent.TrackUnsubscribed, (track) => {
       track.detach();
-      elements.get(track)?.remove();
+      elements.get(track)?.element.remove();
       elements.delete(track);
     })
     .on(RoomEvent.RoomMetadataChanged, readStatus)
+    .on(RoomEvent.DataReceived, (data, person, _kind, topic) => {
+      if (topic !== CAPTION_TOPIC || !person?.isAgent) return;
+      handlers.onCaption?.(JSON.parse(new TextDecoder().decode(data)).text);
+    })
     .on(RoomEvent.ParticipantConnected, () => {
       clearTimeout(alone);
       checkAi();
@@ -81,7 +109,7 @@ export async function joinCall({ url, token }: Access, handlers: Handlers) {
     })
     .on(RoomEvent.Disconnected, () => {
       clearTimeout(alone);
-      elements.forEach((element) => element.remove());
+      elements.forEach(({ element }) => element.remove());
       handlers.onEnd();
     });
 
