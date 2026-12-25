@@ -16,6 +16,18 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
+  async redirects() {
+    // If Supabase doesn't have our exact return address on its list, it sends people to the front
+    // page with the code instead.
+    return [
+      {
+        source: "/",
+        has: [{ type: "query" as const, key: "code" }],
+        destination: "/api/sign-in/back",
+        permanent: false,
+      },
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -33,7 +33,7 @@ def database(monkeypatch):
         "calls": {},
         "answers": 0,
         "active": 0,
-        "user": store.User(1, "रोहन"),
+        "user": store.User(1, "रोहन", is_owner=True),
     }
 
     async def people_of(_user_id):
@@ -588,7 +588,7 @@ AGREED = "2026-12-25T10:00:00+00:00"
 
 def with_voices(*styles):
     voices = tuple(Voice(style, f"svc-{style}") for style in styles)
-    return store.User(1, "रोहन", voices, AGREED)
+    return store.User(1, "रोहन", voices, AGREED, is_owner=True)
 
 
 def test_no_voice_is_cloned_without_consent(client, sarvam, writes):
@@ -683,7 +683,9 @@ def visitors(client, monkeypatch, writes, sarvam):
 
     async def new_user(key, lasts=None):
         ends = (datetime.now(UTC) + lasts).isoformat() if lasts else None
-        kept["spaces"][key] = store.User(len(kept["spaces"]) + 1, "रोहन", expires_at=ends)
+        kept["spaces"][key] = store.User(
+            len(kept["spaces"]) + 1, "रोहन", expires_at=ends, is_owner=not lasts
+        )
         return kept["spaces"][key]
 
     async def add_samples(_user):
@@ -696,7 +698,10 @@ def visitors(client, monkeypatch, writes, sarvam):
     async def expired_users(_at_most):
         return kept["expired"]
 
-    for fake in (find_user, new_user, add_samples, use, expired_users):
+    async def forget_old_sessions():
+        kept["swept"] = True
+
+    for fake in (find_user, new_user, add_samples, use, expired_users, forget_old_sessions):
         monkeypatch.setattr(store, fake.__name__, fake)
     return kept
 
@@ -763,7 +768,7 @@ def test_a_visitor_over_the_limit_cannot_bring_the_ai_in(client, database, monke
     database["user"] = store.User(1, "रोहन", expires_at=later)
     response = client.post(answer)
     assert (response.status_code, response.json()["detail"]) == (429, "everyone_limit")
-    database["user"] = store.User(1, "रोहन")  # the owner has no daily limit
+    database["user"] = store.User(1, "रोहन", is_owner=True)  # who has no daily limit
     assert client.post(answer).status_code == 200
 
 

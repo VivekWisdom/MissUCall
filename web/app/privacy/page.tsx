@@ -35,7 +35,11 @@ const KEPT: [string, string][] = [
   ],
   [
     "One cookie",
-    "A random key that opens your space. The database holds only a scrambled form of it. There are no ads and no trackers.",
+    "A random key that opens your space. The database holds only a scrambled form of it. While you sign in, a second one ties the sign-in to your browser. There are no ads and no trackers.",
+  ],
+  [
+    "Your Google account, if you sign in",
+    "Supabase, which runs the sign-in, keeps the name, email address and picture link that Google gives it. The app itself uses only an ID, to find your space.",
   ],
   [
     "One note in your browser, if you choose a language other than English",
@@ -62,7 +66,16 @@ const HANDLERS: [string, string, string][] = [
     "Carries the sound between browsers, and runs the program that holds the call and writes the recap.",
     "https://livekit.com/legal/privacy-policy",
   ],
-  ["Supabase", "Holds the database, in Mumbai.", "https://supabase.com/privacy"],
+  [
+    "Supabase",
+    "Holds the database, in Mumbai, and runs the sign-in with Google.",
+    "https://supabase.com/privacy",
+  ],
+  [
+    "Google",
+    "Only if you sign in with it. It then knows that you use this app.",
+    "https://policies.google.com/privacy",
+  ],
   [
     "Vercel",
     "Runs this website, so what you type and record passes through it. Like any web host, it sees your internet address.",
@@ -118,7 +131,8 @@ export default function PrivacyPage() {
       <Section title="For how long">
         <p>
           Your space closes three days after you open it. It’s then deleted, with any copy of your
-          voice, by a daily clean-up or when another visitor arrives.
+          voice, by a daily clean-up or when another visitor arrives. If you sign in with Google, it
+          stays until you delete it. Signing out only closes it in that browser.
         </p>
         <p>
           Two things can last longer. Daily limits need a count of visits, calls and recordings, so
@@ -151,8 +165,8 @@ export default function PrivacyPage() {
             <Link href="/voice" className={link}>
               My voice
             </Link>{" "}
-            and choose “Delete everything about me”. Your voices are deleted at Sarvam too, and this
-            browser forgets which language you chose.
+            and choose “Delete everything about me”. Your voices are deleted at Sarvam too, and so is
+            your sign-in at Supabase. This browser forgets which language you chose.
           </li>
           <li>
             <b className="font-semibold">One voice:</b> delete it in My voice.

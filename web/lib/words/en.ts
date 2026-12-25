@@ -47,9 +47,9 @@ export const en = {
   welcome: {
     title: "You need a space to see this",
     text: (app: string) =>
-      `${app} keeps each visitor’s people and recaps in a private space. Opening one takes a moment, and there’s no login.`,
+      `${app} keeps each visitor’s people and recaps in a private space. Opening one takes a moment, and you don’t need to sign in.`,
     whatIs: (app: string) => `What is ${app}?`,
-    kept: "Your space is kept in this browser with a cookie, and deleted after three days. Please don’t use real names or private matters.",
+    kept: "Your space is kept in this browser with a cookie, and deleted after three days unless you sign in. Please don’t use real names or private matters.",
     open: "Try it",
     opening: "Opening…",
     badLink: "That link doesn’t work any more.",
@@ -546,6 +546,17 @@ export const en = {
     setupAgain: "Go through setup again",
   },
 
+  /** Signing in, which is never needed. */
+  keep: {
+    title: "Keep your space",
+    text: "Sign in with Google to keep your space after three days, and to open it on your other devices.",
+    button: "Continue with Google",
+    what: "Supabase, which runs the sign-in, keeps your Google name and email. The app doesn’t use them.",
+    kept: "Your space is kept with your Google account. It isn’t deleted by itself.",
+    signOut: "Sign out",
+    failed: "Signing in didn’t work. Try again in a moment.",
+  },
+
   setup: {
     step: (at: number, of: number) => `Step ${at} of ${of}`,
     later: "Finish later",
@@ -560,7 +571,7 @@ export const en = {
     notKept: "Not kept by this app",
     recordings: "Recordings or transcripts of calls",
     secrets: "Anything they ask to keep private",
-    visitor: "All of it is deleted after three days. You can delete it sooner in My voice.",
+    visitor: "All of it is deleted after three days, unless you sign in. You can delete it sooner in My voice.",
     owner: "You can delete all of it at any time in My voice.",
     who: "You should be 18 or over to use this. Sarvam’s AI models listen, talk and write the notes. LiveKit carries the sound.",
     privacy: "More about privacy",

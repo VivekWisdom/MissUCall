@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnswerHint, PracticeLanguage, usePracticeLanguage } from "@/components/call-language";
+import { KeepSpace } from "@/components/keep-space";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { Marked } from "@/components/marked";
@@ -105,7 +106,7 @@ export function Practice({ me }: StepProps) {
   );
 }
 
-export function Ready({ next }: StepProps) {
+export function Ready({ me, next }: StepProps) {
   const t = useWords().setupReady;
   const { data: people } = useLoad<Person[]>("/api/people");
   const practice = people?.find((one) => one.is_practice);
@@ -129,6 +130,7 @@ export function Ready({ next }: StepProps) {
             {t.see(practice.name)}
           </Link>
         )}
+        <KeepSpace me={me} />
       </div>
       <button type="button" onClick={next} className={primary}>
         {t.go}

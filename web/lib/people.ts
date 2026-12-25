@@ -58,7 +58,9 @@ export type Step = (typeof STEPS)[number];
 
 export type Me = {
   setup_step: Step | "done";
+  /** Their space ends by itself, unless they sign in. */
   is_visitor: boolean;
+  signed_in: boolean;
   name: string;
   consented: boolean;
   styles: Opening[];

@@ -18,6 +18,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
 | Make the film again | `scripts/video/record.py <folder>`, `narrate.py <folder>`, `edit.py <folder>`, each with `uv run --project backend --with playwright` (needs the local stack; costs a few Sarvam calls) |
 | Score translated recaps | `uv run --project backend scripts/eval_translation.py` (`--show ta` prints the lines; same limit) |
+| Check times and amounts in live translation | `uv run --project backend scripts/eval_numbers.py` (`--language ta --show` for one; same limit) |
 | Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
 | Put the last commit online | `scripts/deploy.sh [worker\|web]`. Ask first. Pushing never deploys |
 | Backend tests | `cd backend && uv run pytest` |
@@ -62,7 +63,8 @@ Each rule needs an automated test.
 - Jumbo brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
 - Recap work runs in `after_call`, once the AI has left the room.
 - Notes stay in English in the database, because Jumbo's memory uses them. The API translates what the user may already see, when they open it, into the language of their screens (`core/translation.py`), and keeps it in `calls.translations`. A line that fails a check is shown as it was. `avoid` notes never get there.
-- 105B translates the notes. What the person said themselves (`better_time`) goes to `sarvam-translate`, because 105B got times wrong.
+- 105B translates the notes. What the person said themselves (`better_time`) goes to `sarvam-translate`.
+- Both models get spoken times wrong in words ("quarter to nine"), and right in digits. `core/numbers.py` turns them into digits first, then plain code compares numbers and weekdays. In live translation it also takes out a time of day only the model added, and Prism checks that the meaning is the same. If both models fail, whoever spoke is asked to say it again.
 - Sample chats have translations written by hand in `core/words/samples.py`. A changed sample line needs all ten.
 - Tests can't reach real services (`tests/conftest.py`). Keep it that way: `.env` holds the live keys.
 - `core/language.py` lists the 11 languages and which of them calls are offered in. One stays off while its Prism set misses any stop request or emergency. Everything said in a language is in `core/words/<language>.py`.
@@ -79,6 +81,8 @@ Each rule needs an automated test.
 - `core/today.py` picks who to call. The practice person is suggested only while there is no real one.
 - Next.js keeps visited pages mounted but hidden. Wrap each page in `Fresh`, and in browser tests look only at visible elements.
 - `avoid` notes (people they don't know, subjects they don't want) are for the companion only. The API never returns them.
+- Signing in with Google is optional and runs on the server only (`sign_in.py`). The browser never gets Supabase's tokens. We keep only the account's ID. `/api/sign-in` is a plain link, because Next would fetch its own ahead of a press.
+- `is_owner` decides who has no daily limits, never a missing end date: a space kept with Google has no end date either. `is_visitor` in the API's `Me` means the space ends by itself.
 - `user_key()` decides whose space a browser sees. Never set `LOCAL_OWNER` on a server: it makes every visitor the owner.
 - `HOSTED=1` is set only on Vercel and in the worker's Dockerfile. A local worker uses the agent name `missucall-call-local`, so it never answers public calls.
 - Run `supabase db push` before deploying code that reads a new column.

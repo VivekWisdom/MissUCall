@@ -24,12 +24,12 @@ from fastapi import (
     Request,
     Response,
 )
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from livekit import api
 from pydantic import AfterValidator, BaseModel, Field
 from sarvamai.core.api_error import ApiError
 
-from .. import store
+from .. import sign_in, store
 from ..config import agent_name, local_owner, owner_code
 from ..core import availability, interpreter, limits, openings, recap, today, translation
 from ..core.age import STARTS_SLOW, AgeGroup, is_adult
@@ -60,6 +60,10 @@ CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
 OWNER = "demo"
 COOKIE = "space"
+SIGN_IN_COOKIE = "sign_in"  # the proof key, only while the user is at Google
+SIGNED_IN = "s."  # how a signed-in browser's cookie starts. The other tokens have no dot
+SIGNED_IN_FOR = timedelta(days=90)
+SIGN_IN_TAKES = timedelta(minutes=10)
 OUTSIDE_THEIR_TIMES = "outside_their_times"  # not a refusal: the user can confirm and go ahead
 LARGEST_RECORDING = 5_000_000  # bytes; 30 seconds of 24 kHz mono is 1.4 MB
 
@@ -215,7 +219,8 @@ class StyleView(BaseModel):
 
 
 class Me(BaseModel):
-    is_visitor: bool
+    is_visitor: bool  # their space ends by itself
+    signed_in: bool
     name: str
     consented: bool
     styles: list[StyleView]
@@ -239,10 +244,22 @@ class MeEdit(BaseModel, extra="forbid"):
     language: Language | None = None  # of the screens
 
 
+@app.exception_handler(sign_in.SignInFailed)
+async def account_stays(_request: Request, _error: sign_in.SignInFailed) -> JSONResponse:
+    """The account couldn't be deleted, so the space is still there and they can try again."""
+    return JSONResponse({"detail": "The sign-in service didn't answer"}, status_code=502)
+
+
 @app.exception_handler(store.StoreError)
 async def database_down(_request: Request, _error: store.StoreError) -> JSONResponse:
     """Without the database we can't tell who asked us to stop, so nothing goes ahead."""
     return JSONResponse({"detail": "The database didn't answer"}, status_code=503)
+
+
+def key_of(space: str) -> str:
+    """Only a fingerprint is stored, so reading the database doesn't let anyone in."""
+    fingerprint = hashlib.sha256(space.encode()).hexdigest()
+    return f"{store.SIGNED_IN}{fingerprint}" if space.startswith(SIGNED_IN) else fingerprint
 
 
 def user_key(space: Annotated[str | None, Cookie()] = None) -> str:
@@ -254,8 +271,7 @@ def user_key(space: Annotated[str | None, Cookie()] = None) -> str:
     code = owner_code()
     if code and hmac.compare_digest(space.encode(), code.encode()):
         return OWNER
-    # Only a fingerprint is stored, so reading the database doesn't let anyone in.
-    return hashlib.sha256(space.encode()).hexdigest()
+    return key_of(space)
 
 
 Key = Annotated[str, Depends(user_key)]
@@ -693,7 +709,8 @@ async def me(user: MyUser) -> Me:
         for style in Style
     ]
     return Me(
-        is_visitor=user.is_visitor,
+        is_visitor=user.expires_at is not None,
+        signed_in=user.auth_user_id is not None,
         name=user.name,
         consented=user.voice_consent_at is not None,
         styles=styles,
@@ -724,18 +741,25 @@ async def hear_name(user: MyUser) -> Response:
 
 @app.patch("/api/me", status_code=204)
 async def edit_me(user: MyUser, edit: MeEdit) -> None:
-    if values := edit.model_dump(exclude_none=True):
-        await store.change_user(user.id, **values)
+    if edit.name is not None:
+        await store.change_user(user.id, name=edit.name)
+    if edit.language is not None:
+        await set_language(user, edit.language)
+
+
+async def set_language(user: store.User, language: Language) -> None:
+    """Of the screens."""
+    await store.change_user(user.id, language=language)
     # The first practice call follows the language they pick while setting up. English says little
     # about the language they talk to family in, so it changes nothing.
     if (
         user.setup_step is not SetupStep.DONE
-        and edit.language in OFFERED
-        and edit.language is not Language.ENGLISH
+        and language in OFFERED
+        and language is not Language.ENGLISH
     ):
         person = await store.practice_person(user)
-        name = in_language(person.name, edit.language)
-        await store.change_person(person.id, language=edit.language, name=name)
+        name = in_language(person.name, language)
+        await store.change_person(person.id, language=language, name=name)
 
 
 async def forget_everything(user: store.User) -> None:
@@ -744,6 +768,8 @@ async def forget_everything(user: store.User) -> None:
     for saved in user.voices:
         await voice.forget(sarvam, saved.voice_id)
         await store.forget_voice(saved.voice_id)
+    if user.auth_user_id:
+        await sign_in.forget_account(user.auth_user_id)
     await store.forget_user(user.id)
 
 
@@ -834,23 +860,106 @@ async def visit(
             raise HTTPException(403, "That link doesn't work")
         token, lasts = code, timedelta(days=30)
     else:
-        if space and await store.find_user(hashlib.sha256(space.encode()).hexdigest()):
+        if space and await store.find_user(key_of(space)):
             return  # pressed twice: keep the space they have
         if reason := await store.use(limits.Kind.VISIT, None):
             raise HTTPException(429, reason)
-        token, lasts = secrets.token_urlsafe(32), limits.SPACE_LASTS
-        user = await store.new_user(hashlib.sha256(token.encode()).hexdigest(), lasts)
-        await store.add_samples(user)
+        token, lasts, _ = await new_space()
         tasks.add_task(forget_expired, 3)
-    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    give_cookie(request, response, COOKIE, token, lasts)
+
+
+async def new_space() -> tuple[str, timedelta, store.User]:
+    token, lasts = secrets.token_urlsafe(32), limits.SPACE_LASTS
+    user = await store.new_user(key_of(token), lasts)
+    await store.add_samples(user)
+    return token, lasts, user
+
+
+def host_of(request: Request) -> str:
+    return request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+
+
+def is_local(host: str) -> bool:
+    return host.split(":")[0] in ("localhost", "127.0.0.1")
+
+
+def give_cookie(
+    request: Request, response: Response, name: str, value: str, lasts: timedelta
+) -> None:
     response.set_cookie(
-        COOKIE,
-        token,
+        name,
+        value,
         max_age=int(lasts.total_seconds()),
         httponly=True,
         samesite="lax",
-        secure=host.split(":")[0] not in ("localhost", "127.0.0.1"),
+        secure=not is_local(host_of(request)),
     )
+
+
+# --- signing in to keep a space
+
+
+@app.get("/api/sign-in")
+async def start_sign_in(
+    request: Request, language: Language = Language.ENGLISH
+) -> RedirectResponse:
+    """Off to Google. The proof key stays in this browser, so nobody else can finish it.
+
+    `language` is the one of the screens, for a new space.
+    """
+    proof, host = sign_in.new_proof(), host_of(request)
+    back_to = f"{'http' if is_local(host) else 'https'}://{host}/api/sign-in/back"
+    response = RedirectResponse(sign_in.google_address(proof, back_to), 303)
+    give_cookie(request, response, SIGN_IN_COOKIE, f"{proof}.{language}", SIGN_IN_TAKES)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/api/sign-in/back")
+async def finish_sign_in(
+    request: Request,
+    code: str = "",
+    space: Annotated[str | None, Cookie()] = None,
+    started: Annotated[str, Cookie(alias=SIGN_IN_COOKIE)] = "",
+) -> RedirectResponse:
+    """Back from Google. Opens the space they kept, or keeps the one they have."""
+    proof, _, chosen = started.partition(".")
+    user = None
+    try:
+        user = await store.find_user(key_of(space)) if space else None
+        if not code or not proof:
+            raise sign_in.SignInFailed("no code")
+        account = await sign_in.who_signed_in(code, proof)
+        kept = await store.find_signed_in(account)
+        if kept is None:
+            if user is None or user.auth_user_id or user.is_owner:
+                if await store.use(limits.Kind.VISIT, None):
+                    raise sign_in.SignInFailed("too many new spaces today")
+                _, _, user = await new_space()
+                if chosen in Language and chosen != Language.ENGLISH:
+                    await set_language(user, Language(chosen))
+            await store.keep_space(user, account)
+            kept = user
+        token = SIGNED_IN + secrets.token_urlsafe(32)
+        await store.open_session(key_of(token), kept.id, SIGNED_IN_FOR)
+    except (sign_in.SignInFailed, store.StoreError) as error:
+        logger.warning("signing in failed (%s)", type(error).__name__)
+        response = RedirectResponse("/settings?sign-in=failed" if user else "/?sign-in=failed", 303)
+    else:
+        response = RedirectResponse("/", 303)
+        give_cookie(request, response, COOKIE, token, SIGNED_IN_FOR)
+    response.delete_cookie(SIGN_IN_COOKIE)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.post("/api/sign-out", status_code=204)
+async def sign_out(response: Response, space: Annotated[str | None, Cookie()] = None) -> None:
+    """Closes the space in this browser only. Everything in it stays."""
+    if space and space.startswith(SIGNED_IN):
+        await store.close_session(key_of(space))
+        response.delete_cookie(COOKIE)
 
 
 async def forget_expired(at_most: int) -> int:
@@ -860,7 +969,7 @@ async def forget_expired(at_most: int) -> int:
         try:
             await forget_everything(user)
             gone += 1
-        except (ApiError, httpx.HTTPError, store.StoreError) as error:
+        except (ApiError, httpx.HTTPError, store.StoreError, sign_in.SignInFailed) as error:
             logger.warning("an expired space is still here (%s)", type(error).__name__)
     return gone
 
@@ -871,4 +980,5 @@ async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, in
     secret = os.environ.get("CRON_SECRET") or ""
     if not secret or not hmac.compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
         raise HTTPException(403, "Not allowed")
+    await store.forget_old_sessions()
     return {"deleted": await forget_expired(50)}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { OpeningWordmark } from "@/components/logo/opening-wordmark";
 import { LanguageChoice } from "@/components/screens";
+import { GoogleSignIn } from "@/components/keep-space";
 import { TryIt } from "@/components/try-it";
 import { hint, primary, quiet } from "@/lib/ui";
 import app from "../../../app.config.json";
@@ -32,7 +33,10 @@ function Way({ inside }: { inside?: boolean }) {
       Back to Today
     </Link>
   ) : (
-    <TryIt to="/" />
+    <div className="flex flex-col gap-4">
+      <TryIt to="/" />
+      <GoogleSignIn />
+    </div>
   );
 }
 
@@ -98,7 +102,7 @@ export function Landing({ inside }: { inside?: boolean }) {
               </div>
             )}
             <p className={hint}>
-              {!inside && "No login. You get a private space for three days, kept with a cookie. "}
+              {!inside && "You don’t need to sign in. You get a private space for three days, kept with a cookie. "}
               In a practice call you play both sides, so nobody is really called. Calls are in{" "}
               {callLanguages}. Most of them are new.
             </p>
@@ -281,7 +285,8 @@ export function Landing({ inside }: { inside?: boolean }) {
         {!inside && (
           <p className={hint}>
             You get a private space with sample chats, kept in this browser with a cookie. It’s
-            deleted after three days. Please don’t use real names or private matters.
+            deleted after three days, unless you sign in to keep it. Please don’t use real names or
+            private matters.
           </p>
         )}
       </section>

@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 is online too. M6, M9, M13 to M15 and M17 to M19 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 is online too. M6, M13 to M15 and M17 to M19 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -162,18 +162,18 @@ The idea behind the look: a string telephone, which works only when someone pull
 
 **Checks:** it reads well on a phone, "Try it" starts setup, someone with a space skips it, and it claims nothing the app can't do.
 
-## M9: sign in to come back (planned)
+## M9: sign in to come back (built)
 
 The brief ruled out login. The user has since asked for it, so that people can come back to their space.
 
 - **Optional.** "Try it" still works with no login. After setup, the app offers "Keep my space", because by then there is something worth keeping.
 - **Google sign-in through Supabase Auth first.** An email code can follow. Supabase's own email service sends only to the project's team, 2 an hour, so email needs a separate mail provider.
 - **Signing in keeps the space they already have.** Its three-day limit goes. Signing in on another device opens the same space.
-- **If that device already has a different trial space,** the saved one opens and the trial one expires as usual. They are told first.
+- **If that device already has a different trial space,** the saved one opens and the trial one expires as usual. Telling them first isn't built.
 - **The database stays closed to browsers.** The API checks the sign-in, then sets the same httpOnly cookie as today.
 - **Daily limits stay.** The code now treats any space without an end date as the owner's, with no limits. "Owner" must become its own field before any space is kept.
 - **Only the sign-in ID goes in our tables,** not the email address. Supabase Auth holds that.
-- **Deleting everything** also deletes the sign-in account and the voice at Sarvam. A kept space unused for 90 days is deleted, with a warning in the app (proposed).
+- **Deleting everything** also deletes the sign-in account and the voice at Sarvam. Deleting a kept space that nobody has used for 90 days was proposed, and isn't built.
 
 **Scoped again on 25 December.** Google only, through Supabase Auth. Vercel hosts it, and its own "Sign in with Vercel" is only for people with Vercel accounts. Email codes wait, because they need a mail provider.
 

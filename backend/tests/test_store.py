@@ -22,6 +22,7 @@ def sent(monkeypatch):
         if table == "users" and method == "GET":
             row = {"id": 1, "voice_consent_at": None, "expires_at": None, "voices": []}
             row |= {"setup_step": "how", "setup_paused": False, "language": "en"}
+            row |= {"is_owner": False, "auth_user_id": None}
             return [row | rows[-1][1]] if rows else []
         if table == "people" and method == "POST":
             return [dict.fromkeys(field.name for field in fields(Person)) | {"id": 1} | json]

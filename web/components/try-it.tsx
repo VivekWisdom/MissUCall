@@ -8,7 +8,7 @@ import { remembered, useWords } from "./screens";
 const OWNER = "#code=";
 
 /** Loads afresh, so that nothing Next kept from before they had a space is shown. */
-function enter(to?: string) {
+export function enter(to?: string) {
   if (to) window.location.assign(to);
   else window.location.reload();
 }

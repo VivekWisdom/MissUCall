@@ -30,18 +30,22 @@ class User:
     name: str
     voices: tuple[Voice, ...] = ()
     voice_consent_at: str | None = None
-    expires_at: str | None = None  # only a visitor's space expires
+    expires_at: str | None = None  # a visitor's space expires until they sign in
     setup_step: SetupStep = SetupStep.HOW
     setup_paused: bool = False
     language: str = "en"  # of the screens, not of any call
+    is_owner: bool = False
+    auth_user_id: str | None = None  # set once they have signed in to keep their space
 
     @property
     def is_visitor(self) -> bool:
-        return self.expires_at is not None
+        """Everyone but the owner, signed in or not. Visitors have daily limits."""
+        return not self.is_owner
 
     @property
     def expired(self) -> bool:
-        return self.is_visitor and datetime.fromisoformat(self.expires_at) <= datetime.now(UTC)
+        ends = self.expires_at
+        return ends is not None and datetime.fromisoformat(ends) <= datetime.now(UTC)
 
 
 @dataclass(frozen=True)
@@ -72,6 +76,8 @@ def _user(row: dict) -> User:
         SetupStep(row["setup_step"]),
         row["setup_paused"],
         row["language"],
+        row["is_owner"],
+        row["auth_user_id"],
     )
 
 
@@ -110,14 +116,55 @@ async def _send(method: str, table: str, *, prefer: str = "", **request) -> list
 # --- the user
 
 
-USER_COLUMNS = "id,name,voice_consent_at,expires_at,setup_step,setup_paused,language,voices(*)"
+USER_COLUMNS = (
+    "id,name,voice_consent_at,expires_at,setup_step,setup_paused,language,is_owner,auth_user_id,"
+    "voices(*)"
+)
+SIGNED_IN = "session:"  # how the key of a signed-in browser starts
 
 
 async def find_user(user_key: str) -> User | None:
-    params = {"key": f"eq.{user_key}", "select": USER_COLUMNS}
-    users = await _send("GET", "users", params=params)
+    if user_key.startswith(SIGNED_IN):
+        params = {
+            "key": f"eq.{user_key}",
+            "expires_at": f"gt.{_now()}",
+            "select": f"user:users({USER_COLUMNS})",
+        }
+        users = [row["user"] for row in await _send("GET", "sessions", params=params)]
+    else:
+        params = {"key": f"eq.{user_key}", "select": USER_COLUMNS}
+        users = await _send("GET", "users", params=params)
     user = _user(users[0]) if users else None
     return None if user and user.expired else user
+
+
+async def find_signed_in(auth_user_id: UUID) -> User | None:
+    """The space that this account kept, whichever browser asks."""
+    params = {"auth_user_id": f"eq.{auth_user_id}", "select": USER_COLUMNS}
+    users = await _send("GET", "users", params=params)
+    return _user(users[0]) if users else None
+
+
+async def keep_space(user: User, auth_user_id: UUID) -> None:
+    """It no longer ends. Its old cookie stops working, so only a sign-in opens it from now on."""
+    values = {"auth_user_id": str(auth_user_id), "expires_at": None, "key": f"kept:{uuid4()}"}
+    params = {"id": f"eq.{user.id}", "auth_user_id": "is.null", "is_owner": "is.false"}
+    if not await _send("PATCH", "users", params=params, json=values):
+        raise StoreError("the space was kept by someone else first")
+
+
+async def open_session(session_key: str, user_id: int, lasts: timedelta) -> None:
+    ends = (datetime.now(UTC) + lasts).isoformat()
+    row = {"key": session_key, "user_id": user_id, "expires_at": ends}
+    await _send("POST", "sessions", json=row)
+
+
+async def close_session(session_key: str) -> None:
+    await _send("DELETE", "sessions", params={"key": f"eq.{session_key}"})
+
+
+async def forget_old_sessions() -> None:
+    await _send("DELETE", "sessions", params={"expires_at": f"lte.{_now()}"})
 
 
 async def new_user(user_key: str, lasts: timedelta | None = None) -> User:
@@ -126,6 +173,8 @@ async def new_user(user_key: str, lasts: timedelta | None = None) -> User:
     if lasts:
         row["name"] = VISITOR_NAMES[0]
         row["expires_at"] = (datetime.now(UTC) + lasts).isoformat()
+    else:
+        row["is_owner"] = True
     await _send(
         "POST",
         "users",

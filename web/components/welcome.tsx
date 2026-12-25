@@ -3,6 +3,7 @@ import { hint, quiet, title } from "@/lib/ui";
 import app from "../../app.config.json";
 import { Wordmark } from "./logo/wordmark";
 import { LanguageChoice, useWords } from "./screens";
+import { GoogleSignIn } from "./keep-space";
 import { TryIt } from "./try-it";
 
 /** A short way in, for someone who opens a page inside the app without a space. */
@@ -17,6 +18,7 @@ export function Welcome() {
       </div>
       <div className="flex flex-col gap-3">
         <TryIt />
+        <GoogleSignIn />
         <Link href="/welcome" className={`${quiet} flex items-center justify-center`}>
           {t.whatIs(app.name)}
         </Link>

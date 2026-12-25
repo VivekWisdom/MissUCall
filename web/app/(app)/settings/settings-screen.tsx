@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CallLanguagePicker } from "@/components/call-language";
+import { KeepSpace } from "@/components/keep-space";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { LanguageChoice, useWords } from "@/components/screens";
@@ -44,6 +45,8 @@ export function SettingsScreen() {
         ))}
         {people.some((person) => !person.is_practice) && <p className={hint}>{t.theirName}</p>}
       </section>
+
+      <KeepSpace me={me} />
 
       <Link href="/setup" className={secondary}>
         {t.setupAgain}

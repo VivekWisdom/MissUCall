@@ -87,7 +87,7 @@ export const NOT_YET: [string, string][] = [
     "“Stop calling me” is lost if you delete someone",
     "and add them again. The app has no phone number to know them by.",
   ],
-  ["There’s no login.", "Your space lives in one browser. Clear its cookies and it’s gone."],
+  ["A space lasts three days unless you sign in.", "Until then it lives in one browser. Clear its cookies and it’s gone."],
 ];
 
 export const SARVAM: [string, string][] = [
