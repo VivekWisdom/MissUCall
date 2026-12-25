@@ -45,7 +45,7 @@ async def choose(
     choice = month.read_choice(answer, len(lines), language)
     if choice is None or choice.title is None:
         return choice
-    chosen = "\n".join(lines[at].text for at in choice.picks)
+    chosen = "\n".join(lines[at].told for at in choice.picks)
     state = {"lines": chosen, "title": choice.title}
     found = await prism.ask_safely(CHECK_SECONDS, sarvam, month.TITLE_QUESTION, state)
     return choice if month.title_fits(found) else month.Choice(choice.picks)

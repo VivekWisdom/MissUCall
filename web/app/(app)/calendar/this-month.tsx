@@ -15,7 +15,7 @@ type Page = {
   /** Written by the open model and checked, or null for a plain one. */
   title: string | null;
   by_model: boolean;
-  lines: { text: string; when: string; yours: boolean; is_sample: boolean }[];
+  lines: { text: string; when: string; yours: boolean; is_sample: boolean; is_letter: boolean }[];
   talked: string[];
 };
 
@@ -45,13 +45,17 @@ export function ThisMonth() {
           <ul className="flex flex-col gap-4">
             {page.lines.map((line) => (
               <li key={line.text} className="border-l-4 border-accent pl-4">
-                <p lang={langOf(line.text)} className="text-2xl">
+                <p
+                  lang={langOf(line.text)}
+                  className={line.is_letter ? "line-clamp-6 text-xl whitespace-pre-line" : "text-2xl"}
+                >
                   {line.text}
                 </p>
                 <p className={hint}>
                   {[
                     day(line.when),
                     line.yours ? t.yours : words.person.chats,
+                    line.is_letter && words.letter.from,
                     line.is_sample && words.person.sample,
                   ]
                     .filter(Boolean)

@@ -31,7 +31,7 @@ const KEPT: [string, string][] = [
   ],
   [
     "What you plan and what you keep",
-    "Your reminders, with their day, time, time zone and note. The lines you choose to remember about someone, and the days you two talked. For This month, which lines were picked and their title. The app shows these only to you.",
+    "Your reminders, with their day, time, time zone and note. The lines you choose to remember about someone, the text of a letter you photograph, and the days you two talked. For This month, which lines were picked and their title. The app shows these only to you.",
   ],
   [
     "Your voice, if you record it",
@@ -57,12 +57,13 @@ const NEVER: string[] = [
   "What you say to each other. The AI leaves when you join. If you asked it to translate, it hears you both, but it writes no notes and no recap from that.",
   "Anything they ask Jumbo to keep private. AI models check for this, and if they can’t tell, the note is left out.",
   "Your voice recordings. They go to Sarvam to make the copy, or to write down what you said, and the app doesn’t save them.",
+  "Photos of letters. They go to Sarvam to be read, and the app saves only the text you approve. It refuses a page that looks medical, or like a bank or identity paper.",
 ];
 
 const HANDLERS: [string, string, string][] = [
   [
     "Sarvam",
-    "Its AI models hear the call, speak, chat, write the notes, translate and write down what you dictate, so it receives the sound, the words, the names and earlier notes. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice.",
+    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them for a time, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice.",
     "https://www.sarvam.ai/privacy-policy",
   ],
   [

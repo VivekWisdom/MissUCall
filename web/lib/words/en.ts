@@ -704,4 +704,20 @@ export const en = {
     kept: "Kept. It’s in the calendar, under “This month”.",
     remove: "Remove",
   },
+  letter: {
+    add: "Photograph a letter or a recipe",
+    papers: "Please don’t use this for medical, bank or identity papers.",
+    goes:
+      "The photo goes to Sarvam to be read, and Sarvam may keep it for a time. This app doesn’t keep it.",
+    language: "Which language is it in?",
+    choose: "Take or choose a photo",
+    reading: "Reading the page…",
+    text: "What it says",
+    check: "Compare it with the photo and correct it. Nothing is saved yet.",
+    from: "From a photo",
+    photo: "We couldn’t open that photo. Please try another one.",
+    empty: "We couldn’t find any writing in that photo. Try again in better light.",
+    paper: "This looks like a medical, bank or identity paper, so the app won’t keep it.",
+    failed: "That didn’t work. Please try again.",
+  },
 };

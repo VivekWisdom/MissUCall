@@ -270,7 +270,7 @@ def test_only_real_text_is_kept(client, saved, remembered):  # noqa: F811
         assert client.post("/api/people/1/moments", json={"text": wrong}).status_code == 422
     assert client.post("/api/people/2/moments", json={"text": "hers"}).status_code == 404
     assert client.post("/api/people/1/moments", json={"text": " a  song "}).status_code == 204
-    assert [row[:3] for row in saved] == [("keep_moment", 1, "a song")]
+    assert [row[:4] for row in saved] == [("keep_moment", 1, "a song", False)]
 
 
 def test_deleting_a_moment_deletes_the_title_about_it(monkeypatch):

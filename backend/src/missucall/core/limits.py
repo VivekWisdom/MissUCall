@@ -21,6 +21,7 @@ class Kind(StrEnum):
     TRANSLATE = "translate"  # new lines put into the user's language, once each
     DICTATE = "dictate"  # a reminder or a moment said aloud
     MONTH = "month"  # an open model choosing the moments for one person
+    LETTER = "letter"  # a photographed page being read
 
 
 class TooMany(StrEnum):
@@ -38,6 +39,7 @@ _A_DAY = {
     Kind.TRANSLATE: (40, 1000),
     Kind.DICTATE: (20, 300),
     Kind.MONTH: (30, 500),
+    Kind.LETTER: (10, 100),  # a page costs ₹0.50, also when it is refused
 }
 
 

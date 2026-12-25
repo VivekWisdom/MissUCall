@@ -18,6 +18,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
 | Make the film again | `scripts/video/record.py <folder>`, `narrate.py <folder>`, `edit.py <folder>`, each with `uv run --project backend --with playwright` (needs the local stack; costs a few Sarvam calls) |
 | Check spoken reminders in 11 languages | `uv run --project backend scripts/eval_dictate.py` |
+| Check which photographed papers are refused | `uv run --project backend scripts/eval_letter.py` |
 | Score translated recaps | `uv run --project backend scripts/eval_translation.py` (`--show ta` prints the lines; same limit) |
 | Check times and amounts in live translation | `uv run --project backend scripts/eval_numbers.py` (`--language ta --show` for one; same limit) |
 | Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
@@ -82,6 +83,8 @@ Each rule needs an automated test.
 - `core/reminders.py` works out the calendar. A reminder never calls anyone, and someone who said stop is never in it. Its day and time are on the user's clock. A talk after it was made settles it.
 - What is said to Sarvam Dictate (`sarvam/dictate.py`) only fills in a form. Nothing is saved until the user presses Save, the recording is never kept, and an unknown or shared name is asked about. The SDK has no method for it, so it is plain HTTP. Leave out empty fields: they are refused.
 - In "This month" (`core/month.py`) the model chooses by number, so lines show exactly as saved. Its title needs Prism's yes (0.4). If either fails, plain code picks and the title is plain. Always send `reasoning_effort="none"`. Never show mood, emergencies, stop requests or missed calls there.
+- A letter from home (`core/letter.py`, `sarvam/letter.py`) is a photo that Document AI reads. The browser makes it smaller first, which also drops the place it was taken. The photo and its file name are never kept. Prism refuses medical, bank and identity papers, and a page it couldn't check. Parts of the page that Document AI only describes, such as a drawing, are left out.
+- What the user keeps (`moments`, letters too) is only for them. The worker never reads it, so Jumbo never brings it up.
 - `store.they_talked` also adds a row to `talks`, for the days in "This month".
 - `core/today.py` picks who to call. The practice person is suggested only while there is no real one.
 - Next.js keeps visited pages mounted but hidden. Wrap each page in `Fresh`, and in browser tests look only at visible elements.

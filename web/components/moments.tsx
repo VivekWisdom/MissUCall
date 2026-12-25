@@ -2,15 +2,18 @@
 
 import { useState } from "react";
 import { api, useLoad } from "@/lib/api";
+import { langOf, type Language } from "@/lib/languages";
 import { dayAndMonth } from "@/lib/times";
 import { heading, hint, quiet } from "@/lib/ui";
+import { KeepLetter } from "./keep-letter";
 import { KeepMoment } from "./keep-moment";
 import { useWords } from "./screens";
 
-type Moment = { id: number; text: string; created_at: string };
+type Moment = { id: number; text: string; created_at: string; is_letter: boolean };
+type Props = { person: { id: number; name: string; language: Language } };
 
 /** What the user has kept about someone, on that person's page. */
-export function Moments({ person }: { person: { id: number; name: string } }) {
+export function Moments({ person }: Props) {
   const words = useWords();
   const t = words.moment;
   const path = `/api/people/${person.id}/moments`;
@@ -41,11 +44,15 @@ export function Moments({ person }: { person: { id: number; name: string } }) {
       )}
       {kept && kept.length > 0 && (
         <ul className="flex flex-col gap-3 text-xl">
-          {kept.map(({ id, text, created_at }) => (
+          {kept.map(({ id, text, created_at, is_letter }) => (
             <li key={id}>
-              <p>{text}</p>
+              <p lang={langOf(text)} className="whitespace-pre-line">
+                {text}
+              </p>
               <p className={`${hint} flex items-center gap-4`}>
-                {dayAndMonth(new Date(created_at), words)}
+                {[dayAndMonth(new Date(created_at), words), is_letter && words.letter.from]
+                  .filter(Boolean)
+                  .join(" · ")}
                 <button type="button" disabled={busy} onClick={() => remove(id)} className={quiet}>
                   {t.remove}
                 </button>
@@ -55,6 +62,7 @@ export function Moments({ person }: { person: { id: number; name: string } }) {
         </ul>
       )}
       <KeepMoment person={person} onKept={reload} />
+      <KeepLetter person={person} onKept={reload} />
     </section>
   );
 }

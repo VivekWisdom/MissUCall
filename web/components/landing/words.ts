@@ -72,6 +72,10 @@ export const NOT_YET: [string, string][] = [
     "Live translation is new too.",
     "You hear each sentence a second or two late, and it can get things wrong. Best with headphones.",
   ],
+  [
+    "It may misread handwriting.",
+    "We’ve only tried it on made-up letters in handwriting fonts. Compare the text with the photo.",
+  ],
   ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
   [
     "About one recap in seven has a mistake,",
@@ -109,6 +113,10 @@ export const SARVAM: [string, string][] = [
   [
     "Sarvam Dictate",
     "Writes down a reminder you say aloud, or one thing you want to remember. Nothing is saved until you’ve checked it.",
+  ],
+  [
+    "Document AI",
+    "Reads a letter or a recipe from home that you photograph. You correct the text before it’s saved.",
   ],
   [
     "DeepSeek on Token Factory",

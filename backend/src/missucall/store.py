@@ -583,24 +583,27 @@ class Moment:
     id: int
     text: str
     created_at: datetime
+    is_letter: bool = False
 
 
 async def moments_of(person_id: int) -> list[Moment]:
     """What the user kept about them, newest first."""
     params = {
         "person_id": f"eq.{person_id}",
-        "select": "id,text,created_at",
+        "select": "id,text,created_at,is_letter",
         "order": "created_at.desc",
         "limit": limits.MOMENTS,
     }
     rows = await _send("GET", "moments", params=params)
     return [
-        Moment(row["id"], row["text"], datetime.fromisoformat(row["created_at"])) for row in rows
+        Moment(row["id"], row["text"], datetime.fromisoformat(row["created_at"]), row["is_letter"])
+        for row in rows
     ]
 
 
-async def keep_moment(person_id: int, text: str) -> None:
-    await _send("POST", "moments", json={"person_id": person_id, "text": text})
+async def keep_moment(person_id: int, text: str, is_letter: bool) -> None:
+    row = {"person_id": person_id, "text": text, "is_letter": is_letter}
+    await _send("POST", "moments", json=row)
 
 
 async def forget_moment(person_id: int, moment_id: int) -> None:

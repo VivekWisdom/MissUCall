@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7 to M12 and M16 are online at https://missucall.vercel.app, 26 December 2026. M17 and M18 are built together, not online yet. M6, M13 to M15, M19 and M20 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12 and M16 to M18 are online at https://missucall.vercel.app, 26 December 2026. M19 is built, not online yet. M6, M13 to M15 and M20 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -344,7 +344,7 @@ They speak Bengali, and the user reads and hears Hindi or English.
 
 **Checks:** a live call between two synthetic people in different languages, a stop request and an emergency during translation, proof that nothing from it reaches the database, and that a same-language call still loses the AI.
 
-## M17: a calendar of who to call, filled by voice (built, not online yet)
+## M17: a calendar of who to call, filled by voice (built)
 
 Asked for on 26 December. Today picks one person for now. The calendar shows the days ahead, and the user can add to it by talking.
 
@@ -374,7 +374,7 @@ Asked for on 26 December. Today picks one person for now. The calendar shows the
 
 **Tests:** a stopped person never appears, a reminder can't skip a calling rule, nothing is saved before the user confirms, and an unknown name is never guessed.
 
-## M18: "This month", something to remember (built, not online yet)
+## M18: "This month", something to remember (built)
 
 **One thing to remember.** After a call, the user can say one thing they want to keep, for 30 seconds at most. Sarvam Dictate writes it down, with the names of their people as its `vocabulary`. They can edit it, and nothing is saved until they press Save. The recording isn't kept. If `degraded` isn't null, the text is only the raw transcript, and the screen says so.
 
@@ -395,7 +395,7 @@ Asked for on 26 December. Today picks one person for now. The calendar shows the
 
 **Never on the page:** mood, private things, `avoid` notes, emergencies, a "stop calling me", missed calls, or a count that could make someone feel guilty.
 
-## M19: a letter from home, with Document AI (planned)
+## M19: a letter from home, with Document AI (built, not online yet)
 
 The user photographs a handwritten letter, a note or a family recipe. It becomes text they can keep as a moment in "This month" (M18), next to the person who wrote it.
 
@@ -414,6 +414,8 @@ The user photographs a handwritten letter, a note or a family recipe. It becomes
 - Deleting the person or the space deletes the text.
 
 **What Sarvam keeps.** Its page on data retention says that everything is kept with no end date until the owner of the workspace sets a period, and that Document AI has no setting of its own yet, only the one for the whole workspace. So that has to be set first, and `/privacy` has to say what is true.
+
+**As built:** the text comes from `get_results`, so there is no ZIP to open. Jobs take about 1.5 s. A letter is a longer row in `moments` (4,000 characters), and "This month" shows its first lines. One of Sarvam's pages says 45 days for Document AI, so the app only says "for a time". Real handwriting still has to be tried.
 
 **Check first:** ten made-up handwritten pages in Hindi, Bengali, Tamil and English, and how long a job takes. If handwriting comes out badly, the feature says "printed or clearly written" or stays off.
 
@@ -475,7 +477,7 @@ Sources, read on 26 December: Apple's App Review Guidelines, Google Play's testi
 1. Times and numbers in live translation. **Built.**
 2. M9, Google sign-in. **Built.**
 3. M17 and M18 together: the calendar with reminders by voice, and "This month", on one page. **Built.**
-4. M19, a letter from home, with Document AI.
+4. M19, a letter from home, with Document AI. **Built.**
 5. If there is time: try `sarvam-105b-conversations` for Jumbo's side of the chat, and switch only if it scores at least as well.
 
 Whatever isn't finished and checked by the end of 27 December stays off for the submission.

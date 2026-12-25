@@ -35,6 +35,7 @@ from ..config import agent_name, app_name, local_owner, owner_code
 from ..core import (
     availability,
     interpreter,
+    letter,
     limits,
     month,
     openings,
@@ -62,6 +63,7 @@ from ..rooms import (
     room_name,
 )
 from ..sarvam import dictate, translate, voice
+from ..sarvam import letter as reader
 from ..sarvam import month as chooser
 
 logger = logging.getLogger("missucall.api")
@@ -257,13 +259,19 @@ class HeardMoment(BaseModel):
 
 
 class NewMoment(BaseModel, extra="forbid"):
-    text: Annotated[str, Field(min_length=1, max_length=month.MOMENT_LENGTH)]
+    text: Annotated[str, Field(min_length=1, max_length=letter.LONGEST)]
+    is_letter: bool = False
 
 
 class MomentView(BaseModel):
     id: int
     text: str
     created_at: datetime
+    is_letter: bool
+
+
+class LetterText(BaseModel):
+    text: str
 
 
 class LineView(BaseModel):
@@ -271,6 +279,7 @@ class LineView(BaseModel):
     when: datetime
     yours: bool
     is_sample: bool
+    is_letter: bool
 
 
 class MonthView(BaseModel):
@@ -848,15 +857,15 @@ async def reminder_file(user: MyUser, reminder: MyReminder) -> Response:
 # --- the user and their voice
 
 
-async def body_of(request: Request) -> bytes:
-    """A WAV file as the request body. Nothing here is written to disk."""
-    if int(request.headers.get("content-length") or 0) > LARGEST_RECORDING:
-        raise HTTPException(413, "That recording is too long")
+async def body_of(request: Request, largest: int = LARGEST_RECORDING) -> bytes:
+    """A WAV file or a photo as the request body. Nothing here is written to disk."""
+    if int(request.headers.get("content-length") or 0) > largest:
+        raise HTTPException(413, "That is too large")
     body = bytearray()
     async for chunk in request.stream():
         body += chunk
-        if len(body) > LARGEST_RECORDING:
-            raise HTTPException(413, "That recording is too long")
+        if len(body) > largest:
+            raise HTTPException(413, "That is too large")
     return bytes(body)
 
 
@@ -923,17 +932,31 @@ async def read_moments(person: MyPerson) -> list[MomentView]:
 
 @app.post("/api/people/{person_id}/moments", status_code=204)
 async def keep_moment(person: MyPerson, new: NewMoment) -> None:
-    text = month.clean_moment(new.text)
+    if len(new.text) > month.MOMENT_LENGTH and not new.is_letter:
+        raise HTTPException(422, "Too long")
+    text = (letter.clean if new.is_letter else month.clean_moment)(new.text)
     if not text:
         raise HTTPException(422, "Nothing to keep")
     if len(await store.moments_of(person.id)) >= limits.MOMENTS:
         raise HTTPException(429, limits.TooMany.YOURS)
-    await store.keep_moment(person.id, text)
+    await store.keep_moment(person.id, text, new.is_letter)
 
 
 @app.delete("/api/people/{person_id}/moments/{moment_id}", status_code=204)
 async def forget_moment(person: MyPerson, moment_id: int) -> None:
     await store.forget_moment(person.id, moment_id)
+
+
+@app.post("/api/people/{person_id}/letters/read")
+async def read_letter(
+    request: Request, user: MyUser, person: MyPerson, language: Language
+) -> LetterText:
+    """The text of a photographed page, for the user to correct. It saves nothing."""
+    photo = await body_of(request, letter.LARGEST_PHOTO)
+    if not photo.startswith(letter.JPEG):
+        raise letter.Refused(letter.Problem.PHOTO)
+    await allow(limits.Kind.LETTER, user)
+    return LetterText(text=await reader.read(voice.client(), photo, language))
 
 
 async def choice_for(
@@ -961,7 +984,9 @@ async def month_of(user: store.User, person: Person) -> MonthView | None:
         store.past_recaps(person.id), store.moments_of(person.id), store.talks_of(person.id)
     )
     rows = await in_their_language(user, person, rows)
-    mine = [month.Line(one.text, one.created_at, yours=True) for one in kept]
+    mine = [
+        month.Line(one.text, one.created_at, yours=True, is_letter=one.is_letter) for one in kept
+    ]
     lines = month.lines_of(rows, mine, datetime.now(UTC))
     if len(lines) < month.FEWEST:
         return None
@@ -989,6 +1014,12 @@ async def read_month(user: MyUser) -> list[MonthView]:
 async def bad_recording(_request: Request, error: voice.BadRecording) -> JSONResponse:
     """The reasons in English, and a code for screens in another language."""
     return JSONResponse({"detail": error.reasons, "code": error.problem}, status_code=422)
+
+
+@app.exception_handler(letter.Refused)
+async def letter_refused(_request: Request, error: letter.Refused) -> JSONResponse:
+    """Only the reason. What the page said is dropped."""
+    return JSONResponse({"code": error.problem}, status_code=422)
 
 
 @app.exception_handler(ApiError)
