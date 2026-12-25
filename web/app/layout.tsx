@@ -10,9 +10,16 @@ const mukta = Mukta({
   weight: ["400", "600"],
 });
 
+// Links in shared previews need the full address, which only the deployment knows.
+const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = domain ? `https://${domain}` : `http://localhost:${process.env.PORT ?? 3000}`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(site),
   title: app.name,
   description: app.tagline,
+  openGraph: { type: "website", siteName: app.name, title: app.name, description: app.tagline },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
