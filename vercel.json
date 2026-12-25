@@ -1,18 +1,40 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["bom1"],
+  "git": {
+    "deploymentEnabled": false
+  },
+  "regions": [
+    "bom1"
+  ],
   "services": {
-    "web": { "root": "web/", "framework": "nextjs" },
+    "web": {
+      "root": "web/",
+      "framework": "nextjs"
+    },
     "api": {
       "root": "backend/",
       "entrypoint": "index:app",
       "buildCommand": "cp ../app.config.json app.config.json",
-      "functions": { "index.py": { "maxDuration": 120 } }
+      "functions": {
+        "index.py": {
+          "maxDuration": 120
+        }
+      }
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } },
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ],
   "schedules": {
     "delete-expired-spaces": {
