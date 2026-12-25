@@ -104,3 +104,10 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 - It can't check anyone's age, or that a parent said yes. It trusts the user.
 
 See [PROGRESS.md](PROGRESS.md) for the full list.
+
+## Licence, permission and citation
+
+- **Code:** [MIT](LICENSE). Use it, change it and share it, but keep the copyright and licence notice.
+- **Name, logo and Jumbo:** not covered by the MIT licence. That means the MissUCall name, the drawings in `brand/`, `web/components/logo/` and the app icons, and the Jumbo character. Please ask first, by opening an issue.
+- **Citation:** if you build on this project, please credit it with a link here. [CITATION.cff](CITATION.cff) has the details, and GitHub shows them under "Cite this repository".
+- **Font:** Mukta is under the [SIL Open Font License](web/assets/mukta-OFL.txt).

@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use or build on this project, please cite it."
+type: software
+title: MissUCall
+abstract: "An app that gets people talking to family and friends. It opens the call in the user's cloned voice, connects both people if they are free, and otherwise an AI companion chats and sends a recap."
+authors:
+  - name: Artigence
+repository-code: "https://github.com/VivekWisdom/MissUCall"
+url: "https://missucall.vercel.app"
+license: MIT
+date-released: "2026-12-25"

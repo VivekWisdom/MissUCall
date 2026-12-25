@@ -243,6 +243,12 @@ The Sarvam models are largely the same in both. LiveKit carries the sound and ho
 
 **Decided on 25 December:** LiveKit stays for the app. LiveKit can ring real phones through a provider such as Vobiz, so phone numbers alone are no reason to switch.
 
+**Checked again on 25 December, in Sarvam's docs.** We haven't built anything on it yet.
+
+- **It can do:** browser calls through a web SDK, a fixed greeting that no model writes, and API calls during a chat. The key can stay on our server behind a proxy.
+- **It can't do:** keep nothing (0 days isn't supported for Voice Agents, so 1 day is the shortest), hand over to the user in a browser call, use our own models or Prism inside the call, or use a cloned voice without an enterprise plan.
+- Every connected call is recorded by default. The docs name a setting for the joined recording, `enable_stitched_audio`, but not how to turn it off.
+
 **What Sarvam's assistant, Genie, says about the platform.** The user passed this on. We haven't tested it.
 
 - **Voice:** library voices only, with pace and pitch. No cloning. (The docs offer cloning to enterprise customers.)
