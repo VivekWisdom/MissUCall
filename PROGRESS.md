@@ -35,6 +35,7 @@
 - **M12 is online.** Six age groups change how Jumbo talks, with a switch each for speaking slower and waiting longer. Under 18 it never chats, and a parent has to agree too.
 - **Landing page redrawn around the logo.** Jumbo holds up the string between the two cups, and ducks out when it pulls tight. It is online, and an under-18 call and a Bengali one were run on the public link.
 - **Bug found on the public link, and fixed:** a status update that hung could leave the person listening to silence instead of the opening, or of the line that says to call 112. The AI now gives up on the update after 3 seconds and speaks.
+- **The repo is public,** and all visitors together can now make 100 calls a day instead of 30. LiveKit's free plan allows 1,000 minutes of AI calls a month and then refuses calls, so watch it during judging.
 
 ## Measured with synthetic callers in a quiet setting
 - 20 live scenarios run in Hindi and 9 each in English and Bengali (`scripts/live_calls.py`), including two calls in a row where the second uses the first. All pass, except that the recap sometimes leaves out a harmless note when something else was private (2 of 4 tries at one scenario).

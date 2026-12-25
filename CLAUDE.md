@@ -43,7 +43,7 @@ Each rule needs an automated test.
 - Sarvam models only at run time.
 - Never log audio, transcripts or keys. Never commit real names, voices or recordings.
 - Sarvam's latest TTS model is confidential. Its ID lives only in `.env` as `SARVAM_EXPRESSIVE_TTS_MODEL`. Never write its name, ID or docs link in code, docs, commits, logs or the demo. Call it "Sarvam's latest TTS model".
-- The repo stays private until the user says otherwise.
+- The repo is public, since 25 December 2026. Before every push, check for keys, real names, recordings and the confidential model ID: anything pushed stays public.
 - LiveKit sessions must start with `record=False`, and interruptions must stay in `vad` mode. The defaults upload recordings and use a non-Sarvam model.
 - `core/flow.py` decides every move in a call. Models only supply answers. Thresholds live in `core/decisions.py`; after changing a question or threshold, rerun the Prism score in every language it touches.
 - Put a yes/no question's full definition in `instructions`. Prism ignored `criteria` for them when tested.

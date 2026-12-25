@@ -27,7 +27,7 @@ class TooMany(StrEnum):
 # A day's worth: for one visitor, and for all of them together.
 _A_DAY = {
     Kind.VISIT: (1, 200),
-    Kind.CALL: (5, 30),
+    Kind.CALL: (5, 100),
     Kind.CLONE: (5, 20),
     Kind.LISTEN: (20, 200),
 }

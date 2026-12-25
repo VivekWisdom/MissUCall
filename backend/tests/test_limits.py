@@ -15,6 +15,11 @@ def test_the_last_one_is_allowed_and_the_next_is_not(kind):
     assert too_many(kind, 0, everyone) is TooMany.EVERYONE
 
 
+def test_visitors_share_a_hundred_calls_a_day(monkeypatch):
+    monkeypatch.delenv("VISITOR_CALLS_A_DAY", raising=False)
+    assert a_day(Kind.CALL) == (5, 100)
+
+
 def test_calls_can_be_switched_off_for_visitors(monkeypatch):
     monkeypatch.setenv("VISITOR_CALLS_A_DAY", "0")
     assert too_many(Kind.CALL, 0, 0) is TooMany.EVERYONE
