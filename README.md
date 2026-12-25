@@ -47,6 +47,7 @@ Each of these has automated tests.
 
 - Every call opens with a fixed line that says it's an AI. No model writes or skips it.
 - Nobody real is called without recorded consent, or outside 9 AM to 8 PM where they live.
+- Calling outside the times that suit them needs the user to confirm first.
 - "Stop calling me" blocks later calls. The user can't undo it.
 - Private things are dropped before anything is saved. Mood reasons and suggested questions are built only from what is left.
 - Mood comes from words, never tone, and only for adults. When unsure, it says "not sure". The person is told, and can refuse.

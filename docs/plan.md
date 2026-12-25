@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M6 and M8 to M15 are planned, not started. The order is under "Order". Docs checked the same day.
+Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M11 is built, not online yet. M6, M8 to M10 and M12 to M15 are planned, not started. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -195,19 +195,15 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 
 **Decision for the user:** Spanish calls need another company's models, which breaks the Sarvam-only rule. The plan is Spanish screens at most, after the hackathon.
 
-## M11: the times that really suit them (planned)
+## M11: the times that really suit them (built)
 
-Today the form preselects India's time zone and "Any time". The choice is only shown as a hint, and nothing checks it before a call.
-
-- **Nothing is assumed.** The time zone isn't preselected, and "Any time" goes. Until times are set, the app says "Ask when suits them" and suggests no time.
-- **Usual times:** days of the week, each with one or more from-to times, in their time zone, with the user's own time shown beside it.
-- **One-off times:** a date and time, for "Call me on Sunday at 5". A better time given on a call is offered here for the user to confirm.
-- **Dates to avoid,** such as travel or an exam.
-- **9 AM to 8 PM still holds** on top of this, and can't be changed.
-- Outside their times the app doesn't suggest them, and "Ring them" asks the user to confirm first.
-- People already saved with "Any time" become "not set".
-
-**Checks:** clock changes in other countries, times on either side of midnight for the user, no times set, and a one-off time that has passed.
+- **Nothing is assumed.** The time zone must be chosen when adding someone. Until times are set, the app says it doesn't know what suits them. People saved earlier with "Any time" count as not set.
+- **What can be set:** usual times (days, from and to), one-off times, and dates to avoid, all on their clock. The user's own time is shown beside it when it differs.
+- **9 AM to 8 PM, consent and "stop calling me" still hold** on top of this, and confirming can't get past them.
+- **Outside their times** Today doesn't suggest them, except after an emergency or two low calls. Making a call link needs the user to confirm, and the API checks that.
+- **A date to avoid wins** over any other time. One-off times that have passed count for nothing.
+- **A better time given on a call** is offered on the person's page. The user adds it with one tap, as one hour. After a chat with Meera it may only be a guess, and the page says so.
+- The logic is in `core/availability.py`. `people.good_time` is no longer used. Drop the column once nothing live reads it.
 
 ## M12: age groups (planned)
 
@@ -272,7 +268,7 @@ This suits M15, a line they can call, better than M14.
 **Before the deadline (29 December):**
 
 1. Share button for the call link, and wording that doesn't suggest a phone will ring. **Built.**
-2. M11, real times. It corrects a wrong assumption.
+2. M11, real times. It corrects a wrong assumption. **Built.**
 3. M8, landing page.
 4. M10, English.
 5. M10, Bengali. Leave it switched off if it isn't solid by the evening of 27 December.

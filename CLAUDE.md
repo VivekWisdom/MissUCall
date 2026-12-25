@@ -53,6 +53,7 @@ Each rule needs an automated test.
 - LiveKit drops a turn from memory when it gets no reply. `Companion.on_user_turn_completed` puts it back.
 - The database is Supabase, reached only from `store.py` with the secret key. No table has a browser policy. If it doesn't answer, no call starts.
 - `core/rules.py` decides who may be called. A practice person is played by the user, so only the stop rule applies to them. Real people always need consent and calling hours.
+- `core/availability.py` holds the times that suit someone. It only narrows `core/rules.py`. Empty means the user hasn't said, never "any time". Outside those times the API needs `confirmed`. Don't read `people.good_time`.
 - Transcripts stay in memory and are dropped once the recap is written. Private things are never saved, not even marked as private.
 - `core/recap.py` drops private notes first. The mood reason and the question are built only from what is left. 105B and Prism must both agree that a note may be shared, and a failed check keeps it out.
 - Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
