@@ -1,21 +1,11 @@
 "use client";
 
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useLoad } from "@/lib/api";
-import { type Me, type Person, STYLE, type Style } from "@/lib/people";
+import { capitalise, type Me, type Person, RELATIONS, STYLE, type Style } from "@/lib/people";
 import { field, hint, label, primary } from "@/lib/ui";
 
-const RELATIONS = [
-  "mother",
-  "father",
-  "grandparent",
-  "aunt",
-  "uncle",
-  "sister",
-  "brother",
-  "cousin",
-  "friend",
-];
+const OTHER = "other";
 const EVERY: [number, string][] = [
   [1, "Every day"],
   [3, "Every three days"],
@@ -50,7 +40,9 @@ function Row({
 }
 
 export function PersonForm({ person, busy, submit, onSubmit }: Props) {
-  const relations = useId();
+  const saved = person?.relation.toLowerCase() ?? "";
+  const known = !person || RELATIONS.includes(saved);
+  const [relation, setRelation] = useState(known ? saved : OTHER);
   const { data: me } = useLoad<Me>("/api/me");
   const [style, setStyle] = useState<Style>(person?.opening_style ?? "warm");
   const [adult, setAdult] = useState(person ? String(person.is_adult) : "");
@@ -66,7 +58,7 @@ export function PersonForm({ person, busy, submit, onSubmit }: Props) {
     const form = new FormData(event.currentTarget);
     const values: Record<string, unknown> = {
       name: form.get("name"),
-      relation: form.get("relation"),
+      relation: relation === OTHER ? form.get("relation") : relation,
       is_adult: adult === "true",
       every_days: Number(form.get("every_days")),
       good_time: form.get("good_time"),
@@ -93,21 +85,35 @@ export function PersonForm({ person, busy, submit, onSubmit }: Props) {
         />
       </Row>
       <Row name="They are your…">
-        <input
-          name="relation"
+        <select
           required
-          maxLength={40}
-          list={relations}
-          defaultValue={person?.relation}
-          autoComplete="off"
+          value={relation}
+          onChange={(event) => setRelation(event.target.value)}
           className={field}
-        />
-        <datalist id={relations}>
-          {RELATIONS.map((relation) => (
-            <option key={relation} value={relation} />
+        >
+          <option value="" disabled>
+            Choose
+          </option>
+          {RELATIONS.map((one) => (
+            <option key={one} value={one}>
+              {capitalise(one)}
+            </option>
           ))}
-        </datalist>
+          <option value={OTHER}>Someone else</option>
+        </select>
       </Row>
+      {relation === OTHER && (
+        <Row name="Who are they to you?" note="For example, neighbour or teacher.">
+          <input
+            name="relation"
+            required
+            maxLength={40}
+            defaultValue={known ? "" : person?.relation}
+            autoComplete="off"
+            className={field}
+          />
+        </Row>
+      )}
       <Row name="Their age">
         <select
           required

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { LoadFailed } from "@/components/load-failed";
 import { useLoad } from "@/lib/api";
-import { lastTalked, type Person } from "@/lib/people";
+import { capitalise, lastTalked, type Person } from "@/lib/people";
 import { hint, primary, title } from "@/lib/ui";
 
 function standing(person: Person) {
@@ -14,7 +14,7 @@ function standing(person: Person) {
 
 export function PeopleScreen() {
   const { data, failed, reload } = useLoad<Person[]>("/api/people");
-  if (!data) return failed ? <LoadFailed onRetry={reload} /> : <p className={hint}>Loading…</p>;
+  if (!data) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
   return (
     <>
       <h1 className={title}>People</h1>
@@ -27,7 +27,7 @@ export function PeopleScreen() {
             >
               <span className="text-2xl font-semibold">{person.name}</span>
               <span className={hint}>
-                {person.is_practice ? "Practice" : person.relation}. {lastTalked(person.days_since)}.
+                {person.is_practice ? "Practice" : capitalise(person.relation)}. {lastTalked(person.days_since)}.
               </span>
               {standing(person) && <span className="text-lg text-accent">{standing(person)}</span>}
             </Link>

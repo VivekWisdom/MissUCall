@@ -20,10 +20,42 @@ export type Person = {
 };
 
 export type Me = {
+  is_visitor: boolean;
   name: string;
   consented: boolean;
   styles: { style: Style; recorded: boolean; says: string }[];
 };
+
+/** Stored in lower case, because sentences use them: "your aunt". */
+export const RELATIONS = [
+  "wife",
+  "husband",
+  "partner",
+  "daughter",
+  "son",
+  "mother",
+  "father",
+  "sister",
+  "brother",
+  "grandmother",
+  "grandfather",
+  "granddaughter",
+  "grandson",
+  "aunt",
+  "uncle",
+  "niece",
+  "nephew",
+  "cousin",
+  "mother-in-law",
+  "father-in-law",
+  "sister-in-law",
+  "brother-in-law",
+  "friend",
+];
+
+export function capitalise(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export const STYLE: Record<Style, string> = {
   warm: "Warm",
