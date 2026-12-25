@@ -5,7 +5,16 @@ const apiOrigin = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
+    // Without a space there is nothing to show at these addresses but the landing page. The
+    // cookie only picks the page: the API decides what anyone may see. On your own computer you
+    // are the owner and need no cookie.
+    const noSpace = { missing: [{ type: "cookie" as const, key: "space" }], destination: "/welcome" };
+    const landing = process.env.LOCAL_OWNER === "1" ? [] : ["/", "/how-it-works"];
+    return {
+      beforeFiles: landing.map((source) => ({ source, ...noSpace })),
+      afterFiles: [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }],
+      fallback: [],
+    };
   },
   cacheComponents: true,
   partialPrefetching: true,

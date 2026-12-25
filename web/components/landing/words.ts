@@ -1,0 +1,85 @@
+import { callLanguages } from "@/lib/call-languages";
+
+/** What the landing page says. Every promise here is held in code and has a test. */
+
+export const STEPS: [string, string][] = [
+  [
+    "They answer",
+    "You send a link and they tap it. The call opens in a copy of your voice, if you’ve recorded one, and says straight away that it’s an AI.",
+  ],
+  ["It checks they’re free", "If they’re busy, it asks for a better time and says goodbye."],
+  ["It checks you’re free", "You get 25 seconds to join."],
+];
+
+/** The words in example-opening.mp3, as core/openings.py writes them. A test compares the two. */
+export const OPENING: [string, string][] = [
+  ["नमस्ते मौसी।", "Hello, Mausi."],
+  ["यह रोहन का AI असिस्टेंट है।", "This is Rohan’s AI assistant."],
+  ["रोहन को आपकी याद आ रही थी।", "Rohan has been missing you."],
+  ["क्या आपके पास कुछ मिनट हैं?", "Do you have a few minutes?"],
+];
+
+/** Made up, in the shape the app really sends. */
+export const MESSAGE = "There is a jar of mango pickle put aside for you.";
+export const RECAP: [string, string][] = [
+  ["Mood, from their words", "Okay. Goes for a short walk with a neighbour every evening."],
+  [
+    "What they shared",
+    "As a girl, shared one umbrella with sister Kamla all monsoon, walking to school.",
+  ],
+  ["Next time", "Ask how the evening walks are going."],
+];
+
+export const PROMISES: [string, string][] = [
+  ["It says it’s an AI", "at the start of every call. That line is fixed. No AI writes it or skips it."],
+  ["Your copied voice says only the opening.", "It never chats."],
+  ["Nobody real is called", "until you’ve noted that they agreed."],
+  ["It calls real people only from 9 AM to 8 PM", "where they live."],
+  ["“Stop calling me” ends all later calls.", "You can’t switch them back on."],
+  ["Once you join, the AI is gone.", "It leaves the call and hears nothing more."],
+  [
+    "Private stays private.",
+    "What they ask to keep between them and Meera is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
+  ],
+  [
+    "Mood comes from words, not tone.",
+    "Adults only, and they can say no to it. When unsure, it says so. It’s never a diagnosis.",
+  ],
+];
+
+export const NOT_YET: [string, string][] = [
+  [
+    "Their phone doesn’t ring by itself.",
+    "You send them the link, and it works for an hour. There is no phone line yet.",
+  ],
+  [`Calls are only in ${callLanguages}.`, "More languages are planned."],
+  ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
+  [
+    "About one recap in ten has a mistake,",
+    "usually a missed note. That’s from our own tests with made-up chats, so expect more with real ones.",
+  ],
+  [
+    "It isn’t a safety service.",
+    "If someone describes an emergency, it tells them to call 112 and ends the call. You see it only if you have the app open.",
+  ],
+  ["It can’t check whose voice you record.", "You tick a box and say that it’s yours."],
+  [
+    "“Stop calling me” is lost if you delete someone",
+    "and add them again. The app has no phone number to know them by.",
+  ],
+  ["There’s no login.", "Your space lives in one browser. Clear its cookies and it’s gone."],
+];
+
+export const SARVAM: [string, string][] = [
+  ["Instant Voice Cloning", "Speaks the opening in your voice, and nothing else."],
+  [
+    "Saaras v4",
+    "Hears what they say, even when Hindi and English are mixed. Also checks your spoken consent before a voice is copied.",
+  ],
+  [
+    "Prism",
+    "Reads every reply for “stop calling me”, an emergency or “I’m busy”. Checks each note for anything private, and works out the mood.",
+  ],
+  ["Sarvam 105B", "Holds Meera’s side of the chat, then writes the notes for your recap."],
+  ["Bulbul v4 Flash", "Meera’s voice."],
+];
