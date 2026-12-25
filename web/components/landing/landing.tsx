@@ -78,7 +78,7 @@ export function Landing({ inside }: { inside?: boolean }) {
           </h1>
           <p className="relative max-w-2xl text-xl text-balance md:text-2xl">
             Send someone you love a call link. When they open it, an AI says hello for you. If you’re
-            both free, it connects you and leaves. If you’re busy, an AI called Meera keeps them
+            both free, it connects you and leaves. If you’re busy, an AI called Jumbo keeps them
             company and tells you how they are.
           </p>
           <div className="relative mt-8 flex w-full max-w-md flex-col gap-4">
@@ -138,13 +138,13 @@ export function Landing({ inside }: { inside?: boolean }) {
                 recap
               </span>
             </Thread>
-            <span className={`${bead} size-20 text-xl md:size-24`}>Meera</span>
+            <span className={`${bead} size-20 text-xl md:size-24`}>Jumbo</span>
             <Thread />
             <Phone name="Them" flip className={them} />
           </div>
           <h3 className="text-4xl font-semibold tracking-tight md:text-5xl">You can’t</h3>
           <p className="text-xl md:text-2xl">
-            Meera takes over. She’s an AI with her own voice, and says so. She chats, takes a
+            Jumbo takes over. She’s an AI with her own voice, and says so. She chats, takes a
             message and asks what she may pass on. Then you get a recap, so your next call is easy.
           </p>
         </div>
@@ -190,7 +190,7 @@ export function Landing({ inside }: { inside?: boolean }) {
 
       <Part
         title="The recap you get"
-        note="An example recap, made up. Yours comes after Meera has chatted with someone."
+        note="An example recap, made up. Yours comes after Jumbo has chatted with someone."
       >
         <dl className="flex flex-col gap-8">
           <div>

@@ -99,14 +99,14 @@ const WITH_LINK: Record<CallLanguage, Message> = {
     `নমস্কার ${name}! আপনার সঙ্গে কথা বলতে ইচ্ছে করছে। এই লিংকটা খুলে "${talk}" টিপুন। শুরুতে একটা AI কথা বলবে${cloned ? ", আমার গলার কপিতে" : ""}, তারপর আমাদের কথা হতে পারে। কোনো অ্যাপ লাগবে না। লিংকটা এক ঘণ্টা চলবে।`,
 };
 
-/** Asks for their yes, before any call. `more` is whether Meera also says how they are. */
+/** Asks for their yes, before any call. `more` is whether Jumbo also says how they are. */
 const ASKING: Record<CallLanguage, Message> = {
   hi: (name, talk, mood) =>
-    `नमस्ते ${name}! हमारी बात ज़्यादा हो सके, इसलिए कभी-कभी मेरी तरफ़ से आपको कॉल का एक लिंक मिलेगा। उसे खोलिए और "${talk}" दबाइए। कोई ऐप नहीं चाहिए। शुरू में एक AI बोलेगा, शायद मेरी आवाज़ की कॉपी में, और साफ़ बताएगा कि वह AI है। अगर उस समय मुझसे बात न हो पाए, तो मीरा नाम की एक AI आपसे बात करेगी, और मुझे बता देगी कि क्या बातें हुईं${mood ? " और आप कैसे हैं" : ""}। जो न बताना हो, बस कह दीजिए। "मुझे कॉल मत करना" कहने पर ऐसी कॉल हमेशा के लिए बंद हो जाएँगी। क्या यह आपको ठीक लगेगा?`,
+    `नमस्ते ${name}! हमारी बात ज़्यादा हो सके, इसलिए कभी-कभी मेरी तरफ़ से आपको कॉल का एक लिंक मिलेगा। उसे खोलिए और "${talk}" दबाइए। कोई ऐप नहीं चाहिए। शुरू में एक AI बोलेगा, शायद मेरी आवाज़ की कॉपी में, और साफ़ बताएगा कि वह AI है। अगर उस समय मुझसे बात न हो पाए, तो जंबो नाम की एक AI आपसे बात करेगी, और मुझे बता देगी कि क्या बातें हुईं${mood ? " और आप कैसे हैं" : ""}। जो न बताना हो, बस कह दीजिए। "मुझे कॉल मत करना" कहने पर ऐसी कॉल हमेशा के लिए बंद हो जाएँगी। क्या यह आपको ठीक लगेगा?`,
   en: (name, talk, mood) =>
-    `Hello ${name}! I’d like us to talk more, so now and then you’ll get a call link from me. Open it and press “${talk}”. You don’t need an app. An AI will speak first, maybe in a copy of my voice, and will clearly say it’s an AI. If I can’t talk just then, an AI called Meera will chat with you, and tell me what you talked about${mood ? " and how you are" : ""}. If there’s something you don’t want passed on, just say so. If you say “stop calling me”, these calls will stop for good. Would that be all right with you?`,
+    `Hello ${name}! I’d like us to talk more, so now and then you’ll get a call link from me. Open it and press “${talk}”. You don’t need an app. An AI will speak first, maybe in a copy of my voice, and will clearly say it’s an AI. If I can’t talk just then, an AI called Jumbo will chat with you, and tell me what you talked about${mood ? " and how you are" : ""}. If there’s something you don’t want passed on, just say so. If you say “stop calling me”, these calls will stop for good. Would that be all right with you?`,
   bn: (name, talk, mood) =>
-    `নমস্কার ${name}! আমাদের যাতে আরও বেশি কথা হয়, তাই মাঝে মাঝে আমার তরফ থেকে আপনি কলের একটা লিংক পাবেন। সেটা খুলে "${talk}" টিপুন। কোনো অ্যাপ লাগবে না। শুরুতে একটা AI কথা বলবে, হয়তো আমার গলার কপিতে, আর পরিষ্কার জানিয়ে দেবে যে সে AI। তখন আমার সঙ্গে কথা বলা না গেলে, মীরা নামের একটা AI আপনার সঙ্গে গল্প করবে, আর আমাকে জানাবে কী কী কথা হল${mood ? " আর আপনি কেমন আছেন" : ""}। কোনো কথা আমাকে জানাতে না চাইলে, শুধু বলে দেবেন। "আমাকে আর ফোন করবেন না" বললে এমন কল চিরদিনের মতো বন্ধ হয়ে যাবে। এতে কি আপনি রাজি?`,
+    `নমস্কার ${name}! আমাদের যাতে আরও বেশি কথা হয়, তাই মাঝে মাঝে আমার তরফ থেকে আপনি কলের একটা লিংক পাবেন। সেটা খুলে "${talk}" টিপুন। কোনো অ্যাপ লাগবে না। শুরুতে একটা AI কথা বলবে, হয়তো আমার গলার কপিতে, আর পরিষ্কার জানিয়ে দেবে যে সে AI। তখন আমার সঙ্গে কথা বলা না গেলে, জাম্বো নামের একটা AI আপনার সঙ্গে গল্প করবে, আর আমাকে জানাবে কী কী কথা হল${mood ? " আর আপনি কেমন আছেন" : ""}। কোনো কথা আমাকে জানাতে না চাইলে, শুধু বলে দেবেন। "আমাকে আর ফোন করবেন না" বললে এমন কল চিরদিনের মতো বন্ধ হয়ে যাবে। এতে কি আপনি রাজি?`,
 };
 
 export function messageWithLink(language: CallLanguage, name: string, cloned: boolean) {

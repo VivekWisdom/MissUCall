@@ -10,7 +10,7 @@ from .flow import Line
 from .language import Language
 from .openings import Style
 
-COMPANION_NAME = {Language.HINDI: "मीरा", Language.ENGLISH: "Meera", Language.BENGALI: "মীরা"}
+COMPANION_NAME = {Language.HINDI: "जंबो", Language.ENGLISH: "Jumbo", Language.BENGALI: "জাম্বো"}
 
 # Everything after the opening is spoken by the companion, never in the cloned voice.
 COMPANION = {

@@ -64,7 +64,7 @@ export const en = {
     emergency: "They described an emergency on their last call, and were told to call 112.",
     low: "They seemed low on their last two calls.",
     asked: (time: string) => `They were busy last time. A better time, they said: “${time}”`,
-    chatted: "They’ve talked to Meera since, but not to you.",
+    chatted: "They’ve talked to Jumbo since, but not to you.",
     never: "You haven’t noted a talk with them yet.",
     neverPractice:
       "This is a practice person. You play both sides, so nobody is really called.",
@@ -208,8 +208,8 @@ export const en = {
       "You haven’t recorded this one, so another of your voices is used. Record it in My voice.",
     aiVoiceUsed: "You haven’t recorded your voice, so an AI voice is used. Record yours in My voice.",
     moodRefused: "They asked us not to note their mood, so we don’t.",
-    noteMood: "Note their mood after a chat with Meera",
-    noteMoodHint: "She tells them first, and they can say no.",
+    noteMood: "Note their mood after a chat with Jumbo",
+    noteMoodHint: "It tells them first, and they can say no.",
   },
 
   person: {
@@ -220,7 +220,7 @@ export const en = {
     moodLately: "Mood lately",
     moodLatelyHint: "From what they said, oldest first.",
     stories: "Stories they told",
-    chats: "Chats with Meera",
+    chats: "Chats with Jumbo",
     samples: "The samples are made up, so you can see how this looks. Your own chats appear here too.",
     sample: "Sample",
     details: "Their details",
@@ -344,10 +344,10 @@ export const en = {
     askingIfFree: "The AI is asking if they're free.",
     free: (name: string) => `${name} is free now. Join?`,
     freeTab: (name: string) => `${name} is free. Join?`,
-    withMeera: (name: string) => `Meera is keeping ${name} company`,
+    withJumbo: (name: string) => `Jumbo is keeping ${name} company`,
     stillJoin: "You can still join.",
     goodbye: (name: string) => `${name} is saying goodbye`,
-    askingWhatToTell: "Meera is asking what she may tell you.",
+    askingWhatToTell: "Jumbo is asking what it may tell you.",
     busy: (name: string) => `${name} is busy`,
     askingForTime: "The AI is asking for a better time.",
     talking: (name: string) => `You're talking to ${name}`,
@@ -367,7 +367,7 @@ export const en = {
     broke: "The call broke",
     brokeText: "The AI apologised and hung up.",
     youTalked: (name: string) => `You talked to ${name}`,
-    talkedToMeera: (name: string) => `${name} talked to Meera`,
+    talkedToJumbo: (name: string) => `${name} talked to Jumbo`,
     ended: "The call has ended",
 
     recapWriting: "Writing your recap…",
@@ -416,7 +416,7 @@ export const en = {
     theySaid: (words: string, date: string, times: string) =>
       `They were busy, and said: “${words}”. The app takes that as ${date}, ${times}.`,
     ourGuess: (date: string, times: string) =>
-      `After their last chat with Meera, the app’s guess at a good time is ${date}, ${times}.`,
+      `After their last chat with Jumbo, the app’s guess at a good time is ${date}, ${times}.`,
     addThis: "Add this time",
     add: "Add their times",
     change: "Change their times",
@@ -506,7 +506,7 @@ export const en = {
     title: "What is kept",
     kept: "Kept",
     details: "Names and details you type",
-    notes: "Short notes and a mood after Meera’s chats",
+    notes: "Short notes and a mood after Jumbo’s chats",
     voice: "A copy of your voice, if you record one",
     notKept: "Not kept by this app",
     recordings: "Recordings or transcripts of calls",
@@ -567,7 +567,7 @@ export const en = {
       `${name} is a practice person, and you play both sides. Nobody is really called.`,
     ringThem: "Ring them, then open their side.",
     joinOrNot:
-      "Back on your side, press Join to talk, or Not now to let Meera chat with them.",
+      "Back on your side, press Join to talk, or Not now to let Jumbo chat with them.",
     headphones:
       "Use headphones, or open their side on your phone, so the two sides don’t echo. Choose Not now to see a recap.",
     start: "Start the practice call",
@@ -587,8 +587,8 @@ export const en = {
       "Their phone doesn’t ring by itself. They tap your link, with nothing to install. An AI speaks first, in a copy of your voice if you record one, and always says it’s an AI.",
     talk: "If you’re both free, you talk",
     talkText: "You get 25 seconds to join. Once you do, the AI leaves the call.",
-    meera: "If you’re busy, Meera keeps them company",
-    meeraText:
-      "She’s an AI with her own voice. Afterwards you get a recap: how they seem, what they shared, and what to ask when you call.",
+    jumbo: "If you’re busy, Jumbo keeps them company",
+    jumboText:
+      "It’s an AI with its own voice. Afterwards you get a recap: how they seem, what they shared, and what to ask when you call.",
   },
 };

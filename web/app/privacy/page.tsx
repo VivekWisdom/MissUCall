@@ -26,8 +26,8 @@ const KEPT: [string, string][] = [
     "When it was and how it ended. If they were busy, the better time they gave, in their own words.",
   ],
   [
-    "After a chat with Meera",
-    "Short notes, a mood with its reason, a question to ask next and a time to call. Some notes are only for Meera, such as a subject they’d rather avoid, and you don’t see those.",
+    "After a chat with Jumbo",
+    "Short notes, a mood with its reason, a question to ask next and a time to call. Some notes are only for Jumbo, such as a subject they’d rather avoid, and you don’t see those.",
   ],
   [
     "Your voice, if you record it",
@@ -46,7 +46,7 @@ const KEPT: [string, string][] = [
 const NEVER: string[] = [
   "Recordings of calls. The app switches recording off.",
   "Transcripts. The words stay in memory during the call, and are dropped once the recap is written.",
-  "Anything they ask Meera to keep private. AI models check for this, and if they can’t tell, the note is left out.",
+  "Anything they ask Jumbo to keep private. AI models check for this, and if they can’t tell, the note is left out.",
   "Your voice recordings. They go to Sarvam to make the copy, and the app doesn’t save them.",
 ];
 
@@ -163,7 +163,7 @@ export default function PrivacyPage() {
         </ul>
         <p>
           If this app called you, the person who added you can delete you. On a call, you can say
-          “stop calling me”, ask Meera to keep something private, or say you don’t want your mood
+          “stop calling me”, ask Jumbo to keep something private, or say you don’t want your mood
           passed on.
         </p>
       </Section>

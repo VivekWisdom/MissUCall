@@ -44,7 +44,7 @@ export const PROMISES: [string, string][] = [
   ["Once you join, the AI is gone.", "It leaves the call and hears nothing more."],
   [
     "Private stays private.",
-    "What they ask to keep between them and Meera is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
+    "What they ask to keep between them and Jumbo is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
   ],
   [
     "Mood comes from words, not tone.",
@@ -88,6 +88,6 @@ export const SARVAM: [string, string][] = [
     "Prism",
     "Reads every reply for “stop calling me”, an emergency or “I’m busy”. Checks each note for anything private, and works out the mood.",
   ],
-  ["Sarvam 105B", "Holds Meera’s side of the chat, then writes the notes for your recap."],
-  ["Bulbul v4 Flash", "Meera’s voice."],
+  ["Sarvam 105B", "Holds Jumbo’s side of the chat, then writes the notes for your recap."],
+  ["Bulbul v4 Flash", "Jumbo’s voice."],
 ];

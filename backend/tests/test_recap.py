@@ -181,7 +181,7 @@ KNOWN = ["The marigolds on the balcony have finally bloomed.", "Knee hurts on th
 
 
 def test_old_news_is_not_reported_as_new():
-    """Seen in a real run: Meera mentioned the marigolds, and the recap said they had."""
+    """Seen in a real run: Jumbo mentioned the marigolds, and the recap said they had."""
     assert recap.is_old("The marigolds on the balcony have finally bloomed", KNOWN)
     assert recap.is_old("The marigolds are in bloom.", KNOWN, {"noul": 0.9})
 

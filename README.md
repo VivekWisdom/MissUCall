@@ -14,7 +14,7 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 2. It checks that they're free. If not, it asks for a better time and says goodbye.
 3. You get 25 seconds to join.
 4. **You join:** the AI says one line and leaves the room. It hears nothing after that.
-5. **You don't:** Meera takes over. She's an AI with her own voice and says so. She chats, takes messages, and remembers earlier calls.
+5. **You don't:** Jumbo takes over. It's an AI with its own voice and says so. It chats, takes messages, and remembers earlier calls.
 6. You get a recap: mood and the reason for it, what they shared, what to ask next, and a good time to call.
 
 The Today screen then suggests one person to call, and says why.
@@ -26,8 +26,8 @@ The Today screen then suggests one person to call, and says why.
 | Instant Voice Cloning (beta) | The opening, and nothing else. One saved voice for each style: warm, neutral, happy, expressive, sad. |
 | Saaras v4 | Live speech to text, Hindi mixed with English. Also checks the spoken consent before a voice is cloned. |
 | Prism | Reads every reply for "stop calling me", an emergency, "I'm busy" and more. Checks each note for privacy and truth. Scores mood. |
-| Sarvam 105B | Meera's side of the chat, and the notes for the recap. |
-| Bulbul v4 Flash | Meera's voice. |
+| Sarvam 105B | Jumbo's side of the chat, and the notes for the recap. |
+| Bulbul v4 Flash | Jumbo's voice. |
 
 No other AI models run in the app.
 
@@ -99,6 +99,6 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 - Someone who is deleted and added again has lost their "stop calling me". The [plan](docs/plan.md) is to keep it with their phone number.
 - An emergency shows only while you have the app open. It is not a safety service.
 - About one recap in ten has a mistake, usually a missed note. When someone keeps one worry private, a harmless one may be held back too.
-- What someone asks to keep private is forgotten by Meera too.
+- What someone asks to keep private is forgotten by Jumbo too.
 
 See [PROGRESS.md](PROGRESS.md) for the full list.

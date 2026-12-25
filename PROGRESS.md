@@ -13,41 +13,41 @@
 - **M2 built.** `/ring` starts a call and shows a 25-second join prompt. If the user joins, the AI says one line and leaves the room. If not, the companion takes over, and the user can still join late.
 - Prism reads every turn for stop requests and emergencies, including words spoken over the AI, during its goodbye, or just before hanging up.
 - **After trying M2:** the companion handles interruptions, listening sounds and pauses better. She remembers everything said in the call and stays out of recipes and advice. The handover line is shorter.
-- **M3 built.** Meera starts a later call from something she was told before. After a chat, `/ring` shows a recap: mood with its reason, messages, what they shared, what to ask next and a good time to call.
+- **M3 built.** Jumbo starts a later call from something she was told before. After a chat, `/ring` shows a recap: mood with its reason, messages, what they shared, what to ask next and a good time to call.
 - Stop requests, consent, calling hours, better times and the date you last talked now live in the database.
 - **M3 tried by the user and approved.**
 - **M4 built.** Today suggests one person and why. People holds details, consent and past recaps. My voice records consent and a voice for each opening style, plays the opening, and deletes voices here and at Sarvam. The opening style can be chosen per person or just before a call.
 - **M4 tried by the user and approved.** They have recorded only the warm voice so far.
 - **M5 built, not deployed.** Each visitor gets a private space with labelled sample chats, deleted after three days with any voice they cloned. Daily limits cover calls, cloning and listening. "How it works" shows which Sarvam model does what.
-- **Bug found while checking M5, and fixed:** from the second call on, the recap could list old news as new, because Meera had mentioned it.
+- **Bug found while checking M5, and fixed:** from the second call on, the recap could list old news as new, because Jumbo had mentioned it.
 - **Online.** Website and API on Vercel, worker on LiveKit Cloud in Mumbai. Both endings of a call were run on the public link, and the worker's logs held no words from the calls.
 - Vercel deployed the website by itself on a push, shortly before the go-ahead. That is now off: only `scripts/deploy.sh` deploys.
 - **M7 built.** Setup opens by itself in a new space: how it works, what is kept, name, sound check, voice, people, a practice call, ready. Every step can be skipped, and Today offers a way back.
-- **Bug found while checking M7, and fixed:** if someone hung up before saying anything to Meera, the page said "Writing your recap…" for a minute.
+- **Bug found while checking M7, and fixed:** if someone hung up before saying anything to Jumbo, the page said "Writing your recap…" for a minute.
 - **M7 is online,** and the user has tried the app on their phone.
 - The relation is now a dropdown, with wife, husband, daughter, son and more.
 - **Sharing the call link.** For a real person the main button opens the phone's share menu, or WhatsApp where there is none, with a short Hindi message. The app no longer suggests that a phone will ring by itself.
 - **M11 is online.** Each person has usual times, one-off times and dates to avoid, on their own clock. Today respects them, and calling outside them asks first. The time zone is no longer assumed.
 - **M8 is online.** Anyone without a space sees the landing page at `/`, with an example opening and recap that are labelled as made up. `/privacy` says what is kept. The privacy page still needs a contact address.
 - **M10, calls in three languages.** Each person has a language for their calls: Hindi, English or Bengali. The messages to send and the page they open follow it, and a practice call can be tried in any of the three.
-- **M10, the user's screens in Bengali.** The user picks English or Bengali for setup, Today, People, My voice and calling. The landing and privacy pages stay in English, and so do the notes Meera's chats leave. No fluent speaker has checked the Bengali yet, and the app says so.
+- **M10, the user's screens in Bengali.** The user picks English or Bengali for setup, Today, People, My voice and calling. The landing and privacy pages stay in English, and so do the notes Jumbo's chats leave. No fluent speaker has checked the Bengali yet, and the app says so.
 
 ## Measured with synthetic callers in a quiet setting
 - 20 live scenarios run in Hindi and 9 each in English and Bengali (`scripts/live_calls.py`), including two calls in a row where the second uses the first. All pass, except that the recap sometimes leaves out a harmless note when something else was private (2 of 4 tries at one scenario).
 - Replies take about 1.5 s as heard. The recap is ready 1 to 2 s after a call, or about 7 s after hanging up suddenly.
 - Prism gets 149 of 153 made-up replies right, with no missed stop request or emergency.
 - In English it gets 232 of 238 and in Bengali 283 of 293, with no missed stop request or emergency in either, including ones said in Hindi.
-- Recaps: 51 of 57 made-up conversations came out clean, and nothing private got through. The misses were a dropped note, or a note meant only for Meera shown to the user.
+- Recaps: 51 of 57 made-up conversations came out clean, and nothing private got through. The misses were a dropped note, or a note meant only for Jumbo shown to the user.
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
 - When someone cuts in, she stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
 
 ## Known gaps
 - Not tried yet with real people, noisy rooms or strong accents. Neither the 10-minute limit nor the visitors' 5-minute one has been run live.
 - A roundabout request such as "why tell anyone how I seem?" does not turn off the mood note. A direct one does. The user can also turn it off on the person's page.
-- A private thing is not saved, so Meera forgets it too.
+- A private thing is not saved, so Jumbo forgets it too.
 - When someone keeps one worry private, the recap sometimes holds back a harmless one too.
-- Meera sometimes asks about a relative nobody mentioned (16 of 18 made-up chats were clean).
-- Told a painful secret, Meera keeps it but sometimes asks a caring question about it before moving on.
+- Jumbo sometimes asks about a relative nobody mentioned (16 of 18 made-up chats were clean).
+- Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
 - If the call breaks off while the recap is being written, there is no second try.
 - An emergency shows on `/ring` and on Today. If neither is open, nobody is alerted.
 - There is no login. A space belongs to one browser's cookie, so clearing cookies loses it. The owner gets in with a private code.

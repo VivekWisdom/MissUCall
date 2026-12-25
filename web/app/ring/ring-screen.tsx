@@ -73,7 +73,7 @@ function describe(
       case "connected":
         return [t.youTalked(person)];
       case "companion":
-        return [t.talkedToMeera(person)];
+        return [t.talkedToJumbo(person)];
       default:
         return [t.ended];
     }
@@ -82,7 +82,7 @@ function describe(
     waiting: [t.waiting(person)],
     opening: [t.answered(person), introducing],
     checking_them: [t.answered(person), t.askingIfFree],
-    companion: [t.withMeera(person), t.stillJoin],
+    companion: [t.withJumbo(person), t.stillJoin],
     sharing: [t.goodbye(person), t.askingWhatToTell],
     wrap_up: [t.busy(person), t.askingForTime],
     connected: [t.talking(person)],

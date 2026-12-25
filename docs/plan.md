@@ -42,10 +42,10 @@ Most of the delay is Saaras deciding that someone has finished. It waits 1000 ms
 3. After she has left the room, 105B writes short notes and names what was asked to be kept private.
 4. Prism checks each note: is it private, did they really say it, what feeling does it show. If someone asked for privacy and we can't tell about what, nothing is shared.
 5. The mood reason is made of shared notes, never written by a model. The suggested question is written from shared notes only, and Prism checks that it doesn't invent anything.
-6. A note that only repeats an earlier one is dropped. Meera brings up earlier chats, so old news can otherwise look as if it was said again.
+6. A note that only repeats an earlier one is dropped. Jumbo brings up earlier chats, so old news can otherwise look as if it was said again.
 7. The next call starts from the saved notes, with how long ago each was said.
 
-This departs from the brief in one way: private items are not stored with a flag. They are not stored at all, so nothing can leak later. The cost is that Meera forgets them too.
+This departs from the brief in one way: private items are not stored with a flag. They are not stored at all, so nothing can leak later. The cost is that Jumbo forgets them too.
 
 ## The app around the call (M4)
 
@@ -63,7 +63,7 @@ The clone copies the mood of its recording, and cloning has no emotion setting w
 - **The owner** is whoever runs it locally (`LOCAL_OWNER=1`, set by `scripts/dev.sh`), or whoever opens the public site with `OWNER_CODE`.
 - **Spaces last three days.** They are cleared when a new visitor arrives and by a daily timer, with cloned voices deleted at Sarvam first.
 - **Limits** are in `core/limits.py`: 5 calls a day each and 30 for everyone, 5-minute chats, 4 calls at once. A call counts when it is answered, because that is when the AI starts. The owner has no daily limit.
-- **Sample chats** are made up and labelled. Meera can use them, so even a first call shows her memory.
+- **Sample chats** are made up and labelled. Jumbo can use them, so even a first call shows her memory.
 
 ## Hosting
 
@@ -118,7 +118,7 @@ Shown the first time someone opens their space. It uses the private space from M
 
 | Step | What happens | Asked for or added |
 |---|---|---|
-| 1. How it works | Three short screens: you send them a call link, you join, or Meera keeps them company and you get a recap | Asked for |
+| 1. How it works | Three short screens: you send them a call link, you join, or Jumbo keeps them company and you get a recap | Asked for |
 | 2. What is kept | One screen before anything is typed: what is saved, for how long, how to delete it, adults only | **Added** |
 | 3. Your name | Typed, then played back as the call will say it | Asked for; hearing it is **added** |
 | 4. Microphone and sound | Says a few words and hears a sound, with help if the browser blocked the microphone | **Added** |
@@ -148,7 +148,7 @@ Why the added steps:
 What someone sees at `/` before they have a space. Anyone with a space still goes straight to Today, and can reach this page from a link.
 
 1. **What it is,** in one line, with "Try it".
-2. **How a call goes,** with both endings: you join and the AI leaves, or Meera chats and sends a recap.
+2. **How a call goes,** with both endings: you join and the AI leaves, or Jumbo chats and sends a recap.
 3. **What the other person needs:** no app and no account. They open a link you send them. This is the first thing people ask.
 4. **See and hear it:** an example recap and an opening in an AI voice, both labelled as made up.
 5. **The promises:** it always says it's an AI, it asks for consent, "stop calling me" works, private things stay private, and a mood note uses only their words.
@@ -194,7 +194,7 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 | **Spanish** | Yes | **No.** Saaras, Bulbul, cloning and 105B don't list it. Only Sarvam's dubbing does, and it can't hold a live call |
 
 - **Two settings:** the user's language for the screens, and each person's language for the call. They can differ.
-- **Bengali is the regional language,** chosen by the user, who understands some of it. Meera keeps the same voice speaker in Hindi, English and Bengali. Kannada was dropped because nobody could check it.
+- **Bengali is the regional language,** chosen by the user, who understands some of it. Jumbo keeps the same voice speaker in Hindi, English and Bengali. Kannada was dropped because nobody could check it.
 - **Every fixed line needs a check by a fluent speaker.** Bengali has none yet, so an independent back-translation stands in, and the app says Bengali is new: the AI disclosure, consent, stop, the 112 line and the goodbye. A model never translates these during a call.
 - **Prism is tested in each language** before that language is switched on. A missed "stop calling me" or emergency blocks it.
 - English comes first. Judges who don't speak Hindi can then try a call.
@@ -208,7 +208,7 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 - **9 AM to 8 PM, consent and "stop calling me" still hold** on top of this, and confirming can't get past them.
 - **Outside their times** Today doesn't suggest them, except after an emergency or two low calls. Making a call link needs the user to confirm, and the API checks that.
 - **A date to avoid wins** over any other time. One-off times that have passed count for nothing.
-- **A better time given on a call** is offered on the person's page. The user adds it with one tap, as one hour. After a chat with Meera it may only be a guess, and the page says so.
+- **A better time given on a call** is offered on the person's page. The user adds it with one tap, as one hour. After a chat with Jumbo it may only be a guess, and the page says so.
 - The logic is in `core/availability.py`. `people.good_time` is no longer used. Drop the column once nothing live reads it.
 
 ## M12: age groups (planned)
@@ -216,10 +216,10 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 Today it is only "18 or over" or "under 18", and it only decides whether mood is noted.
 
 - **Groups, not birthdays:** under 13, 13 to 17, 18 to 39, 40 to 59, 60 to 74, 75 and over. This keeps less about a person.
-- **What changes:** speaking pace, how long Meera waits in a pause, sentence length, how formal she is, what she talks about, and which Bulbul voice she uses.
+- **What changes:** speaking pace, how long Jumbo waits in a pause, sentence length, how formal she is, what she talks about, and which Bulbul voice she uses.
 - **Age is only a starting point.** Each person also has "speak slower" and "wait longer", because plenty of people at 75 need neither.
 - **The cloned voice stays the user's own.** Only its wording and pace may change.
-- **Under 18:** no mood, as now. Proposed: no chat with Meera either, only connecting the two people. India's data protection law has extra rules for children, so check it first. The brief also ruled out a children's line.
+- **Under 18:** no mood, as now. Proposed: no chat with Jumbo either, only connecting the two people. India's data protection law has extra rules for children, so check it first. The brief also ruled out a children's line.
 - People already saved keep "adult" until the user picks a group.
 
 **Checks:** each group gets the right settings, no mood under 18, and scripted chats with slow speakers and long pauses.
@@ -246,7 +246,7 @@ The Sarvam models are largely the same in both. LiveKit carries the sound and ho
 **What Sarvam's assistant, Genie, says about the platform.** The user passed this on. We haven't tested it.
 
 - **Voice:** library voices only, with pace and pitch. No cloning. (The docs offer cloning to enterprise customers.)
-- **Transfer is one-way.** The AI leaves the call and can't come back. If nobody answers, the caller hears ringing until voicemail or the call ends. So "ring me for 20 seconds, else Meera carries on" can't be built there. This breaks our second ending.
+- **Transfer is one-way.** The AI leaves the call and can't come back. If nobody answers, the caller hears ringing until voicemail or the call ends. So "ring me for 20 seconds, else Jumbo carries on" can't be built there. This breaks our second ending.
 - **The safe pattern:** the agent talks for the whole call and transfers only when the caller clearly asks. It first says what to do if nobody picks up: "hang up and call me back on this number".
 - **Later hardening:** a status endpoint, so that it offers a transfer only when someone can answer, and voicemail on the agent's line. The platform handles language detection, so the agent shouldn't try to.
 - **Build order:** define the conversation, set languages and voice, write the flow (opening, chat, transfer offer with the retry line, goodbye), set voicemail and silence prompts, then test in the playground before using a real number.
@@ -264,9 +264,9 @@ This suits M15, a line they can call, better than M14.
 
 ## M15: a number they can call (planned)
 
-- They dial one number from any phone and Meera answers. This suits older relatives, who then need no link.
+- They dial one number from any phone and Jumbo answers. This suits older relatives, who then need no link.
 - The app knows them by their number (M6). An unknown caller hears that it's an AI, and nothing about the user.
-- Caller numbers can be faked, so Meera never reads out earlier notes on an incoming call.
+- Caller numbers can be faked, so Jumbo never reads out earlier notes on an incoming call.
 - The user is asked to join, as on outgoing calls. A "stop calling me" said here counts too.
 
 ## Order

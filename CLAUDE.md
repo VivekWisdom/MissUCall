@@ -57,7 +57,7 @@ Each rule needs an automated test.
 - Transcripts stay in memory and are dropped once the recap is written. Private things are never saved, not even marked as private.
 - `core/recap.py` drops private notes first. The mood reason and the question are built only from what is left. 105B and Prism must both agree that a note may be shared, and a failed check keeps it out.
 - Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
-- Meera brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
+- Jumbo brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
 - Recap work runs in `after_call`, once the AI has left the room.
 - `core/language.py` lists the languages calls are offered in. One stays off while its Prism set misses any stop request or emergency. People switch to Hindi on English and Bengali calls, so both also ask Prism about a stop in Hindi, and "phone mat karo" lowers the bar.
 - Every fixed line exists in every language. A missing one fails a test. The Hindi wording stays as it is.
@@ -75,9 +75,9 @@ Each rule needs an automated test.
 - `core/setup.py` lists the setup steps, and `STEPS` in `web/lib/people.ts` must match. A step only says where someone is. It never grants consent.
 - Anything that costs money for a visitor goes through `allow()` in the API, with its limit in `core/limits.py`. Usage rows outlive the visitor, so deleting a space doesn't reset the shared limit.
 - Sample chats (`core/samples.py`) are made up, and the app must always label them.
-- Relations are stored in lower case, because sentences and Meera's prompt use them. Capitalise only for display.
+- Relations are stored in lower case, because sentences and Jumbo's prompt use them. Capitalise only for display.
 - The landing page (`/welcome`) is what `/` and `/how-it-works` show without the `space` cookie, through `next.config.ts`. Every claim there and on `/privacy` must match the code: when a rule changes, change `components/landing/words.ts` too. The call languages it names come from `callLanguages` in `web/lib/words/en.ts`.
 - `web/public/example-opening.mp3` is the only audio in git: a stock voice and made-up names.
 - The product name lives only in `app.config.json`. The logo is drawn from outlines in `web/components/logo/shapes.ts`, so a new name needs a new drawing.
-- The elephant in the logo is Meera, the AI. `LogoMark` shows her only while the AI is in the call: use `aiHere`, not the call state alone. Hide the logo when someone may need help.
+- The elephant in the logo is Jumbo, the AI. `LogoMark` shows it only while the AI is in the call: use `aiHere`, not the call state alone. Hide the logo when someone may need help.
 - Never backdate or pad commits.

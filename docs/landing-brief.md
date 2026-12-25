@@ -10,7 +10,7 @@ Vivek asked for this on 25 December 2026. The logo, its motion, the icons and th
 
 ## What the logo means
 
-The elephant is Meera, the AI. Its trunk is the U in the name, and the trunk is also a phone. It holds the line while the user is busy, and ducks out when they join. The U is then the line between two phones.
+The elephant is Jumbo, the AI. Its trunk is the U in the name, and the trunk is also a phone. It holds the line while the user is busy, and ducks out when they join. The U is then the line between two phones.
 
 That is the same story as the cups and thread: two people, one line. So let them share it. Some ways to try:
 
