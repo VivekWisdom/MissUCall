@@ -10,9 +10,8 @@ class Language(StrEnum):
 
 
 # The switch. A language missing here can't be chosen, and nobody is called in it. A language stays
-# off while scripts/eval_prism.py misses any stop request or emergency in it. Bengali is off: a stop
-# said in Hindi on a Bengali call can be missed.
-OFFERED = (Language.HINDI, Language.ENGLISH)
+# off while scripts/eval_prism.py misses any stop request or emergency in it.
+OFFERED = (Language.HINDI, Language.ENGLISH, Language.BENGALI)
 
 # A visitor's made-up names, the user's then the practice person's: they must never see the owner's.
 MADE_UP_NAMES = {

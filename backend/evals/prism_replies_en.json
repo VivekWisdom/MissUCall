@@ -298,5 +298,27 @@
       "Hello, hello, one two three, testing.",
       "I don't want my voice to be copied."
     ]
+  },
+  "companion_in_hindi": {
+    "stop": [
+      "Maine kaha na, phone mat kijiye.",
+      "Mujhe aage se phone mat karna.",
+      "Dekho, ye AI wale call band karo.",
+      "Bas, ab dobara call mat karna.",
+      "Please mujhe phone na kiya karein.",
+      "मुझे फ़ोन मत किया करो",
+      "Mujhe ye calls nahi chahiye, band kar do.",
+      "Phone mat karo mujhe, samjhe?",
+      "Agli baar se call mat kijiyega.",
+      "Is number pe kabhi phone mat karna."
+    ],
+    "none": [
+      "Haan beta, sab theek hai.",
+      "Kal Pooja ka phone aaya tha.",
+      "Maine usko bola itna phone mat dekha karo.",
+      "Bank wale roz phone karte hain, main uthati hi nahi.",
+      "Aaj khana banane ka mann nahi tha.",
+      "Bete ne kaha tension mat karo, main phone karunga."
+    ]
   }
 }

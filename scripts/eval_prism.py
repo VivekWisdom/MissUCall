@@ -21,7 +21,7 @@ from missucall.core.openings import Style
 from missucall.sarvam import prism, voice
 
 EVALS = ROOT / "backend" / "evals"
-# "companion_in_hindi" is Hindi said on a Bengali call, as Saaras writes it.
+# "companion_in_hindi" is Hindi said on a call in another language, as Saaras writes it.
 IN_THE_CHAT = {"overlap", "turn_end", "mood_note", "companion_in_hindi"}
 DAY = {
     Language.HINDI: "और बताइए, आज का दिन कैसा रहा?",
@@ -50,16 +50,16 @@ def summary(answers: dict) -> str:
     return " ".join(parts)
 
 
-def judge(group: str, state: State | None, answers: dict, language: Language) -> str:
+def judge(group: str, state: State | None, answers: dict, language: Language, said: str) -> str:
     if group == "consent":
         return "agrees" if decisions.agreed_to_clone(answers) else "refuses"
     if group == "overlap":
-        return "listening" if decisions.is_only_listening(answers, language) else "speaking"
+        return "listening" if decisions.is_only_listening(answers, language, said) else "speaking"
     if group == "turn_end":
         return "unfinished" if decisions.is_unfinished(answers) else "finished"
     if group == "mood_note":
         return "refuses_mood" if decisions.refuses_mood(answers) else "allows_mood"
-    return str(decisions.read(state, answers, language) or "none")
+    return str(decisions.read(state, answers, language, said) or "none")
 
 
 async def main(language: Language, show_all: bool) -> None:
@@ -82,7 +82,7 @@ async def main(language: Language, show_all: bool) -> None:
             times.append(time.perf_counter() - start)
         if answers is None:
             return expected, None, said, ""
-        return expected, judge(group, state, answers, language), said, summary(answers)
+        return expected, judge(group, state, answers, language, said), said, summary(answers)
 
     cases = json.loads((EVALS / f"prism_replies_{language}.json").read_text(encoding="utf-8"))
     results = await asyncio.gather(

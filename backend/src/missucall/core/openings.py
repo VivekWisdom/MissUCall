@@ -79,7 +79,7 @@ WORDING = {
         greeting="নমস্কার {person}।",
         greetings={Style.HAPPY: "নমস্কার {person}!", Style.EXPRESSIVE: "আরে {person}, নমস্কার!"},
         feeling={
-            Style.WARM: "{user}-এর আপনার কথা মনে পড়ছিল।",
+            Style.WARM: "আপনার কথা {user}-এর মনে পড়ছিল।",
             Style.HAPPY: "আজ আপনার সঙ্গে কথা বলতে {user}-এর খুব ইচ্ছে করছে!",
             Style.EXPRESSIVE: "আপনার সঙ্গে {user}-এর অনেক অনেক গল্প করার আছে!",
             Style.SAD: "আসলে, আপনার কথা {user}-এর খুব মনে পড়ছে।",

@@ -58,7 +58,7 @@ Each rule needs an automated test.
 - Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
 - Meera brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
 - Recap work runs in `after_call`, once the AI has left the room.
-- `core/language.py` lists the languages calls are offered in. One stays off while its Prism set misses any stop request or emergency. Bengali is off: a stop said in Hindi on a Bengali call can be missed.
+- `core/language.py` lists the languages calls are offered in. One stays off while its Prism set misses any stop request or emergency. People switch to Hindi on English and Bengali calls, so both also ask Prism about a stop in Hindi, and "phone mat karo" lowers the bar.
 - Every fixed line exists in every language. A missing one fails a test. The Hindi wording stays as it is.
 - `core/openings.py` holds every opening. The voice and wording go together: one recording per style. All of them disclose the AI right after the greeting and end with the same question.
 - A voice is saved only after consent (ticked box and spoken sentence). Delete it at Sarvam before its row, so that a failure never hides a voice that still exists.

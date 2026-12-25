@@ -179,7 +179,7 @@ The brief ruled out login. The user has since asked for it, so that people can c
 
 ## M10: more languages (calls built, screens next)
 
-**Calls:** Hindi and English are on. Bengali works in live tests but is switched off, because a "stop calling me" said in Hindi on a Bengali call can be missed.
+**Calls:** Hindi, English and Bengali are on in the backend. The screens come next.
 
 Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 

@@ -61,7 +61,7 @@ async def understand(
     questions = decisions.questions(state, language)
     found = await ask_safely(TIMEOUT_SECONDS, sarvam, questions, turn(said, language, asked))
     return Reading(
-        decisions.read(state, found, language),
+        decisions.read(state, found, language, said),
         decisions.is_unfinished(found),
         decisions.refuses_mood(found),
     )
@@ -70,4 +70,4 @@ async def understand(
 async def is_only_listening(sarvam: AsyncSarvamAI, said: str, language: Language) -> bool:
     questions = decisions.overlap_questions(language)
     found = await ask_safely(OVERLAP_TIMEOUT_SECONDS, sarvam, questions, turn(said, language))
-    return decisions.is_only_listening(found, language)
+    return decisions.is_only_listening(found, language, said)

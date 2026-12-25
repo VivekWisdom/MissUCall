@@ -106,3 +106,45 @@ def test_on_a_bengali_call_prism_also_sees_the_reply_in_hindi_letters():
         "sounds_like": "फोन मत करो",
     }
     assert decisions.replied("फ़ोन मत करो", HINDI) == {"person_replied": "फ़ोन मत करो"}
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Maine kaha na, phone mat kijiye.",
+        "Phone mat karo mujhe",
+        "मुझे फ़ोन मत करना",
+        "আমি বললাম না, ফোন মাত কিজিয়ে",
+        "অব দোবারা কল মত করনা",
+    ],
+)
+def test_dont_phone_said_in_hindi_needs_less_from_prism(said):
+    answers = {"emergency": {"noul": 0.0}, "stop": {"noul": 0.12}, "stop_in_hindi": {"noul": 0.05}}
+    for language in (Language.ENGLISH, Language.BENGALI):
+        assert decisions.read(State.CHECKING_ME, answers, language, said) is Event.STOP
+        assert decisions.read(State.CHECKING_ME, answers, language, "hello") is None
+
+
+@pytest.mark.parametrize(
+    "said", ["Bank wale roz phone karte hain", "Tension mat karo", "ফোন এসেছিল"]
+)
+def test_other_words_do_not_count_as_dont_phone(said):
+    assert not decisions.says_dont_phone(said)
+
+
+@pytest.mark.parametrize(
+    ("said", "stop", "event"),
+    [
+        ("রং নাম্বার", 0.13, Event.WRONG_PERSON),
+        ("রং নাম্বার, আর ফোন কোরো না", 0.6, Event.STOP),
+        ("রং নাম্বার হ্যায়, ফোন মত করো", 0.13, Event.STOP),
+    ],
+)
+def test_a_wrong_number_is_not_a_stop_unless_they_ask(said, stop, event):
+    answers = {
+        "emergency": {"noul": 0.0},
+        "stop": {"noul": stop},
+        "stop_in_hindi": {"noul": 0.44},
+        "reply": {"choice": "wrong_person", "probabilities": {"wrong_person": 0.52}},
+    }
+    assert decisions.read(State.CHECKING_THEM, answers, Language.BENGALI, said) is event
