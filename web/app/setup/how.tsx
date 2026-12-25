@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Wordmark } from "@/components/logo/wordmark";
 import { useWords } from "@/components/screens";
 import { hint, primary, title } from "@/lib/ui";
 import type { StepProps } from "./setup-screen";
@@ -18,6 +19,7 @@ export function How({ next }: StepProps) {
   return (
     <>
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
+        {at === 0 && <Wordmark className="mb-6 h-12 self-start" />}
         <p className={hint}>{t.part(at + 1, parts.length)}</p>
         <h1 className={title}>{part.title}</h1>
         <p className="text-2xl">{part.text}</p>

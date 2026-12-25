@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { hint, quiet, title } from "@/lib/ui";
 import app from "../../app.config.json";
+import { Wordmark } from "./logo/wordmark";
 import { LanguageChoice, useWords } from "./screens";
 import { TryIt } from "./try-it";
 
@@ -9,6 +10,7 @@ export function Welcome() {
   const t = useWords().welcome;
   return (
     <div className="flex flex-1 flex-col justify-between gap-8">
+      <Wordmark className="h-10 self-start" />
       <div className="flex flex-1 flex-col justify-center gap-4">
         <h1 className={title}>{t.title}</h1>
         <p className="text-xl">{t.text(app.name)}</p>

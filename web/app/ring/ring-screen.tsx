@@ -7,11 +7,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnswerHint, PracticeLanguage, usePracticeLanguage } from "@/components/call-language";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
+import { LogoMark } from "@/components/logo/logo-mark";
 import { Marked } from "@/components/marked";
 import { useWords } from "@/components/screens";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 import type { CallLanguage } from "@/lib/call-languages";
+import type { LogoState } from "@/lib/logo-motion";
 import { type Me, openingFor, type Person, type Refusal, type Style } from "@/lib/people";
 import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
 import { chip, danger, label, primary, quiet, secondary } from "@/lib/ui";
@@ -26,6 +28,26 @@ const POLL_MS = 1000;
 const LAST_WORDS_MS = 20_000;
 const WAITING: CallStatus = { state: "waiting" };
 const OUTSIDE_THEIR_TIMES = "outside_their_times";
+
+const JOIN_SECONDS = 25;
+
+/** The elephant is the AI, so it leaves the logo only once the AI has left the call. */
+function logoFor({ state, outcome }: CallStatus, aiHere: boolean): LogoState {
+  switch (state) {
+    case "waiting":
+      return "ringing";
+    case "opening":
+      return "hello";
+    case "checking_me":
+      return "join";
+    case "connected":
+      return aiHere ? "company" : "together";
+    case "ended":
+      return outcome === "connected" || outcome === "companion" ? "goodbye" : "calm";
+    default:
+      return "company";
+  }
+}
 
 /** `introducing` says which voice the AI opens in. */
 function describe(
@@ -296,6 +318,13 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between gap-8 px-6 py-14">
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
+        {call && !confirming && !cannot && !urgent && (
+          <LogoMark
+            state={logoFor(status, aiHere)}
+            left={asking ? (status.seconds_left ?? JOIN_SECONDS) / JOIN_SECONDS : 1}
+            className="mb-2 size-28"
+          />
+        )}
         <h1
           className={`text-4xl leading-tight font-semibold text-balance ${urgent ? "text-danger" : ""}`}
         >

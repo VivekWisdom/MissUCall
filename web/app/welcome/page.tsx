@@ -3,7 +3,7 @@ import { Landing } from "@/components/landing/landing";
 import app from "../../../app.config.json";
 
 export const metadata: Metadata = {
-  title: `${app.name}: ${app.tagline}`,
+  title: `${app.name}: ${app.hook}`,
   description:
     "Send someone you love a call link. When they open it, an AI says hello for you. If you’re both free, it connects you and the AI leaves. If you’re busy, an AI companion chats and tells you how they are.",
   alternates: { canonical: "/" },

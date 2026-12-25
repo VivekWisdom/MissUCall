@@ -1,6 +1,6 @@
 # MissUCall
 
-Never miss a call home.
+Call the ones you miss.
 
 You send someone you love a call link. When they open it, an AI says hello first, in a copy of your voice. If you're both free, it connects you and the AI leaves. If you're busy, an AI companion keeps them company, takes a message, and sends you a recap so that your next call is easy. The aim is more real conversations between people, not more minutes with an AI.
 

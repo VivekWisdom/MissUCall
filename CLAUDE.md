@@ -78,5 +78,6 @@ Each rule needs an automated test.
 - Relations are stored in lower case, because sentences and Meera's prompt use them. Capitalise only for display.
 - The landing page (`/welcome`) is what `/` and `/how-it-works` show without the `space` cookie, through `next.config.ts`. Every claim there and on `/privacy` must match the code: when a rule changes, change `components/landing/words.ts` too. The call languages it names come from `callLanguages` in `web/lib/words/en.ts`.
 - `web/public/example-opening.mp3` is the only audio in git: a stock voice and made-up names.
-- The product name lives only in `app.config.json`.
+- The product name lives only in `app.config.json`. The logo is drawn from outlines in `web/components/logo/shapes.ts`, so a new name needs a new drawing.
+- The elephant in the logo is Meera, the AI. `LogoMark` shows her only while the AI is in the call: use `aiHere`, not the call state alone. Hide the logo when someone may need help.
 - Never backdate or pad commits.
