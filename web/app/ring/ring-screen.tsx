@@ -10,6 +10,7 @@ import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 import { type Me, type Person, type Refusal, STYLE, type Style, WHY_NOT } from "@/lib/people";
 import { danger, hint, label, primary, quiet, secondary } from "@/lib/ui";
 import { RecapView } from "./recap";
+import { SendLink } from "./send-link";
 
 type Call = { id: string; host_key: string; person: string };
 
@@ -27,11 +28,11 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
           "The AI told them to call 112 and ended the call. Call them right away.",
         ];
       case "stopped":
-        return [`${person} asked us to stop calling`, "The app won't ring them again."];
+        return [`${person} asked us to stop calling`, "You can't call them from here again."];
       case "busy":
         return [`${person} is busy`, note ? `A better time: “${note}”` : undefined];
       case "wrong_person":
-        return [`That wasn't ${person}`, "Check who has the link before ringing again."];
+        return [`That wasn't ${person}`, "Check who has the link before you send another."];
       case "no_answer":
         return [`${person} didn't say anything`];
       case "failed":
@@ -56,7 +57,7 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
   return text[state] ?? [""];
 }
 
-/** With nobody named, it rings the practice person. */
+/** With nobody named, it calls the practice person. */
 export function RingScreen({ personId, inSetup }: { personId: string | null; inSetup: boolean }) {
   const router = useRouter();
   const { data: people, failed, reload } = useLoad<Person[]>("/api/people");
@@ -74,6 +75,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState(false);
   const [aiHere, setAiHere] = useState(true);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const roomRef = useRef<Room | null>(null);
@@ -147,6 +149,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       setStatus(WAITING);
       setSettled(false);
       setCopied(false);
+      setSent(false);
       setCall(made);
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) {
@@ -202,20 +205,25 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const cannot = refused ?? person?.cannot_ring ?? null;
   const [title, detail] = !call
     ? [
-        cannot ? `Can’t ring ${person?.name ?? "them"} now` : `Ring ${person?.name ?? "someone"}`,
+        cannot ? `Can’t call ${person?.name ?? "them"} now` : `Call ${person?.name ?? "someone"}`,
         cannot
           ? WHY_NOT[cannot]
           : person?.is_practice
             ? "This is a practice person. You play both sides of the call."
-            : "You’ll get a link to send them. They tap it to answer.",
+            : "Their phone won’t ring by itself. You get a link to send them, and they tap it to talk.",
       ]
     : asking
       ? [`${call.person} is free now. Join?`]
-      : describe(status, call.person);
+      : status.state === "waiting" && !person?.is_practice
+        ? [
+            sent ? `Waiting for ${call.person} to open the link` : `Now send ${call.person} the link`,
+            `${sent ? "Keep" : "Then come back and keep"} this page open. Once they answer and say they’re free, you get 25 seconds to join.`,
+          ]
+        : describe(status, call.person);
   const talking = status.state === "connected";
   const note = talking ? (aiHere ? "The AI is leaving." : "The AI has left the call.") : detail;
   const urgent = status.outcome === "emergency";
-  const link = call ? `/call#${call.id}` : "";
+  const link = call ? new URL(`/call#${call.id}`, window.location.href).href : "";
 
   if (!people || !person) {
     return (
@@ -294,26 +302,40 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       <div className="flex flex-col gap-3">
         {(!call || ended) && !cannot && (
           <button type="button" onClick={ring} disabled={busy} className={primary}>
-            {status.outcome === "companion" ? "Call now" : call ? "Ring again" : "Ring them"}
+            {!person.is_practice
+              ? call
+                ? "Make a new call link"
+                : "Make a call link"
+              : status.outcome === "companion"
+                ? "Call now"
+                : call
+                  ? "Ring again"
+                  : "Ring them"}
           </button>
         )}
-        {call && status.state === "waiting" && (
+        {call && status.state === "waiting" && !person.is_practice && (
+          <SendLink
+            key={call.id}
+            person={call.person}
+            link={link}
+            cloned={Boolean(style)}
+            onSent={() => setSent(true)}
+          />
+        )}
+        {call && status.state === "waiting" && person.is_practice && (
           <>
             <p className="text-lg text-muted">
-              {person.is_practice
-                ? "Open their side and answer as them, in Hindi. Use headphones, or open the link on your phone, so the two sides don’t echo."
-                : `Send ${person.name} this link. It works for an hour.`}
+              Open their side and answer as them, in Hindi. Use headphones, or open the link on your
+              phone, so the two sides don’t echo.
             </p>
-            {person.is_practice && (
-              <a href={link} target="_blank" rel="noreferrer" className={secondary}>
-                Open their side
-              </a>
-            )}
+            <a href={link} target="_blank" rel="noreferrer" className={secondary}>
+              Open their side
+            </a>
             <button
               type="button"
               className={secondary}
               onClick={async () => {
-                await navigator.clipboard.writeText(new URL(link, window.location.href).href);
+                await navigator.clipboard.writeText(link);
                 setCopied(true);
               }}
             >
