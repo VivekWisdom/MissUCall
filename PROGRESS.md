@@ -32,8 +32,8 @@
 - **M10, calls in three languages.** Each person has a language for their calls: Hindi, English or Bengali. The messages to send and the page they open follow it, and a practice call can be tried in any of the three.
 - **M10, the user's screens in Bengali.** The user picks English or Bengali for setup, Today, People, My voice and calling. The landing and privacy pages stay in English, and so do the notes Jumbo's chats leave. No fluent speaker has checked the Bengali yet, and the app says so.
 - **New logo and tagline,** by the user: an elephant whose trunk is the U. The AI is now called Jumbo, after it.
-- **M12 built.** Six age groups change how Jumbo talks, with a switch each for speaking slower and waiting longer. Under 18 it never chats, and a parent has to agree too.
-- **Landing page redrawn around the logo.** Jumbo holds up the string between the two cups, and ducks out when it pulls tight.
+- **M12 is online.** Six age groups change how Jumbo talks, with a switch each for speaking slower and waiting longer. Under 18 it never chats, and a parent has to agree too.
+- **Landing page redrawn around the logo.** Jumbo holds up the string between the two cups, and ducks out when it pulls tight. It is online, and an under-18 call and a Bengali one were run on the public link.
 - **Bug found on the public link, and fixed:** a status update that hung could leave the person listening to silence instead of the opening, or of the line that says to call 112. The AI now gives up on the update after 3 seconds and speaks.
 
 ## Measured with synthetic callers in a quiet setting
@@ -48,6 +48,7 @@
 ## Known gaps
 - Not tried yet with real people, noisy rooms or strong accents. Neither the 10-minute limit nor the visitors' 5-minute one has been run live.
 - A roundabout request such as "why tell anyone how I seem?" does not turn off the mood note. A direct one does. The user can also turn it off on the person's page.
+- If someone says fewer than 12 words, the recap keeps only direct messages, because the model makes up news from less.
 - A private thing is not saved, so Jumbo forgets it too.
 - When someone keeps one worry private, the recap sometimes holds back a harmless one too.
 - Jumbo sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
