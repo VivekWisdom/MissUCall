@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { WORDS } from "./words";
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly detail: unknown,
+    /** Which problem a recording has. */
+    readonly code?: unknown,
   ) {
     super(`HTTP ${status}`);
   }
@@ -23,7 +26,7 @@ export async function api<T = void>(
   });
   if (!response.ok) {
     const found = await response.json().catch(() => null);
-    throw new ApiError(response.status, found?.detail);
+    throw new ApiError(response.status, found?.detail, found?.code);
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }
@@ -37,27 +40,27 @@ export async function loadSound(path: string) {
   return URL.createObjectURL(await response.blob());
 }
 
-/** What to tell the user. Recordings come back with a list of plain reasons. */
-export function explain(error: unknown, otherwise: string) {
-  const limit = limitReached(error);
+// Screens that don't pass their words yet get English. Drop the default once they all do.
+const ENGLISH = WORDS.en;
+
+/** What to tell the user. Recordings come back with a list of plain reasons, and a code. */
+export function explain(error: unknown, otherwise: string, t = ENGLISH) {
+  const limit = limitReached(error, t);
   if (limit) return limit;
   if (error instanceof ApiError && Array.isArray(error.detail)) {
+    const { code } = error;
+    if (code === "unreadable" || code === "length" || code === "no_consent") return t.record[code];
     const reasons = error.detail.filter((reason) => typeof reason === "string");
-    if (reasons.length) return reasons.join(" ");
+    if (reasons.length) return t.record.refused(reasons.join(" "));
   }
   return otherwise;
 }
 
-const LIMITS: Record<string, string> = {
-  visitor_limit: "You’ve reached today’s limit for this demo. Try again tomorrow.",
-  everyone_limit: "This demo has reached its limit for today. Try again tomorrow.",
-  busy: "All lines are busy right now. Try again in a few minutes.",
-};
-
 /** The message when a limit was reached, or null for any other problem. */
-export function limitReached(error: unknown) {
+export function limitReached(error: unknown, t = ENGLISH) {
   if (!(error instanceof ApiError) || error.status !== 429) return null;
-  return LIMITS[String(error.detail)] ?? LIMITS.busy;
+  const limits: Record<string, string> = t.limits;
+  return limits[String(error.detail)] ?? t.limits.busy;
 }
 
 export function useLoad<T>(path: string) {

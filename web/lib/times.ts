@@ -1,3 +1,5 @@
+import { WORDS, type Words } from "./words";
+
 /** The person's own clock and calendar: "HH:MM" and "YYYY-MM-DD" where they live. */
 export type Times = {
   usual: { days: number[]; from: string; to: string }[]; // Monday is 0
@@ -8,11 +10,18 @@ export type Times = {
 export type Slot = { start: string; end: string };
 
 export const NO_TIMES: Times = { usual: [], once: [], away: [] };
-export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const OPENS = "09:00";
 export const CLOSES = "20:00";
 export const INDIA = "Asia/Kolkata";
 const DAY_MS = 86_400_000;
+// For screens that don't pass their words yet. Delete it once they all do.
+const ENGLISH = WORDS.en;
+
+/** "Mon" to "Sun". 1 January 2024 was a Monday. */
+export function dayNames(t: Words) {
+  const day = new Intl.DateTimeFormat(t.locale, { weekday: "short", timeZone: "UTC" });
+  return [1, 2, 3, 4, 5, 6, 7].map((date) => day.format(Date.UTC(2024, 0, date)));
+}
 
 /** Browsers still use an old name for India's zone, which would show up as a second one. */
 export function zoneName(zone: string) {
@@ -63,39 +72,42 @@ export function sameClock(zone: string, moment = new Date()) {
   return ahead(zone, moment) === ahead(ownZone(), moment);
 }
 
-/** "6 PM" or "6:30 PM". */
-export function clockIn(zone: string, moment = new Date()) {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: zone,
-    hour: "numeric",
-    minute: "2-digit",
-  })
-    .format(moment)
-    .replace(":00", "");
+/** "6 PM" or "6:30 PM", and "সন্ধ্যা ৬টা" or "সন্ধ্যা ৬:৩০" in Bengali. */
+export function clockIn(zone: string, moment = new Date(), t = ENGLISH) {
+  const time = { timeZone: zone, hour: "numeric", minute: "2-digit" } as const;
+  if (t.language === "en") {
+    return new Intl.DateTimeFormat("en-US", time).format(moment).replace(":00", "");
+  }
+  const parts = new Intl.DateTimeFormat(t.locale, { ...time, hour12: true, dayPeriod: "short" })
+    .formatToParts(moment);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  // Intl puts the part of the day last, and has a bookish word for night.
+  const day = get("dayPeriod").replace("রাত্রি", "রাত");
+  return `${day} ${get("hour")}${get("minute") === "০০" ? "টা" : `:${get("minute")}`}`;
 }
 
-function clockText(clock: string) {
-  return clockIn("UTC", new Date(`2000-01-01T${clock}:00Z`));
+function clockText(clock: string, t: Words) {
+  return clockIn("UTC", new Date(`2000-01-01T${clock}:00Z`), t);
 }
 
-export function fromTo({ from, to }: { from: string; to: string }) {
-  return `${clockText(from)} to ${clockText(to)}`;
+export function fromTo({ from, to }: { from: string; to: string }, t: Words) {
+  return t.times.fromTo(clockText(from, t), clockText(to, t));
 }
 
-export function slotIn(zone: string, { start, end }: Slot) {
-  return `${clockIn(zone, new Date(start))} to ${clockIn(zone, new Date(end))}`;
+export function slotIn(zone: string, { start, end }: Slot, t = ENGLISH) {
+  return t.times.fromTo(clockIn(zone, new Date(start), t), clockIn(zone, new Date(end), t));
 }
 
 /** "today", "tomorrow" or "on Sunday, 27 December", by the calendar in that zone. */
-export function dayIn(zone: string, moment: Date) {
+export function dayIn(zone: string, moment: Date, t = ENGLISH) {
   const date = dateIn(zone, moment);
   const today = dateIn(zone);
-  if (date === today) return "today";
-  return date === laterDate(today, 1) ? "tomorrow" : `on ${dateText(date)}`;
+  if (date === today) return t.times.today;
+  return date === laterDate(today, 1) ? t.times.tomorrow : t.times.onDate(dateText(date, t));
 }
 
-export function dateText(date: string) {
-  return new Date(date).toLocaleDateString("en-IN", {
+export function dateText(date: string, t: Words) {
+  return new Date(date).toLocaleDateString(t.locale, {
     timeZone: "UTC",
     weekday: "long",
     day: "numeric",
@@ -103,24 +115,30 @@ export function dateText(date: string) {
   });
 }
 
-export function daysText(days: number[]) {
+export function daysText(days: number[], t: Words) {
   const chosen = [...days].sort((a, b) => a - b);
-  if (chosen.length === 7) return "Every day";
-  if (chosen.join() === "0,1,2,3,4") return "Monday to Friday";
-  if (chosen.join() === "5,6") return "Weekends";
-  return chosen.map((day) => DAYS[day]).join(", ");
+  if (chosen.length === 7) return t.times.everyDay;
+  if (chosen.join() === "0,1,2,3,4") return t.times.weekdays;
+  if (chosen.join() === "5,6") return t.times.weekends;
+  const names = dayNames(t);
+  return chosen.map((day) => names[day]).join(", ");
 }
 
 /** The user's own time for one of theirs, or null when both clocks show the same. */
-export function forYou(date: string, { from, to }: { from: string; to: string }, zone: string) {
+export function forYou(
+  date: string,
+  { from, to }: { from: string; to: string },
+  zone: string,
+  t: Words,
+) {
   if (!date || !from || !to) return null; // still being filled in
   const start = momentOf(date, from, zone);
   const end = momentOf(date, to, zone);
   if (sameClock(zone, start)) return null;
   const mine = ownZone();
   const day = dateIn(mine, start);
-  const shift = day === date ? "" : day < date ? ", the day before" : ", the day after";
-  return `For you: ${clockIn(mine, start)} to ${clockIn(mine, end)}${shift}`;
+  const shift = day === date ? 0 : day < date ? -1 : 1;
+  return t.times.forYou(clockIn(mine, start, t), clockIn(mine, end, t), shift);
 }
 
 /** The next date there that falls on one of these days. Clocks can change, so it matters which. */
@@ -132,15 +150,15 @@ export function nextDate(days: number[], zone: string) {
 }
 
 /** What to put right before saving, or null. The API checks again. */
-export function problemWith({ usual, once, away }: Times) {
-  if (usual.some(({ days }) => !days.length)) return "Choose at least one day for each usual time.";
+export function problemWith({ usual, once, away }: Times, { times: t } = ENGLISH) {
+  if (usual.some(({ days }) => !days.length)) return t.noDays;
   for (const { from, to } of [...usual, ...once]) {
-    if (!from || !to) return "Fill in both times, or remove that one.";
-    if (from < OPENS || to > CLOSES) return "Calls are only between 9 AM and 8 PM where they live.";
-    if (to <= from) return "Each time has to end after it starts.";
+    if (!from || !to) return t.noClock;
+    if (from < OPENS || to > CLOSES) return t.outsideHours;
+    if (to <= from) return t.wrongOrder;
   }
-  if (once.some(({ date }) => !date)) return "Choose a date, or remove that one.";
-  if (away.some(({ from, to }) => !from || !to)) return "Fill in both dates, or remove them.";
-  if (away.some(({ from, to }) => to < from)) return "The last date has to come after the first.";
+  if (once.some(({ date }) => !date)) return t.noDate;
+  if (away.some(({ from, to }) => !from || !to)) return t.noDates;
+  if (away.some(({ from, to }) => to < from)) return t.wrongDates;
   return null;
 }
