@@ -2,7 +2,6 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -18,7 +17,8 @@ import { type Language, WORDS, type Words } from "@/lib/words";
 const KEY = "language";
 const watching = new Set<() => void>();
 
-function remembered(): Language {
+/** The language this browser last showed the screens in, even where the page itself is English. */
+export function remembered(): Language {
   try {
     return localStorage.getItem(KEY) === "bn" ? "bn" : "en";
   } catch {
@@ -26,7 +26,7 @@ function remembered(): Language {
   }
 }
 
-function remember(language: Language) {
+export function remember(language: Language) {
   try {
     if (language === "en") localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, language);
@@ -48,8 +48,22 @@ function watch(changed: () => void) {
 // Pages are made beforehand in English. Hides that until React has put the Bengali in.
 const HIDE_ENGLISH = `try{if(localStorage.getItem("${KEY}")==="bn")document.currentScript.parentElement.style.visibility="hidden"}catch{}`;
 
+// So that an answer from before a choice was saved can't undo that choice.
+let saving = 0;
+let saves = 0;
+
+async function save(language: Language) {
+  saving += 1;
+  try {
+    await api("/api/me", { method: "PATCH", json: { language } });
+  } finally {
+    saving -= 1;
+    saves += 1;
+  }
+}
+
 /** Whether we are inside `Screens`, and whether this browser has a space to save a choice in. */
-const Inside = createContext({ screens: false, hasSpace: false, forget: () => {} });
+const Inside = createContext({ screens: false, hasSpace: false });
 
 /** Reads the browser itself, so that parts of a page React wakes later still start in English. */
 function useLanguage() {
@@ -60,11 +74,6 @@ function useLanguage() {
 export function useWords(): Words {
   const language = useLanguage();
   return WORDS[useContext(Inside).screens ? language : "en"];
-}
-
-/** For after everything about the user is deleted: this browser forgets the language too. */
-export function useForgetLanguage() {
-  return useContext(Inside).forget;
 }
 
 /**
@@ -84,15 +93,15 @@ export function Both({ text }: { text: (t: Words) => string }) {
 export function Screens({ children }: { children: React.ReactNode }) {
   const language = useLanguage();
   const [hasSpace, setHasSpace] = useState(false);
-  const [turn, setTurn] = useState(0);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
+    const before = saves;
     api<{ language: Language }>("/api/me").then(
       (me) => {
         if (!active) return;
-        remember(me.language);
+        if (!saving && saves === before) remember(me.language);
         setHasSpace(true);
       },
       () => {}, // nobody's space yet, or offline: the page itself says so
@@ -101,11 +110,6 @@ export function Screens({ children }: { children: React.ReactNode }) {
       active = false;
       setHasSpace(false); // coming back asks again, so an old answer can't undo a new choice
     };
-  }, [turn]);
-
-  const forget = useCallback(() => {
-    remember("en");
-    setTurn((now) => now + 1); // asks again, because the space may be gone
   }, []);
 
   useLayoutEffect(() => {
@@ -119,7 +123,7 @@ export function Screens({ children }: { children: React.ReactNode }) {
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: HIDE_ENGLISH }}
       />
-      <Inside value={{ screens: true, hasSpace, forget }}>{children}</Inside>
+      <Inside value={{ screens: true, hasSpace }}>{children}</Inside>
     </div>
   );
 }
@@ -129,21 +133,30 @@ const CHOICES: [Language, string][] = [
   ["bn", "বাংলা (নতুন)"],
 ];
 
-/** Changes the language of the screens. Calls have their own, on each person. */
-export function LanguageChoice() {
+/**
+ * Changes the language of the screens. Calls have their own, on each person. Without a space the
+ * choice stays in this browser, and `TryIt` saves it with the space it opens.
+ */
+export function LanguageChoice({ withoutSpace = false }: { withoutSpace?: boolean }) {
   const t = useWords();
   const { hasSpace } = useContext(Inside);
+  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (!hasSpace) return null;
+  if (!hasSpace && !withoutSpace) return null;
 
   async function choose(language: Language) {
+    if (busy) return;
     setFailed(false);
     remember(language);
+    if (withoutSpace) return;
+    setBusy(true);
     try {
-      await api("/api/me", { method: "PATCH", json: { language } });
+      await save(language);
     } catch {
       remember(t.language);
       setFailed(true);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -156,6 +169,7 @@ export function LanguageChoice() {
             type="button"
             lang={language}
             aria-pressed={language === t.language}
+            aria-disabled={busy}
             onClick={() => void choose(language)}
             className="min-h-12 flex-1 rounded-full border-2 border-foreground/20 px-3 text-lg font-semibold focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground aria-pressed:border-accent aria-pressed:text-accent"
           >

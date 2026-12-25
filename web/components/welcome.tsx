@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { hint, quiet, title } from "@/lib/ui";
 import app from "../../app.config.json";
-import { useWords } from "./screens";
+import { LanguageChoice, useWords } from "./screens";
 import { TryIt } from "./try-it";
 
 /** A short way in, for someone who opens a page inside the app without a space. */
@@ -19,6 +19,7 @@ export function Welcome() {
           {t.whatIs(app.name)}
         </Link>
         <p className={hint}>{t.kept}</p>
+        <LanguageChoice withoutSpace />
       </div>
     </div>
   );

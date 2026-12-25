@@ -79,8 +79,8 @@ export function clockIn(zone: string, moment = new Date(), t: Words) {
   const parts = new Intl.DateTimeFormat(t.locale, { ...time, hour12: true, dayPeriod: "short" })
     .formatToParts(moment);
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  // Intl puts the part of the day last, and has a bookish word for night.
-  const day = get("dayPeriod").replace("রাত্রি", "রাত");
+  // Intl puts the part of the day last, and has bookish words for night and late afternoon.
+  const day = get("dayPeriod").replace("রাত্রি", "রাত").replace("বিকাল", "বিকেল");
   return `${day} ${get("hour")}${get("minute") === "০০" ? "টা" : `:${get("minute")}`}`;
 }
 

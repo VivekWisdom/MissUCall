@@ -188,7 +188,7 @@ def test_instructions_carry_the_safety_rules(language):
         (
             Language.BENGALI,
             ("আমাদের কথাগুলো", "আমি রোহন-কে জানাব", "জানাতে না চাইলে, আমাকে শুধু বলে দেবেন"),
-            "মন কেমন আছে",
+            "মন কেমন মনে হয়",
         ),
     ],
 )

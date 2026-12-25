@@ -40,7 +40,8 @@ export function TheirTimes({ person, better, busy, onSave }: Props) {
   const words = useWords();
   const t = words.theirTimes;
   const [editing, setEditing] = useState<Times | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+  const problem = checked && editing && problemWith(editing, words);
   const { availability: times, timezone: zone } = person;
   const empty = !times.usual.length && !times.once.length && !times.away.length;
 
@@ -50,9 +51,8 @@ export function TheirTimes({ person, better, busy, onSave }: Props) {
   function save(event: FormEvent) {
     event.preventDefault();
     if (!editing) return;
-    const found = problemWith(editing, words);
-    setProblem(found);
-    if (!found) onSave(editing, () => setEditing(null));
+    setChecked(true);
+    if (!problemWith(editing, words)) onSave(editing, () => setEditing(null));
   }
 
   return (
@@ -65,7 +65,7 @@ export function TheirTimes({ person, better, busy, onSave }: Props) {
             value={editing}
             onChange={(changed) => {
               setEditing(changed);
-              setProblem(null);
+              setChecked(false);
             }}
             zone={zone}
           />
@@ -135,7 +135,7 @@ export function TheirTimes({ person, better, busy, onSave }: Props) {
             type="button"
             className={secondary}
             onClick={() => {
-              setProblem(null);
+              setChecked(false);
               setEditing(times);
             }}
           >

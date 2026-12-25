@@ -96,6 +96,7 @@ def claims(access):
 
 def test_answering_opens_one_room_for_the_microphone_only(client):
     call = client.post("/api/calls").json()
+    assert call["language"] == "hi"  # the link follows what is saved, not what a page last showed
     found = claims(client.post(f"/api/calls/{call['id']}/answer").json())
     assert found["sub"] == "relative"
     assert found["video"]["room"] == f"call-{call['id']}"

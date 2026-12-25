@@ -186,7 +186,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           json: { opening_style: picked },
         });
       }
-      const made = await api<Omit<Call, "language">>("/api/calls", {
+      const made = await api<Call>("/api/calls", {
         method: "POST",
         json: { person_id: person.id, confirmed },
       });
@@ -195,7 +195,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       setSettled(false);
       setCopied(false);
       setSent(false);
-      setCall({ ...made, language: practice.language });
+      setCall(made);
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) {
         setCall(null);

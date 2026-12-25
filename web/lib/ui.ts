@@ -1,6 +1,6 @@
 const focus =
   "focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground";
-const pill = `flex w-full items-center justify-center rounded-full px-8 text-center font-semibold disabled:opacity-60 ${focus}`;
+const pill = `flex w-full items-center justify-center rounded-full px-8 py-2 text-center font-semibold disabled:opacity-60 ${focus}`;
 
 export const primary = `${pill} min-h-16 bg-accent text-2xl text-white`;
 export const danger = `${pill} min-h-16 bg-danger text-2xl text-white`;

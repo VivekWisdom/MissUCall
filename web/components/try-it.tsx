@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, limitReached } from "@/lib/api";
 import { primary } from "@/lib/ui";
-import { useWords } from "./screens";
+import { remembered, useWords } from "./screens";
 
 const OWNER = "#code=";
 
@@ -13,7 +13,7 @@ function enter(to?: string) {
   else window.location.reload();
 }
 
-/** Opens a private space, in the language this button is shown in. Nothing is stored about anyone until they press this. */
+/** Opens a private space, in the language last used here. Nothing is stored about anyone until they press this. */
 export function TryIt({ to, className = "" }: { to?: string; className?: string }) {
   const t = useWords();
   const [busy, setBusy] = useState(false);
@@ -35,9 +35,8 @@ export function TryIt({ to, className = "" }: { to?: string; className?: string 
     setError(null);
     try {
       await api("/api/visit", { method: "POST" });
-      if (t.language !== "en") {
-        await api("/api/me", { method: "PATCH", json: { language: t.language } });
-      }
+      const language = remembered();
+      if (language !== "en") await api("/api/me", { method: "PATCH", json: { language } });
       enter(to);
     } catch (reason) {
       setError(limitReached(reason, t) ?? t.welcome.failed);

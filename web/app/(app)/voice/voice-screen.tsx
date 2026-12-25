@@ -6,37 +6,38 @@ import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { RecordStyle } from "@/components/record-style";
-import { useForgetLanguage, useWords } from "@/components/screens";
+import { remember, useWords } from "@/components/screens";
 import { VoiceConsent } from "@/components/voice-consent";
-import { ApiError, api, explain, loadSound, useLoad } from "@/lib/api";
+import { api, explain, loadSound, useLoad } from "@/lib/api";
 import { type Me, openingFor, type Person, type Style } from "@/lib/people";
 import { field, heading, hint, label, quiet, secondary, title } from "@/lib/ui";
+import type { Words } from "@/lib/words";
+
+/** Worked out while showing it, so that it follows a change of language. */
+type Say = (t: Words) => string;
 
 export function VoiceScreen() {
   const words = useWords();
   const t = words.voice;
-  const forgetLanguage = useForgetLanguage();
   const { data: me, failed, reload } = useLoad<Me>("/api/me");
   const { data: people } = useLoad<Person[]>("/api/people");
   const [recording, setRecording] = useState<Style | null>(null);
   const [heard, setHeard] = useState<{ style: Style; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ reason: unknown; otherwise: Say } | null>(null);
 
-  // Once everything is deleted, a visitor's space is gone while this page is still open.
-  const gone = failed instanceof ApiError && failed.status === 401;
-  if (!me || gone) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
+  if (!me) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
 
   // Written for the same person that "Hear it" speaks to.
   const openings = me.styles.map((one) => ({ ...one, ...openingFor(one, me, people?.[0]) }));
 
-  async function send(change: () => Promise<void>, otherwise: string) {
+  async function send(change: () => Promise<void>, otherwise: Say) {
     setBusy(true);
     setError(null);
     try {
       await change();
     } catch (reason) {
-      setError(explain(reason, otherwise, words));
+      setError({ reason, otherwise });
     } finally {
       setBusy(false);
     }
@@ -49,7 +50,7 @@ export function VoiceScreen() {
       await api("/api/me", { method: "PATCH", json: { name } });
       setHeard(null);
       reload();
-    }, words.yourNameDidntSave);
+    }, (t) => t.yourNameDidntSave);
   }
 
   function hear(style: Style) {
@@ -59,7 +60,7 @@ export function VoiceScreen() {
       const url = await loadSound(`/api/me/voices/${style}/opening?person_id=${person.id}`);
       if (heard) URL.revokeObjectURL(heard.url);
       setHeard({ style, url });
-    }, words.openingFailed);
+    }, (t) => t.openingFailed);
   }
 
   return (
@@ -92,7 +93,7 @@ export function VoiceScreen() {
 
       {error && (
         <p role="alert" className="text-xl text-danger">
-          {error}
+          {explain(error.reason, error.otherwise(words), words)}
         </p>
       )}
 
@@ -155,7 +156,7 @@ export function VoiceScreen() {
                             await api(`/api/me/voices/${style}`, { method: "DELETE" });
                             setHeard(null);
                             reload();
-                          }, t.removeFailed)
+                          }, (t) => t.voice.removeFailed)
                         }
                       />
                     </div>
@@ -179,10 +180,9 @@ export function VoiceScreen() {
         onConfirm={() =>
           send(async () => {
             await api("/api/me", { method: "DELETE" });
-            forgetLanguage();
-            setHeard(null);
-            reload();
-          }, t.forgetMeFailed)
+            remember("en");
+            window.location.reload(); // so that Back can't show pages kept from before
+          }, (t) => t.voice.forgetMeFailed)
         }
       />
       <p className="flex justify-center gap-8">

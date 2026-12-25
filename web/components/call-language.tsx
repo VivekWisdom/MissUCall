@@ -50,6 +50,12 @@ export function usePracticeLanguage(person: Person | undefined, reload: () => vo
   const [picked, setPicked] = useState<CallLanguage | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [seen, setSeen] = useState(person);
+  if (person !== seen && !saving) {
+    // Loaded again, perhaps after a change on their own page: what is saved counts.
+    setSeen(person);
+    setPicked(null);
+  }
   const language = picked ?? person?.language ?? "hi";
 
   async function pick(wanted: CallLanguage) {

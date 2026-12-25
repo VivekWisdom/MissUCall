@@ -7,7 +7,7 @@ import { LoadFailed } from "@/components/load-failed";
 import { GoodToday } from "@/components/good-today";
 import { Loading } from "@/components/loading";
 import { useWords } from "@/components/screens";
-import { ApiError, api, useLoad } from "@/lib/api";
+import { api, useLoad } from "@/lib/api";
 import type { Person } from "@/lib/people";
 import { danger, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import type { Words } from "@/lib/words";
@@ -67,9 +67,7 @@ export function TodayScreen() {
     };
   }, [reload]);
 
-  // A space can also expire while the page is open.
-  const expired = failed instanceof ApiError && failed.status === 401;
-  if (!data || expired) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
+  if (!data) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
 
   if (settingUp) return <Loading />;
 

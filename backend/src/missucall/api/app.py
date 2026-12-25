@@ -62,6 +62,7 @@ class NewCall(BaseModel):
     id: UUID
     host_key: str
     person: str
+    language: Language  # of the call, for the link
 
 
 class Access(BaseModel):
@@ -328,7 +329,9 @@ async def start_call(user: MyUser, ring: Ring | None = None) -> NewCall:
     if availability.suits_now(person, datetime.now(UTC)) is False and not confirmed:
         raise HTTPException(409, OUTSIDE_THEIR_TIMES)
     call_id = await store.new_call(person.id)
-    return NewCall(id=call_id, host_key=host_key(call_id), person=person.name)
+    return NewCall(
+        id=call_id, host_key=host_key(call_id), person=person.name, language=person.language
+    )
 
 
 @app.post("/api/calls/{call_id}/answer")

@@ -79,7 +79,8 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
     ...new Set([...Intl.supportedValuesOf("timeZone").map(zoneName), ...(zone ? [zone] : [])]),
   ].sort();
   const [times, setTimes] = useState<Times>(NO_TIMES);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+  const problem = checked && problemWith(times, words);
   // Once they're added, their page has a place for these.
   const asksTimes = !short && !person;
   const chosen = me?.styles.find((one) => one.style === style);
@@ -99,9 +100,8 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
       values.opening_style = style;
     }
     if (asksTimes) {
-      const found = problemWith(times, words);
-      setProblem(found);
-      if (found) return;
+      setChecked(true);
+      if (problemWith(times, words)) return;
       values.availability = times;
     }
     if (form.get("last_talked_on")) values.last_talked_on = form.get("last_talked_on");
@@ -240,7 +240,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
             value={times}
             onChange={(changed) => {
               setTimes(changed);
-              setProblem(null);
+              setChecked(false);
             }}
             zone={zone}
           />

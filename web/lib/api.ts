@@ -73,7 +73,12 @@ export function useLoad<T>(path: string) {
         setData(found);
         setFailed(null);
       },
-      (error) => active && setFailed(error instanceof ApiError ? error : true),
+      (error) => {
+        if (!active) return;
+        // The space is gone, so nothing from it may stay on the screen.
+        if (error instanceof ApiError && error.status === 401) setData(null);
+        setFailed(error instanceof ApiError ? error : true);
+      },
     );
     return () => {
       active = false;

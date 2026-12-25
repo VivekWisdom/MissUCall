@@ -12,7 +12,7 @@ export function NewPerson() {
   const router = useRouter();
   const t = useWords();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<unknown>(null);
 
   async function add(values: Record<string, unknown>) {
     setBusy(true);
@@ -21,7 +21,7 @@ export function NewPerson() {
       const made = await api<Person>("/api/people", { method: "POST", json: values });
       router.push(`/people/${made.id}`);
     } catch (error) {
-      setFailed(explain(error, t.nameDidntSave, t));
+      setFailed(error);
     } finally {
       setBusy(false);
     }
@@ -31,9 +31,9 @@ export function NewPerson() {
     <>
       <h1 className={title}>{t.addSomeone}</h1>
       <PersonForm busy={busy} submit={t.addThem} onSubmit={add} />
-      {failed && (
+      {failed !== null && (
         <p role="alert" className="text-xl text-danger">
-          {failed}
+          {explain(failed, t.nameDidntSave, t)}
         </p>
       )}
     </>

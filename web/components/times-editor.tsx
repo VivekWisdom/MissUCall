@@ -22,7 +22,7 @@ type Props = {
 
 const card = "flex min-w-0 flex-col gap-4 rounded-2xl border-2 border-foreground/20 p-3";
 const day =
-  "flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-foreground/20 text-lg font-semibold has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground";
+  "flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-foreground/20 text-lg font-semibold max-[359px]:in-[[lang=bn]]:text-sm has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground";
 const ALL = [0, 1, 2, 3, 4, 5, 6];
 
 function Pick({
