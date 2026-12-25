@@ -1,6 +1,9 @@
 import type { Language } from ".";
 
-/** Every word on the screens, in English. `bn.ts` has the same keys, or the type check fails. */
+/**
+ * Every word on the screens, in English. `bn.ts` has the same keys, or the type check fails.
+ * [Square brackets] mark a link, a name in bold or words in another language: see `Marked`.
+ */
 export const en = {
   language: "en" as Language,
   locale: "en-IN",
@@ -9,11 +12,22 @@ export const en = {
   next: "Next",
   back: "Back",
   cancel: "Cancel",
+  save: "Save",
   tryAgain: "Try again",
   didntSave: "That didn’t save. Try again.",
   practiceCall: "Start a practice call",
   sendLink: "Send them a call link",
   addSomeone: "Add someone",
+  addThem: "Add them",
+  nameDidntSave: "That didn’t save. Use a plain name without punctuation, then try again.",
+  yourNameDidntSave: "That name didn’t save. Use a plain name without punctuation.",
+  personGone: "This person isn’t here any more.",
+  backToPeople: "Back to People",
+  oneMoment: "One moment…",
+  hearIt: "Hear it",
+  openingFailed: "The opening couldn’t be made just now. Try again in a moment.",
+  copyLink: "Copy link",
+  copied: "Copied",
   /** Between choices, as in "9 AM to 10 AM, or 2 PM to 3 PM". */
   or: ", or ",
   /** Shown above text a model wrote in English. Empty when that needs no saying. */
@@ -87,7 +101,8 @@ export const en = {
     stopped: "They asked for no more calls from this app, so you can’t call them here.",
     no_consent: "You can call them from here once they’ve said yes to it.",
     outside_hours: "Calls from here are only between 9 AM and 8 PM where they live.",
-    language_off: "Calls in their language are switched off for now.",
+    language_off:
+      "Calls in their language are switched off for now. You can choose another one in their details.",
   },
 
   people: {
@@ -127,6 +142,245 @@ export const en = {
     "sister-in-law": "Sister-in-law",
     "brother-in-law": "Brother-in-law",
     friend: "Friend",
+  },
+
+  /** The languages a call can be in. `lib/call-languages.ts` has the rest about them. */
+  callLanguages: { hi: "Hindi", en: "English", bn: "Bengali" },
+  callLanguage: {
+    newName: (language: string) => `${language} (new)`,
+    isNew: (language: string) =>
+      `${language} is new. No fluent speaker has checked it yet.`,
+    tryWhich: "Which language would you like to try?",
+    answerAs: (person: string, language: string, yes: string) =>
+      `Answer as ${person}, in ${language}. If it asks whether you’re free, say “[${yes}]”.`,
+  },
+
+  /** The ways a call can open. */
+  styles: {
+    warm: "Warm",
+    neutral: "Neutral",
+    happy: "Happy",
+    expressive: "Expressive",
+    sad: "Sad",
+  },
+
+  personForm: {
+    name: "What do you call them?",
+    /** By the language of their calls, with a name in its letters. */
+    nameHint: {
+      hi: (like: string) => `The AI says this too. Hindi script sounds best, like [${like}].`,
+      en: (like: string) => `The AI says this too. English letters sound best, like [${like}].`,
+      bn: (like: string) => `The AI says this too. Bengali script sounds best, like [${like}].`,
+    },
+    callLanguage: "Language of their calls",
+    relation: "They are your…",
+    choose: "Choose",
+    someoneElse: "Someone else",
+    whoAreThey: "Who are they to you?",
+    whoAreTheyHint: "For example, neighbour or teacher.",
+    age: "Their age",
+    adult: "18 or over",
+    minor: "Under 18",
+    lastTalked: "When did you last talk?",
+    lastTalkedKeep: "Leave this empty to keep what’s there.",
+    lastTalkedUnknown: "Leave this empty if you don’t remember.",
+    howOften: "How often do you want to talk?",
+    every: (days: number) => {
+      if (days === 1) return "Every day";
+      if (days === 3) return "Every three days";
+      if (days === 7) return "Every week";
+      if (days === 14) return "Every two weeks";
+      return days === 30 ? "Every month" : `Every ${days} days`;
+    },
+    zone: "Their time zone",
+    clockThere: (time: string) => `It’s ${time} there now.`,
+    chooseZone: "Choose where they live",
+    likely: "Likely",
+    allZones: "All",
+    india: (zone: string) => `India (${zone})`,
+    indiaLikeYou: (zone: string) => `India, same as you (${zone})`,
+    whereYouAre: (zone: string) => `Where you are (${zone})`,
+    timesLater: "You can add the times that suit them later, on their page.",
+    times: "When suits them?",
+    timesNotSure: "Not sure yet? Leave this empty and add their times later.",
+    opens: "How the call opens",
+    otherVoiceUsed:
+      "You haven’t recorded this one, so another of your voices is used. Record it in My voice.",
+    aiVoiceUsed: "You haven’t recorded your voice, so an AI voice is used. Record yours in My voice.",
+    moodRefused: "They asked us not to note their mood, so we don’t.",
+    noteMood: "Note their mood after a chat with Meera",
+    noteMoodHint: "She tells them first, and they can say no.",
+  },
+
+  person: {
+    practice: (talked: string) => `Practice person, played by you. ${talked}.`,
+    yours: (relation: string, talked: string) => `Your ${relation}. ${talked}.`,
+    askFirst: "Ask them first",
+    talkedToday: "We talked today",
+    moodLately: "Mood lately",
+    moodLatelyHint: "From what they said, oldest first.",
+    stories: "Stories they told",
+    chats: "Chats with Meera",
+    samples: "The samples are made up, so you can see how this looks. Your own chats appear here too.",
+    sample: "Sample",
+    details: "Their details",
+    edit: "Edit their details",
+    noLongerAgrees: "They no longer agree to calls",
+    noLongerAgreesWarning: (name: string) =>
+      `You can’t call ${name} from this app until they say yes again.`,
+    takeBackYes: "Take back their yes",
+    startOver: "Start over",
+    startOverWarning: "This deletes every practice call, recap and memory. It can’t be undone.",
+    remove: (name: string) => `Delete ${name}`,
+    removeWarning: (name: string) =>
+      `This deletes ${name} with every call, recap and memory. It can’t be undone.`,
+    deleteEverything: "Delete everything",
+  },
+
+  askFirst: {
+    /** What to tell them. A mood is noted only for adults. */
+    adult:
+      "Tell them you’ll sometimes send a link for a call. When they open it, an AI speaks first, maybe in a copy of your voice, and always says it’s an AI. It passes on what they share and how they seem, except what they ask it to keep. They can say “stop calling me” at any time.",
+    minor:
+      "Tell them you’ll sometimes send a link for a call. When they open it, an AI speaks first, maybe in a copy of your voice, and always says it’s an AI. It passes on what they share, except what they ask it to keep. They can say “stop calling me” at any time.",
+    message: "A message you can send them",
+    copyMessage: "Copy the message",
+    saidYes: (name: string) => `I told ${name} this, and they said yes.`,
+    save: "Save their yes",
+    untilThen: "Until then, you can’t call them from here.",
+  },
+
+  /** The sentences to say aloud are in `components/voice-consent.tsx`, one in each language. */
+  voiceConsent: {
+    agree: "This is my own voice, and I agree to clone it. I won’t clone anyone else’s.",
+    sayOne: "Now say one of these aloud:",
+    record: "Record the sentence",
+    save: "Save my consent",
+    listening: "Listening…",
+    keepTime: "We keep the time you agreed, not this recording.",
+  },
+
+  voice: {
+    about:
+      "The app opens each call in a copy of your voice, and says it’s an AI. The copy says nothing else.",
+    aboutCopy:
+      "Your voice is copied by Sarvam. The copy is deleted with your space after three days, or sooner if you delete it here.",
+    name: "Your name, as they know it",
+    consentFirst: "First, your consent",
+    ways: "Ways to open a call",
+    waysHint: "Record the ones you want. You choose one for each person, or just before a call.",
+    /** `style` is one of `styles`, in lower case. */
+    openingIn: (style: string) => `The ${style} opening in your voice`,
+    recordOne: (style: string) => `Record ${style}`,
+    recordAgain: "Record it again",
+    remove: "Delete this voice",
+    removeWarning: "This deletes the voice here and at Sarvam. It can’t be undone.",
+    removeFailed: "That voice couldn’t be deleted. Try again in a moment.",
+    forgetMe: "Delete everything about me",
+    forgetMeWarning:
+      "This deletes your voices here and at Sarvam, and everyone you added with all their calls and memories. It can’t be undone.",
+    forgetMeConfirm: "Delete everything",
+    forgetMeFailed: "Not everything could be deleted. Try again in a moment.",
+    /** Both of these pages are in English. */
+    howItWorks: "How it works",
+    privacy: "Privacy",
+  },
+
+  ring: {
+    call: (name: string) => `Call ${name}`,
+    callAnyway: (name: string) => `Call ${name} anyway?`,
+    cannotCall: (name: string) => `Can’t call ${name} now`,
+    practice: "This is a practice person. You play both sides of the call.",
+    byLink:
+      "Their phone won’t ring by itself. You get a link to send them, and they tap it to talk.",
+
+    // Why the app asks before calling outside the times that suit them.
+    awayToday: "You noted today as a date to avoid.",
+    notNow: (time: string) => `It’s ${time}, which isn’t one of the times that suit them.`,
+    notNowThere: (time: string) =>
+      `It’s ${time} where they live, which isn’t one of the times that suit them.`,
+    nextGood: (day: string, times: string) => `The next good time is ${day}, ${times}.`,
+    nextGoodForYou: (times: string) => `That’s ${times} for you.`,
+    nextGoodDayForYou: (day: string, times: string) => `That’s ${day}, ${times} for you.`,
+    timesUnknown: "You haven’t said what times suit them, so the app doesn’t know if now is good.",
+
+    aiVoice: "It opens in an AI voice for now. [Record yours] to hear it open in your own.",
+    howToOpen: "How should it open?",
+    confirm: "Yes, make the link",
+    makeLink: "Make a call link",
+    makeNewLink: "Make a new call link",
+    ring: "Ring them",
+    ringAgain: "Ring again",
+    callNow: "Call now",
+    openTheirSide: "Open their side",
+    openTheirSideFirst: "Open their side.",
+    headphones:
+      "Use headphones, or open the link on your phone, so the two sides don’t echo.",
+    join: "Join",
+    notNowButton: "Not now",
+    leave: "Leave",
+    backToSetup: "Back to setup",
+    backToToday: "Back to Today",
+
+    allowMicrophone: "Allow the microphone first, so you can join when they're free.",
+    didntStart: "The call didn't start. Try again in a moment.",
+    couldntJoin: "Couldn't join. They may have hung up.",
+    didntGoThrough: "That didn't go through.",
+
+    // Before they answer.
+    waitingToOpen: (name: string) => `Waiting for ${name} to open the link`,
+    keepOpen:
+      "Keep this page open. Once they answer and say they’re free, you get 25 seconds to join.",
+    nowSend: (name: string) => `Now send ${name} the link`,
+    comeBack:
+      "Then come back and keep this page open. Once they answer and say they’re free, you get 25 seconds to join.",
+    waiting: (name: string) => `Waiting for ${name} to answer`,
+
+    // During the call.
+    answered: (name: string) => `${name} answered`,
+    introducing: "The AI is introducing itself.",
+    introducingInYours: "The AI is introducing itself in a copy of your voice.",
+    introducingInAi: "The AI is introducing itself in an AI voice.",
+    askingIfFree: "The AI is asking if they're free.",
+    free: (name: string) => `${name} is free now. Join?`,
+    freeTab: (name: string) => `${name} is free. Join?`,
+    withMeera: (name: string) => `Meera is keeping ${name} company`,
+    stillJoin: "You can still join.",
+    goodbye: (name: string) => `${name} is saying goodbye`,
+    askingWhatToTell: "Meera is asking what she may tell you.",
+    busy: (name: string) => `${name} is busy`,
+    askingForTime: "The AI is asking for a better time.",
+    talking: (name: string) => `You're talking to ${name}`,
+    aiLeaving: "The AI is leaving.",
+    aiLeft: "The AI has left the call.",
+
+    // How it ended.
+    emergency: (name: string) => `${name} may need help now`,
+    emergencyText:
+      "The AI told them to call 112 and ended the call. Call them right away.",
+    stopped: (name: string) => `${name} asked us to stop calling`,
+    stoppedText: "You can't call them from here again.",
+    betterTime: (words: string) => `A better time: “${words}”`,
+    wrongPerson: (name: string) => `That wasn't ${name}`,
+    wrongPersonText: "Check who has the link before you send another.",
+    saidNothing: (name: string) => `${name} didn't say anything`,
+    broke: "The call broke",
+    brokeText: "The AI apologised and hung up.",
+    youTalked: (name: string) => `You talked to ${name}`,
+    talkedToMeera: (name: string) => `${name} talked to Meera`,
+    ended: "The call has ended",
+
+    recapWriting: "Writing your recap…",
+    recapFailed: "The recap couldn’t be written this time.",
+    recapNone: (name: string) =>
+      `${name} hung up before saying anything, so there’s no recap.`,
+  },
+
+  linkMessage: {
+    read: "Read the message",
+    send: "Send the link",
+    sendWhatsApp: "Send on WhatsApp",
+    hint: "The link works for an hour. They have nothing to install.",
   },
 
   /** Times and days in words. The clock itself and the dates come from `lib/times.ts`. */
@@ -247,6 +501,84 @@ export const en = {
     step: (at: number, of: number) => `Step ${at} of ${of}`,
     later: "Finish later",
     skip: "Skip this step",
+  },
+  setupKept: {
+    title: "What is kept",
+    kept: "Kept",
+    details: "Names and details you type",
+    notes: "Short notes and a mood after Meera’s chats",
+    voice: "A copy of your voice, if you record one",
+    notKept: "Not kept by this app",
+    recordings: "Recordings or transcripts of calls",
+    secrets: "Anything they ask to keep private",
+    visitor: "All of it is deleted after three days. You can delete it sooner in My voice.",
+    owner: "You can delete all of it at any time in My voice.",
+    who: "You should be 18 or over to use this. Sarvam’s AI models listen, talk and write the notes. LiveKit carries the sound.",
+    privacy: "More about privacy",
+  },
+  setupName: {
+    title: "What do they call you?",
+    label: "Your name, as your family says it",
+    /** `examples` has one `example` for each language. */
+    hint: (examples: string) =>
+      `The call says it aloud. It sounds best in the letters of the call’s language: ${examples}.`,
+    example: (name: string, language: string) => `[${name}] for ${language}`,
+    madeUp: "A made-up name is fine.",
+    player: "How a call opens",
+    hear: "Hear how it sounds",
+    soundFailed: "The sound couldn’t be made just now. You can carry on without it.",
+    failed: "That didn’t work. Try again.",
+  },
+  setupSound: {
+    title: "Check your sound",
+    text: "Say a few words, then play them back. If you hear yourself, your microphone and speaker both work.",
+    start: "Try the microphone",
+    works: "I can hear myself",
+    hint: "This stays in your browser. If the microphone is blocked, allow it from the icon next to the web address. If you hear nothing, turn the volume up or try another microphone.",
+  },
+  setupVoice: {
+    ready: "Your voice is ready",
+    readyText:
+      "Calls now open in it, and it says nothing else. You can add happier or quieter versions in My voice, or delete it there.",
+    player: "The opening in your voice",
+    title: "Open calls in your own voice",
+    thanks: "Thank you. Now one recording, for a warm opening.",
+    text: "Record about 14 seconds, and the app can open calls in a copy of your voice. If you skip this, calls open in an AI voice.",
+    visitorCopy:
+      "Sarvam makes and keeps the copy. It’s deleted with your space after three days, or when you delete it.",
+    ownerCopy: "Sarvam makes and keeps the copy. Delete it any time in My voice.",
+  },
+  setupPeople: {
+    title: "Who do you want to talk to more?",
+    askFirst: (name: string) => `Ask ${name} first`,
+    askLater: "I’ll ask them later",
+    standing: (relation: string, asked: string) => `${relation} · ${asked}`,
+    saidYes: "Said yes",
+    notAsked: "Not asked yet",
+    start: "Add one person to start with. You can’t call them from here until they’ve agreed.",
+    lookingAround: "Just looking around? Skip this. You already have a practice person to try calls with.",
+    lookingAroundNamed: (name: string) =>
+      `Just looking around? Skip this. You already have a practice person, ${name}, to try calls with.`,
+    addElse: "Add someone else",
+  },
+  setupPractice: {
+    title: "Try a call",
+    text: (name: string) =>
+      `${name} is a practice person, and you play both sides. Nobody is really called.`,
+    ringThem: "Ring them, then open their side.",
+    joinOrNot:
+      "Back on your side, press Join to talk, or Not now to let Meera chat with them.",
+    headphones:
+      "Use headphones, or open their side on your phone, so the two sides don’t echo. Choose Not now to see a recap.",
+    start: "Start the practice call",
+  },
+  setupReady: {
+    title: "You’re ready",
+    text: "Each day, Today suggests one person to call, and what to ask them.",
+    people: "[People] has their details, their yes, and past chats.",
+    voice: "[My voice] has your name and recordings. You can also delete everything there.",
+    see: (name: string) => `See ${name}’s chats and recaps`,
+    go: "Go to Today",
   },
   how: {
     part: (at: number, of: number) => `${at} of ${of}`,

@@ -40,6 +40,14 @@ test("Bengali texts are in Bengali", () => {
   }
 });
 
+test("both languages mark the same number of parts, for links and names", () => {
+  const marks = (text: unknown) => String(text).match(/\[[^\]]+\]/g)?.length ?? 0;
+  const said = (text: unknown) => (typeof text === "function" ? text("a", "b", "c") : text);
+  for (const [key, english] of texts(en)) {
+    assert.equal(marks(said(bengali.get(key))), marks(said(english)), key);
+  }
+});
+
 test("both languages mention the same names, numbers and dates", () => {
   for (const [key, english] of texts(en)) {
     if (typeof english !== "function") continue;
