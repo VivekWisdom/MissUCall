@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, limitReached } from "@/lib/api";
 import { primary } from "@/lib/ui";
+import { useWords } from "./screens";
 
 const OWNER = "#code=";
 
@@ -12,8 +13,9 @@ function enter(to?: string) {
   else window.location.reload();
 }
 
-/** Opens a private space. Nothing is stored about anyone until they press this. */
+/** Opens a private space, in the language this button is shown in. Nothing is stored about anyone until they press this. */
 export function TryIt({ to, className = "" }: { to?: string; className?: string }) {
+  const t = useWords();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,18 +26,21 @@ export function TryIt({ to, className = "" }: { to?: string; className?: string 
     window.history.replaceState(null, "", window.location.pathname);
     api("/api/visit", { method: "POST", json: { code } }).then(
       () => enter(to),
-      () => setError("That link doesn’t work any more."),
+      () => setError(t.welcome.badLink),
     );
-  }, [to]);
+  }, [to, t]);
 
   async function open() {
     setBusy(true);
     setError(null);
     try {
       await api("/api/visit", { method: "POST" });
+      if (t.language !== "en") {
+        await api("/api/me", { method: "PATCH", json: { language: t.language } });
+      }
       enter(to);
     } catch (reason) {
-      setError(limitReached(reason) ?? "That didn’t work. Try again in a moment.");
+      setError(limitReached(reason, t) ?? t.welcome.failed);
       setBusy(false);
     }
   }
@@ -54,7 +59,7 @@ export function TryIt({ to, className = "" }: { to?: string; className?: string 
         aria-busy={busy}
         className={`${primary} tug`}
       >
-        {busy ? "Opening…" : "Try it"}
+        {busy ? t.welcome.opening : t.welcome.open}
       </button>
     </div>
   );

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Both } from "./screens";
 
 const TABS = [
-  { href: "/", name: "Today" },
-  { href: "/people", name: "People" },
-  { href: "/voice", name: "My voice" },
+  { href: "/", name: "today" },
+  { href: "/people", name: "people" },
+  { href: "/voice", name: "voice" },
 ] as const;
 
 export function Nav() {
@@ -25,7 +26,7 @@ export function Nav() {
                   here ? "border-accent text-accent" : "border-transparent text-muted"
                 }`}
               >
-                {name}
+                <Both text={(t) => t.nav[name]} />
               </Link>
             </li>
           );

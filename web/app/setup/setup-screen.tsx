@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
+import { Loading } from "@/components/loading";
+import { LanguageChoice, useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
 import { type Me, STEPS, type Step } from "@/lib/people";
 import { hint, quiet } from "@/lib/ui";
@@ -28,6 +30,7 @@ const SCREENS: { [step in Step]: (props: StepProps) => React.ReactNode } = {
 
 export function SetupScreen() {
   const router = useRouter();
+  const t = useWords();
   const { data: me, failed, reload } = useLoad<Me>("/api/me");
   const [moved, setMoved] = useState<Step | null>(null);
   const [error, setError] = useState(false);
@@ -40,7 +43,7 @@ export function SetupScreen() {
     top.current?.focus();
   }, [moved]);
 
-  if (!me) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
+  if (!me) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
 
   // Once finished, opening it again starts from the beginning.
   const step = moved ?? (me.setup_step === "done" ? STEPS[0] : me.setup_step);
@@ -63,14 +66,13 @@ export function SetupScreen() {
 
   return (
     <>
+      {at === 0 && <LanguageChoice />}
       <div ref={top} tabIndex={-1} className="flex flex-col gap-3 outline-none">
         <div className="flex items-center justify-between">
-          <p className={hint}>
-            Step {at + 1} of {STEPS.length}
-          </p>
+          <p className={hint}>{t.setup.step(at + 1, STEPS.length)}</p>
           {!last && (
             <button type="button" onClick={() => void save(step, true)} className={quiet}>
-              Finish later
+              {t.setup.later}
             </button>
           )}
         </div>
@@ -86,20 +88,20 @@ export function SetupScreen() {
 
       {error && (
         <p role="alert" className="text-xl text-danger">
-          That didn’t save. Try again.
+          {t.didntSave}
         </p>
       )}
       <div className="flex justify-between">
         {at > 0 ? (
           <button type="button" onClick={() => void save(STEPS[at - 1])} className={quiet}>
-            Back
+            {t.back}
           </button>
         ) : (
           <span />
         )}
         {!last && (
           <button type="button" onClick={next} className={quiet}>
-            Skip this step
+            {t.setup.skip}
           </button>
         )}
       </div>

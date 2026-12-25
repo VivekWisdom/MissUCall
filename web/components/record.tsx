@@ -5,6 +5,7 @@ import { explain } from "@/lib/api";
 import { isMicrophoneDenied } from "@/lib/call";
 import { type Recording, startRecording } from "@/lib/recorder";
 import { danger, hint, primary, quiet, secondary } from "@/lib/ui";
+import { useWords } from "./screens";
 
 type Props = {
   seconds: number;
@@ -18,6 +19,7 @@ type Props = {
 
 /** Record, listen back, then save. Nothing leaves the browser before Save. */
 export function Record({ seconds, start, save, saving, onSave, onCancel }: Props) {
+  const t = useWords();
   const [left, setLeft] = useState<number | null>(null);
   const [clip, setClip] = useState<{ blob: Blob; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,11 +47,7 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
       const blob = await current.done;
       if (blob) setClip({ blob, url: URL.createObjectURL(blob) });
     } catch (reason) {
-      setError(
-        isMicrophoneDenied(reason)
-          ? "Allow the microphone, then try again."
-          : "That recording didn’t work. Try again.",
-      );
+      setError(isMicrophoneDenied(reason) ? t.record.allowMicrophone : t.record.failed);
     } finally {
       clearInterval(timer);
       recording.current = null;
@@ -65,7 +63,7 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
     try {
       await onSave(clip.blob);
     } catch (reason) {
-      setError(explain(reason, "That didn’t save. Try again in a moment."));
+      setError(explain(reason, t.record.didntSave, t));
     } finally {
       setBusy(false);
     }
@@ -78,7 +76,7 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
           {left}
         </p>
         <button type="button" onClick={() => recording.current?.stop()} className={danger}>
-          Stop
+          {t.record.stop}
         </button>
       </div>
     );
@@ -86,7 +84,7 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
   return (
     <div className="flex flex-col gap-3">
       {clip && (
-        <audio controls src={clip.url} className="w-full" aria-label="What you just recorded" />
+        <audio controls src={clip.url} className="w-full" aria-label={t.record.yours} />
       )}
       {error && (
         <p role="alert" className="text-xl text-danger">
@@ -99,14 +97,14 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
         </button>
       )}
       <button type="button" onClick={record} disabled={busy} className={clip ? secondary : primary}>
-        {clip ? "Record again" : start}
+        {clip ? t.record.again : start}
       </button>
       {onCancel && (
         <button type="button" onClick={onCancel} disabled={busy} className={quiet}>
-          Cancel
+          {t.cancel}
         </button>
       )}
-      {!clip && <p className={hint}>It stops by itself after {seconds} seconds.</p>}
+      {!clip && <p className={hint}>{t.record.stopsAfter(seconds)}</p>}
     </div>
   );
 }

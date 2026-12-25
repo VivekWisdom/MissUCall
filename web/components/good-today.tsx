@@ -2,34 +2,35 @@ import Link from "next/link";
 import type { Person } from "@/lib/people";
 import { dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
 import { hint } from "@/lib/ui";
+import { useWords } from "./screens";
 
 /** When to call them today, on their clock and on the user's. */
 export function GoodToday({ person }: { person: Person }) {
+  const t = useWords();
   const { timezone: zone, good_today: slots } = person;
   if (!slots) {
     return (
       <p className={hint}>
-        The app doesn’t know what times suit them.{" "}
+        {t.goodToday.unknown}{" "}
         <Link href={`/people/${person.id}`} className="underline underline-offset-4">
-          Add their times
+          {t.goodToday.add}
         </Link>
       </p>
     );
   }
-  if (!slots.length) return <p className={hint}>None of the times that suit them are left today.</p>;
+  if (!slots.length) return <p className={hint}>{t.goodToday.noneLeft}</p>;
   const first = new Date(slots[0].start);
   const mine = ownZone();
+  const there = !sameClock(zone, first);
+  const times = (clock: string) => slots.map((slot) => slotIn(clock, slot, t)).join(t.or);
   return (
     <div className="text-xl">
       <p>
-        {person.suits_now && "Now suits them. "}Good today:{" "}
-        {slots.map((slot) => slotIn(zone, slot)).join(", or ")}
-        {!sameClock(zone, first) && " where they live"}.
+        {person.suits_now && `${t.goodToday.now} `}
+        {there ? t.goodToday.timesThere(times(zone)) : t.goodToday.times(times(zone))}
       </p>
-      {!sameClock(zone, first) && (
-        <p className={hint}>
-          For you: {dayIn(mine, first)}, {slots.map((slot) => slotIn(mine, slot)).join(", or ")}.
-        </p>
+      {there && (
+        <p className={hint}>{t.goodToday.forYou(dayIn(mine, first, t), times(mine))}</p>
       )}
     </div>
   );

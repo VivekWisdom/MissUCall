@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { quiet, secondary } from "@/lib/ui";
+import { useWords } from "./screens";
 
 type Props = {
   /** The link that opens the question. */
@@ -14,6 +15,7 @@ type Props = {
 
 /** A second step before anything that can't be undone. */
 export function Confirm({ ask, warning, confirm, onConfirm, busy }: Props) {
+  const t = useWords();
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
@@ -37,7 +39,7 @@ export function Confirm({ ask, warning, confirm, onConfirm, busy }: Props) {
         {confirm}
       </button>
       <button type="button" onClick={() => setOpen(false)} disabled={busy} className={quiet}>
-        Keep it
+        {t.keepIt}
       </button>
     </div>
   );

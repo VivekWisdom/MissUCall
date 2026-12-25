@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
-import { ApiError, api, useLoad } from "@/lib/api";
 import { GoodToday } from "@/components/good-today";
-import { type Person, WHY_NOT } from "@/lib/people";
+import { Loading } from "@/components/loading";
+import { useWords } from "@/components/screens";
+import { ApiError, api, useLoad } from "@/lib/api";
+import type { Person } from "@/lib/people";
 import { danger, hint, primary, quiet, secondary, title } from "@/lib/ui";
+import type { Words } from "@/lib/words";
 
 type Suggestion = {
   person: Person;
@@ -23,31 +26,27 @@ type Today = {
 
 const REFRESH_MS = 30_000; // an emergency on a call shows up here too
 
-function days(count: number) {
-  return count === 1 ? "It’s been a day." : `It’s been ${count} days.`;
-}
-
-function because({ person, reason, better_time }: Suggestion) {
-  const since = person.days_since ? `${days(person.days_since)} ` : "";
+function because({ person, reason, better_time }: Suggestion, { today: t }: Words) {
+  const since = person.days_since ? t.since(person.days_since) : "";
   switch (reason) {
     case "emergency":
-      return "They described an emergency on their last call, and were told to call 112.";
+      return t.emergency;
     case "low":
-      return `${since}They seemed low on their last two calls.`;
+      return `${since} ${t.low}`.trim();
     case "asked":
-      return `They were busy last time. A better time, they said: “${better_time}”`;
+      return t.asked(better_time ?? "");
     case "chatted":
-      return `${since}They’ve talked to Meera since, but not to you.`;
+      return `${since} ${t.chatted}`.trim();
     case "overdue":
-      return days(person.days_since ?? 0);
+      return t.since(person.days_since ?? 0);
     case "never":
-      return person.is_practice
-        ? "This is a practice person. You play both sides, so nobody is really called."
-        : "You haven’t noted a talk with them yet.";
+      return person.is_practice ? t.neverPractice : t.never;
   }
 }
 
 export function TodayScreen() {
+  const words = useWords();
+  const t = words.today;
   const { data, failed, reload } = useLoad<Today>("/api/today");
   const [calling, setCalling] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -70,9 +69,9 @@ export function TodayScreen() {
 
   // A space can also expire while the page is open.
   const expired = failed instanceof ApiError && failed.status === 401;
-  if (!data || expired) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
+  if (!data || expired) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
 
-  if (settingUp) return <p className={hint}>Loading…</p>;
+  if (settingUp) return <Loading />;
 
   const { suggestion, next_up } = data;
   const unfinished = data.setup === "paused" && (
@@ -80,21 +79,19 @@ export function TodayScreen() {
       href="/setup"
       className="rounded-2xl border-2 border-foreground/20 px-5 py-4 text-xl font-semibold"
     >
-      Finish setting up
+      {t.finishSetup}
     </Link>
   );
   if (!suggestion) {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
         {unfinished}
-        <h1 className={title}>You’re all caught up</h1>
+        <h1 className={title}>{t.caughtUp}</h1>
         {next_up && (
-          <p className="text-xl text-muted">
-            Next is {next_up.name}, {next_up.in_days === 1 ? "tomorrow" : `in ${next_up.in_days} days`}.
-          </p>
+          <p className="text-xl text-muted">{t.nextUp(next_up.name, next_up.in_days)}</p>
         )}
         <Link href="/people" className={quiet}>
-          Call someone anyway
+          {t.callAnyway}
         </Link>
       </div>
     );
@@ -123,31 +120,36 @@ export function TodayScreen() {
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
         <h1 className={`${title} ${urgent ? "text-danger" : ""}`}>
           {calling
-            ? `Did you talk to ${person.name}?`
+            ? t.didYouTalk(person.name)
             : urgent
-              ? `${person.name} may need help`
-              : `Call ${person.name}`}
+              ? t.mayNeedHelp(person.name)
+              : t.call(person.name)}
         </h1>
         <p className="text-2xl">
-          {calling ? "Call them on your phone, then come back here." : because(suggestion)}
+          {calling ? t.callThem : because(suggestion, words)}
         </p>
         {question && !urgent && (
-          <p className="border-l-4 border-accent pl-4 text-2xl font-semibold">{question}</p>
+          <div className="border-l-4 border-accent pl-4">
+            <p lang="en" className="text-2xl font-semibold">
+              {question}
+            </p>
+            {words.writtenInEnglish && <p className={hint}>{words.writtenInEnglish}</p>}
+          </div>
         )}
         {!calling && !urgent && !person.is_practice && <GoodToday person={person} />}
         {person.is_practice && suggestion.reason !== "never" && !calling && (
-          <p className={hint}>This is a practice person. You play both sides.</p>
+          <p className={hint}>{t.practice}</p>
         )}
-        {error && <p className="text-xl text-danger">That didn’t save. Try again.</p>}
+        {error && <p className="text-xl text-danger">{words.didntSave}</p>}
       </div>
 
       {calling ? (
         <div className="flex flex-col gap-3">
           <button type="button" disabled={busy} onClick={() => send("talked")} className={primary}>
-            Yes, we talked
+            {t.weTalked}
           </button>
           <button type="button" onClick={() => setCalling(false)} className={secondary}>
-            Couldn’t reach them
+            {t.noAnswer}
           </button>
         </div>
       ) : (
@@ -157,26 +159,26 @@ export function TodayScreen() {
             onClick={() => setCalling(true)}
             className={urgent ? danger : primary}
           >
-            I’ll call them myself
+            {t.callMyself}
           </button>
           {!urgent &&
             (person.cannot_ring ? (
               <p className={`${hint} py-2 text-center`}>
-                {WHY_NOT[person.cannot_ring]}{" "}
+                {words.whyNot[person.cannot_ring]}{" "}
                 {person.cannot_ring === "no_consent" && (
                   <Link href={`/people/${person.id}`} className="underline underline-offset-4">
-                    Note their yes
+                    {t.noteTheirYes}
                   </Link>
                 )}
               </p>
             ) : (
               <Link href={`/ring?person=${person.id}`} className={secondary}>
-                {person.is_practice ? "Start a practice call" : "Send them a call link"}
+                {person.is_practice ? words.practiceCall : words.sendLink}
               </Link>
             ))}
           {person.is_practice ? (
             <Link href="/people/new" className={`${quiet} flex items-center justify-center`}>
-              Add someone real
+              {t.addReal}
             </Link>
           ) : (
             !urgent && (
@@ -186,7 +188,7 @@ export function TodayScreen() {
                 onClick={() => send("not-today")}
                 className={quiet}
               >
-                Not today
+                {t.notToday}
               </button>
             )
           )}

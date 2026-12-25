@@ -1,28 +1,24 @@
 import Link from "next/link";
 import { hint, quiet, title } from "@/lib/ui";
 import app from "../../app.config.json";
+import { useWords } from "./screens";
 import { TryIt } from "./try-it";
 
 /** A short way in, for someone who opens a page inside the app without a space. */
 export function Welcome() {
+  const t = useWords().welcome;
   return (
     <div className="flex flex-1 flex-col justify-between gap-8">
       <div className="flex flex-1 flex-col justify-center gap-4">
-        <h1 className={title}>You need a space to see this</h1>
-        <p className="text-xl">
-          {app.name} keeps each visitor’s people and recaps in a private space. Opening one takes a
-          moment, and there’s no login.
-        </p>
+        <h1 className={title}>{t.title}</h1>
+        <p className="text-xl">{t.text(app.name)}</p>
       </div>
       <div className="flex flex-col gap-3">
         <TryIt />
         <Link href="/welcome" className={`${quiet} flex items-center justify-center`}>
-          What is {app.name}?
+          {t.whatIs(app.name)}
         </Link>
-        <p className={hint}>
-          Your space is kept in this browser with a cookie, and deleted after three days. Please
-          don’t use real names or private matters.
-        </p>
+        <p className={hint}>{t.kept}</p>
       </div>
     </div>
   );
