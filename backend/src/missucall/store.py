@@ -84,6 +84,8 @@ def _past_call(row: dict) -> PastCall:
         suggested_at=datetime.fromisoformat(suggested) if suggested else None,
         mood=Mood(row["mood"]) if row["mood"] else None,
         question=row["question"],
+        id=row["id"],
+        translations=row["translations"],
     )
 
 
@@ -254,7 +256,7 @@ async def forget_user(user_id: int) -> None:
 # --- people
 
 
-PAST_CALL = "created_at,outcome,better_time,suggested_at,mood,question"
+PAST_CALL = "id,created_at,outcome,better_time,suggested_at,mood,question,translations"
 
 
 async def people_of(user_id: int) -> list[tuple[Person, list[PastCall]]]:
@@ -418,7 +420,7 @@ async def recap_failed(call_id: UUID) -> None:
 
 RECAP_COLUMNS = (
     "id,outcome,recap,mood,mood_reason,question,suggested_at,person_id,created_at,is_sample,"
-    "memories(kind,text)"
+    "translations,memories(kind,text)"
 )
 VISIBLE_NOTES = {"memories.kind": f"neq.{Kind.AVOID}", "memories.order": "id"}
 
@@ -430,6 +432,12 @@ async def read_recap(call_id: UUID) -> dict:
     if not rows:
         raise StoreError("no such call")
     return rows[0]
+
+
+async def save_translations(call_id: str, translations: dict) -> None:
+    """Kept with the call, so that deleting it deletes these too."""
+    params = {"id": f"eq.{call_id}"}
+    await _send("PATCH", "calls", params=params, json={"translations": translations})
 
 
 async def past_recaps(person_id: int) -> list[dict]:

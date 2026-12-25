@@ -1,7 +1,7 @@
 """Who to call today, and why. One suggestion at most. No network here."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
@@ -29,6 +29,8 @@ class PastCall:
     suggested_at: datetime | None
     mood: Mood | None
     question: str | None
+    id: str | None = None
+    translations: dict = field(default_factory=dict)  # by language, then by line
 
 
 class Reason(StrEnum):

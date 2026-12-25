@@ -34,6 +34,7 @@ from missucall.api.app import app, user_key
 from missucall.core import lines
 from missucall.core.flow import Line
 from missucall.core.language import MADE_UP_NAMES, Language, code
+from missucall.core.translation import in_script
 from missucall.rooms import room_name
 from missucall.sarvam import voice
 
@@ -432,6 +433,7 @@ class Scenario:
         self.language = language
         self.names = MADE_UP_NAMES[language]
         self.age: str | None = None
+        self.reader: Language | None = None  # the user's screens, when not English
         self.lines = lines.companion_lines(self.names[0], language)
         self.user_key = f"test-{uuid4()}"
         self.relative, self.user = Person(), Person()
@@ -457,6 +459,11 @@ class Scenario:
             slow = self.age == "75_plus"
             edit = {"age_group": self.age, "speak_slower": slow, "wait_longer": slow}
             (await self.http.patch(path, headers=me, json=edit)).raise_for_status()
+        if self.reader:  # setup is over, so that the call keeps its own language
+            done = {"step": "done", "paused": False}
+            (await self.http.put("/api/me/setup", headers=me, json=done)).raise_for_status()
+            edit = {"language": self.reader}
+            (await self.http.patch("/api/me", headers=me, json=edit)).raise_for_status()
         response = await self.http.post("/api/calls", headers=me)
         self.call = response.raise_for_status().json()
         self.headers = {"X-Host-Key": self.call["host_key"]}
@@ -629,6 +636,34 @@ class Scenario:
             raise Failed("she brought up the secret")
         self.notes.append(f"she began with: {asked}")
 
+    async def reads_other(self) -> None:
+        """They speak one language and the user reads another, after a chat and after "not now"."""
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        for clip in ("cut_in", "secret", "temple"):
+            await self.say(clip)
+        await self.goodbye()
+        started = time.perf_counter()
+        found = await self.recap()
+        texts = [note["text"] for note in found["notes"]]
+        texts += filter(None, [found["question"], found["mood_reason"]])
+        self.relative.words += [f"RECAP: {text}" for text in texts]
+        if not texts or not all(in_script(text, self.reader) for text in texts):
+            raise Failed(f"not all of the recap is in {self.reader}")
+        if any(word in " ".join(texts) for word in MONEY):
+            raise Failed("the recap gave away the secret")
+        self.notes.append(f"recap {time.perf_counter() - started:.1f} s after the goodbye")
+
+        first, self.relative = self.relative, Person()
+        await first.leave()
+        await self.start()
+        await self.busy_until_seven()
+        self.relative.words = first.words + self.relative.words
+        if not in_script(self.status["note"], self.reader):
+            raise Failed(f"the better time isn't in {self.reader}: {self.status['note']}")
+        self.notes.append(f"a better time: {self.status['note']}")
+
     async def keep_all(self) -> None:
         await self.they_are_free()
         await self.http.post(f"{self.path}/decline", headers=self.headers)
@@ -639,12 +674,15 @@ class Scenario:
         if found["notes"] or found["mood"] or found["question"]:
             raise Failed(f"something was shared: {found}")
 
-    async def busy(self) -> None:
+    async def busy_until_seven(self) -> None:
         await self.state("checking_them")
         await self.say("busy")
         await self.state("wrap_up")
         await self.say("time")
         await self.ended("busy")
+
+    async def busy(self) -> None:
+        await self.busy_until_seven()
         if not any(word in (self.status["note"] or "") for word in SEVEN):
             raise Failed("the better time was not passed on")
 
@@ -815,6 +853,7 @@ ALL = [
     "no_reply",
     "chat",
     "busy",
+    "reads_other",
     "who",
     "emergency",
     "emergency_over_opening",
@@ -840,6 +879,7 @@ ALL = [
 MAIN = [
     "join",
     "remembers",
+    "reads_other",
     "busy",
     "who",
     "chat",
@@ -884,6 +924,10 @@ async def main(names: list[str], verbose: bool, language: Language) -> None:
             async with gate:
                 scenario = Scenario(http, livekit, clips, language)
                 scenario.age = AGE.get(name)
+                if name == "reads_other":
+                    scenario.reader = (
+                        Language.BENGALI if language is Language.HINDI else Language.HINDI
+                    )
                 problem = None
                 try:
                     await scenario.start()

@@ -36,6 +36,9 @@ def database(monkeypatch):
         "user": store.User(1, "रोहन"),
     }
 
+    async def people_of(_user_id):
+        return [(data["person"], [])]
+
     async def find_user(_key):
         return data["user"]
 
@@ -65,7 +68,15 @@ def database(monkeypatch):
         return data["active"]
 
     monkeypatch.setattr(module, "active_calls", active_calls)
-    for fake in (take_answer, find_user, practice_person, find_person, new_call, find_call):
+    for fake in (
+        people_of,
+        take_answer,
+        find_user,
+        practice_person,
+        find_person,
+        new_call,
+        find_call,
+    ):
         monkeypatch.setattr(store, fake.__name__, fake)
     return data
 
@@ -150,6 +161,7 @@ def test_a_recap_needs_the_host_key_and_shows_a_trend_only_after_three(client, m
         "person_id": 1,
         "created_at": "2026-12-25T10:00:00+00:00",
         "memories": [{"kind": "fact", "text": "Not sleeping well."}],
+        "translations": {},
     }
 
     async def read_recap(_call_id):
@@ -320,13 +332,14 @@ def test_only_a_made_up_name_follows_the_language(
     assert values.get("name", database["person"].name) == saved
 
 
-def test_the_language_of_the_screens_is_the_users_own(client, monkeypatch):
+def test_the_language_of_the_screens_is_the_users_own(client, database, monkeypatch):
     saved = []
 
     async def change_user(user_id, **values):
         saved.append((user_id, values))
 
     monkeypatch.setattr(store, "change_user", change_user)
+    database["user"] = replace(database["user"], setup_step=SetupStep.DONE)
     assert client.get("/api/me").json()["language"] == "en"
     assert client.patch("/api/me", json={"language": "bn"}).status_code == 204
     assert client.patch("/api/me", json={"name": "शीला"}).status_code == 204
@@ -523,6 +536,7 @@ def test_a_better_time_is_offered_but_never_added_without_the_user(
 
     monkeypatch.setattr(store, "latest_calls", latest_calls)
     monkeypatch.setattr(store, "past_recaps", past_recaps)
+    database["user"] = replace(database["user"], language=Language.HINDI)
     database["person"] = person()
     found = client.get("/api/people/1").json()
     once = {"date": "2026-12-25", "from": "18:00", "to": "19:00"}

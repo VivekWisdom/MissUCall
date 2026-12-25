@@ -6,6 +6,7 @@ import logging
 import os
 import secrets
 import time
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock
 from typing import Annotated, Literal
@@ -30,7 +31,7 @@ from sarvamai.core.api_error import ApiError
 
 from .. import store
 from ..config import agent_name, local_owner, owner_code
-from ..core import availability, limits, openings, recap, today
+from ..core import availability, limits, openings, recap, today, translation
 from ..core.age import STARTS_SLOW, AgeGroup, is_adult
 from ..core.availability import Availability
 from ..core.flow import State
@@ -39,8 +40,9 @@ from ..core.lines import clean_name
 from ..core.openings import Style, Voice
 from ..core.rules import Person, Refusal, why_not_call
 from ..core.setup import SetupStep
+from ..core.words.samples import SAMPLES
 from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, room_name
-from ..sarvam import voice
+from ..sarvam import translate, voice
 
 logger = logging.getLogger("missucall.api")
 
@@ -270,6 +272,45 @@ async def allow(kind: limits.Kind, user: store.User) -> None:
         raise HTTPException(429, reason)
 
 
+async def in_their_language(user: store.User, person: Person, rows: list[dict]) -> list[dict]:
+    """The calls' rows with what the user reads in the language of their screens.
+
+    Each line is translated once and kept with its call. One that can't be translated stays as it
+    was, so a recap is never held up or lost.
+    """
+    language, spoken = Language(user.language), Language(person.language)
+    known = [SAMPLES.get(language, {}) | row["translations"].get(language, {}) for row in rows]
+    lines, said = {}, {}  # each once, in order
+    for row, words in zip(rows, known, strict=True):
+        lines |= dict.fromkeys(x for x in translation.lines_in(row, language) if x not in words)
+        said |= dict.fromkeys(
+            x for x in translation.said_in(row, language, spoken) if x not in words
+        )
+    if (lines or said) and await may_translate(user):
+        found = await translate.into(voice.client(), language, person, lines, said)
+        for row, words in zip(rows, known, strict=True):
+            mine = translation.lines_in(row, language) + translation.said_in(row, language, spoken)
+            if new := {x: found[x] for x in mine if x in found and x not in words}:
+                words |= new
+                kept = row["translations"].get(language, {}) | new
+                await store.save_translations(row["id"], row["translations"] | {language: kept})
+    return [translation.put_into(row, words) for row, words in zip(rows, known, strict=True)]
+
+
+async def about(user: store.User, person: Person, call: today.PastCall) -> dict:
+    """The question and the better time from one call, in the user's language."""
+    row = {key: getattr(call, key) for key in ("id", "question", "better_time", "translations")}
+    return (await in_their_language(user, person, [row]))[0]
+
+
+async def may_translate(user: store.User) -> bool:
+    try:
+        await allow(limits.Kind.TRANSLATE, user)
+    except HTTPException:
+        return False
+    return True
+
+
 MyUser = Annotated[store.User, Depends(my_user)]
 MyPerson = Annotated[Person, Depends(my_person)]
 
@@ -373,7 +414,12 @@ async def status(call_id: Host) -> Status:
     if found is None:
         return Status(state="waiting")
     left = max(0.0, found.join_by - time.time()) if found.join_by else None
-    return Status(state=found.state, outcome=found.outcome, note=found.note, seconds_left=left)
+    note = found.note
+    if note and found.outcome and (call := await store.find_call(call_id)):
+        # When to call back, in the person's own words.
+        row = {"id": str(call_id), "better_time": note, "translations": {}}
+        note = (await in_their_language(call.user, call.person, [row]))[0]["better_time"]
+    return Status(state=found.state, outcome=found.outcome, note=note, seconds_left=left)
 
 
 @app.post("/api/calls/{call_id}/join")
@@ -406,6 +452,8 @@ async def read_recap(call_id: Host) -> RecapView:
     if row["recap"] != "ready":
         return RecapView(state=row["recap"])
     moods = await store.recent_moods(row["person_id"], until=row["created_at"])
+    if call := await store.find_call(call_id):
+        row = (await in_their_language(call.user, call.person, [row]))[0]
     return RecapView(
         **recap_fields(row),
         trend=recap.trend(moods),
@@ -479,8 +527,8 @@ async def add_person(user: MyUser, new: NewPerson) -> PersonView:
 
 
 @app.get("/api/people/{person_id}")
-async def read_person(person: MyPerson) -> PersonDetail:
-    rows = await store.past_recaps(person.id)
+async def read_person(person: MyPerson, user: MyUser) -> PersonDetail:
+    rows = await in_their_language(user, person, await store.past_recaps(person.id))
     moods = [recap.Mood(row["mood"]) for row in rows if row["mood"]]
     recaps = [
         PastRecap(
@@ -488,7 +536,11 @@ async def read_person(person: MyPerson) -> PersonDetail:
         )
         for row in rows
     ]
-    better = today.better_time(person, await store.latest_calls(person.id), datetime.now(UTC))
+    calls = await store.latest_calls(person.id)
+    better = today.better_time(person, calls, datetime.now(UTC))
+    if better and better.said:
+        call = next(call for call in calls if call.better_time == better.said)
+        better = replace(better, said=(await about(user, person, call))["better_time"])
     return PersonDetail(
         **view(person),
         recaps=recaps,
@@ -554,13 +606,18 @@ async def suggest(user: MyUser) -> TodayView:
     if user.setup_step is SetupStep.DONE:
         setup = "done"
     if best := today.suggest(found, now):
+        calls = next(calls for person, calls in found if person.id == best.person.id)
+        shown = {"better_time": best.better_time, "question": best.question}
+        for field, line in shown.items():
+            if line:
+                call = next(call for call in calls if getattr(call, field) == line)
+                shown[field] = (await about(user, best.person, call))[field]
         return TodayView(
             setup=setup,
             suggestion=SuggestionView(
                 person=PersonView(**view(best.person)),
                 reason=best.reason,
-                better_time=best.better_time,
-                question=best.question,
+                **shown,
             ),
         )
     after = today.next_up(found, now)

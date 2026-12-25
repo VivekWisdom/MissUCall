@@ -16,6 +16,7 @@ class Kind(StrEnum):
     CALL = "call"  # a call being answered, which is when the AI starts
     CLONE = "clone"
     LISTEN = "listen"  # checking the consent sentence, or making an opening to hear
+    TRANSLATE = "translate"  # new lines put into the user's language, once each
 
 
 class TooMany(StrEnum):
@@ -30,6 +31,7 @@ _A_DAY = {
     Kind.CALL: (5, 100),
     Kind.CLONE: (5, 20),
     Kind.LISTEN: (20, 200),
+    Kind.TRANSLATE: (40, 1000),
 }
 
 

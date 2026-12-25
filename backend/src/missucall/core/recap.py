@@ -87,7 +87,11 @@ def fixed_reason(text: str | None) -> FixedReason | None:
 
 
 _DIAGNOSIS = re.compile(
-    r"depress|anxiet|disorder|bipolar|dementia|\bmental|diagnos|suicid|clinical|अवसाद|डिप्रेशन",
+    r"depress|anxiet|disorder|bipolar|dementia|\bmental|diagnos|suicid|clinical|अवसाद|डिप्रेशन"
+    # The same in the languages a recap is translated into.
+    r"|मानसिक|नैराश्य|ডিপ্রেশন|বিষণ্ন|অবসাদ|মানসিক|டிப்ரஷன்|டிப்ரெஷன்|மனச்சோர்வு|மனஅழுத்த"
+    r"|డిప్రెషన్|మానసిక|కుంగుబాటు|ಡಿಪ್ರೆಶನ್|ಖಿನ್ನತೆ|ಮಾನಸಿಕ|ഡിപ്രഷൻ|വിഷാദ|മാനസിക"
+    r"|ડિપ્રેશન|હતાશા|માનસિક|ਡਿਪਰੈਸ਼ਨ|ਡਿਪ੍ਰੈਸ਼ਨ|ਮਾਨਸਿਕ|ଡିପ୍ରେସନ|ଅବସାଦ|ମାନସିକ",
     re.IGNORECASE,
 )
 

@@ -58,7 +58,7 @@ class Talk:
         )
 
 
-def _object(**properties) -> dict:
+def fields_of(**properties) -> dict:
     return {
         "type": "object",
         "additionalProperties": False,
@@ -68,13 +68,13 @@ def _object(**properties) -> dict:
 
 
 _MAYBE_NUMBER = {"type": ["integer", "null"]}
-_CALL_BACK = _object(days_from_now=_MAYBE_NUMBER, hour=_MAYBE_NUMBER)
-_NOTES = _object(
+_CALL_BACK = fields_of(days_from_now=_MAYBE_NUMBER, hour=_MAYBE_NUMBER)
+_NOTES = fields_of(
     private_subjects={"type": "array", "items": {"type": "string"}},
     avoid={"type": "array", "items": {"type": "string"}},
     notes={
         "type": "array",
-        "items": _object(
+        "items": fields_of(
             kind={"type": "string", "enum": [kind for kind in Kind if kind is not Kind.AVOID]},
             text={"type": "string"},
             private={"type": "boolean"},
@@ -280,7 +280,7 @@ async def when_to_call(
     system = f"""A busy person was asked when to call back. Now it is {now:%A %d %B %Y, %H:%M}.
 {_call_back_rule(language)}"""
     try:
-        found = (await _write(sarvam, system, said, _object(call_back=_CALL_BACK)))["call_back"]
+        found = (await _write(sarvam, system, said, fields_of(call_back=_CALL_BACK)))["call_back"]
     except RecapError:
         return None
     if found["days_from_now"] is None and found["hour"] is None:

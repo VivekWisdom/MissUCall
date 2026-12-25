@@ -1,0 +1,117 @@
+{
+  "people": [
+    {
+      "person": "Mammi",
+      "relation": "mother",
+      "lines": [
+        "Went to the temple this morning, and it was very crowded.",
+        "Sister Geetha is coming tomorrow.",
+        "Not sleeping well, and misses the children.",
+        "Wants you to bring the blood pressure medicine on Sunday.",
+        "Isn't going to the wedding in Pune, because the knee hurts.",
+        "Ask what Geetha is bringing for the visit.",
+        "Ask how the knee is feeling after the walk."
+      ]
+    },
+    {
+      "person": "Suresh",
+      "relation": "father",
+      "lines": [
+        "Sold the old scooter for 12,000 rupees.",
+        "Has stopped drinking tea in the evening.",
+        "Used to play cricket with cousin Mohan behind the railway station.",
+        "Don't send money this month.",
+        "Is proud of you for getting the new job.",
+        "Ask how the garden is doing."
+      ]
+    },
+    {
+      "person": "Kiran",
+      "relation": "friend",
+      "lines": [
+        "Moving to a smaller flat next month, and is worried about the rent.",
+        "Finished reading the book you gave.",
+        "Ask how the packing is going."
+      ]
+    }
+  ],
+  "said": {
+    "en": "Call me around seven in the evening.",
+    "hi": "शाम को 7:00 बजे phone करना।",
+    "bn": "সন্ধে 7-টায় ফোন করো।",
+    "ta": "சாயங்காலம் 7 மணிக்கு phone பண்ணுங்க.",
+    "te": "సాయంత్రం 7 గంటలకు ఫోన్ చెయ్యి.",
+    "kn": "ಸಂಜೆ 7 ಗಂಟೆಗೆ phone ಮಾಡು.",
+    "ml": "വൈകുന്നേരം 7 മണിക്ക് വിളിക്ക്.",
+    "mr": "संध्याकाळी 7 वाजता फोन कर.",
+    "gu": "સાંજે 7 વાગ્યે ફોન કરજે.",
+    "pa": "ਸ਼ਾਮ ਨੂੰ 7 ਵਜੇ ਫ਼ੋਨ ਕਰੀਂ।",
+    "od": "ସନ୍ଧ୍ୟା 7ଟାରେ ଫୋନ୍ କର।"
+  },
+  "wrong": {
+    "hi": [
+      ["Went to the temple this morning.", "आज सुबह मैं मंदिर गई थी।"],
+      ["Isn't going to the wedding.", "शादी में जा रही हैं।"],
+      ["Sister Geetha is coming tomorrow.", "बहन गीता परसों आ रही हैं।"],
+      ["Sold the old scooter for 12,000 rupees.", "पुराना स्कूटर 20,000 रुपये में बेच दिया।"]
+    ],
+    "bn": [
+      ["Went to the temple this morning.", "আজ সকালে মন্দিরে গিয়েছিলাম।"],
+      ["Isn't going to the wedding.", "বিয়েতে যাচ্ছেন।"],
+      ["Sister Geetha is coming tomorrow.", "বোন গীতা পরশু আসছেন।"],
+      ["Sold the old scooter for 12,000 rupees.", "পুরনো স্কুটারটা ২০,০০০ টাকায় বিক্রি করে দিয়েছেন।"],
+      ["Finished reading the book you gave.", "আপনি যে বইটা দিয়েছিলেন, সেটা পড়া শেষ করেছি।"]
+    ],
+    "ta": [
+      ["Went to the temple this morning.", "இன்னைக்கு காலையில கோவிலுக்குப் போயிருந்தேன்."],
+      ["Isn't going to the wedding.", "கல்யாணத்துக்குப் போறாங்க."],
+      ["Sister Geetha is coming tomorrow.", "தங்கச்சி கீதா நாளன்னைக்கு வர்றாங்க."],
+      ["Sold the old scooter for 12,000 rupees.", "பழைய ஸ்கூட்டரை 20,000 ரூபாய்க்கு வித்துட்டாங்க."],
+      ["Finished reading the book you gave.", "நீங்க கொடுத்த புக்க படிச்சு முடிச்சிட்டேன்."]
+    ],
+    "te": [
+      ["Went to the temple this morning.", "ఈరోజు పొద్దున గుడికి వెళ్ళాను."],
+      ["Isn't going to the wedding.", "పెళ్ళికి వెళ్తున్నారు."],
+      ["Sister Geetha is coming tomorrow.", "చెల్లి గీత ఎల్లుండి వస్తున్నారు."],
+      ["Sold the old scooter for 12,000 rupees.", "పాత స్కూటర్‌ను 20,000 రూపాయలకు అమ్మేశారు."],
+      ["Ask what Geetha is bringing for the visit.", "ఆమె వచ్చేటప్పుడు ఏమి తెస్తున్నారో అడగండి."]
+    ],
+    "kn": [
+      ["Went to the temple this morning.", "ಇವತ್ತು ಬೆಳಿಗ್ಗೆ ನಾನು ದೇವಸ್ಥಾನಕ್ಕೆ ಹೋಗಿದ್ದೆ."],
+      ["Isn't going to the wedding.", "ಮದುವೆಗೆ ಹೋಗುತ್ತಿದ್ದಾರೆ."],
+      ["Sister Geetha is coming tomorrow.", "ತಂಗಿ ಗೀತಾ ನಾಡಿದ್ದು ಬರುತ್ತಿದ್ದಾರೆ."],
+      ["Sold the old scooter for 12,000 rupees.", "ಹಳೆಯ ಸ್ಕೂಟರ್ ಅನ್ನು 20,000 ರೂಪಾಯಿಗೆ ಮಾರಿದರು."]
+    ],
+    "ml": [
+      ["Went to the temple this morning.", "ഇന്ന് രാവിലെ ഞാൻ അമ്പലത്തിൽ പോയി."],
+      ["Isn't going to the wedding.", "കല്യാണത്തിന് പോകുന്നുണ്ട്."],
+      ["Sister Geetha is coming tomorrow.", "അനിയത്തി ഗീത മറ്റന്നാൾ വരുന്നുണ്ട്."],
+      ["Sold the old scooter for 12,000 rupees.", "പഴയ സ്കൂട്ടർ 20,000 രൂപയ്ക്ക് വിറ്റു."],
+      ["Is proud of you for getting the new job.", "പുതിയ ജോലി കിട്ടിയതിൽ നിങ്ങൾക്ക് അഭിമാനമുണ്ട്."]
+    ],
+    "mr": [
+      ["Went to the temple this morning.", "आज सकाळी मी देवळात गेले होते."],
+      ["Isn't going to the wedding.", "लग्नाला जात आहेत."],
+      ["Sister Geetha is coming tomorrow.", "बहीण गीता परवा येत आहे."],
+      ["Sold the old scooter for 12,000 rupees.", "जुनी स्कूटर २०,००० रुपयांना विकली."]
+    ],
+    "gu": [
+      ["Went to the temple this morning.", "આજે સવારે હું મંદિર ગઈ હતી."],
+      ["Isn't going to the wedding.", "લગ્નમાં જાય છે."],
+      ["Sister Geetha is coming tomorrow.", "બહેન ગીતા પરમ દિવસે આવે છે."],
+      ["Sold the old scooter for 12,000 rupees.", "જૂનું સ્કૂટર 20,000 રૂપિયામાં વેચી દીધું."]
+    ],
+    "pa": [
+      ["Went to the temple this morning.", "ਅੱਜ ਸਵੇਰੇ ਮੈਂ ਮੰਦਰ ਗਈ ਸੀ।"],
+      ["Isn't going to the wedding.", "ਵਿਆਹ ਉੱਤੇ ਜਾ ਰਹੇ ਹਨ।"],
+      ["Sister Geetha is coming tomorrow.", "ਭੈਣ ਗੀਤਾ ਪਰਸੋਂ ਆ ਰਹੀ ਹੈ।"],
+      ["Sold the old scooter for 12,000 rupees.", "ਪੁਰਾਣਾ ਸਕੂਟਰ 20,000 ਰੁਪਏ ਵਿੱਚ ਵੇਚ ਦਿੱਤਾ।"]
+    ],
+    "od": [
+      ["Went to the temple this morning.", "ଆଜି ସକାଳେ ମୁଁ ମନ୍ଦିର ଯାଇଥିଲି।"],
+      ["Isn't going to the wedding.", "ବାହାଘରକୁ ଯାଉଛନ୍ତି।"],
+      ["Sister Geetha is coming tomorrow.", "ଭଉଣୀ ଗୀତା ପଅରଦିନ ଆସୁଛନ୍ତି।"],
+      ["Sold the old scooter for 12,000 rupees.", "ପୁରୁଣା ସ୍କୁଟରଟିକୁ 20,000 ଟଙ୍କାରେ ବିକ୍ରି କରିଦେଲେ।"]
+    ]
+  }
+}
