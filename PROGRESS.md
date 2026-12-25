@@ -2,7 +2,7 @@
 
 **Now:** M0 to M5, M7 to M12 and M16 are online at https://missucall.vercel.app, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
-**Being built:** M17 and M18 together: a calendar with reminders by voice, and "This month". **Next, after a go-ahead** (see `docs/plan.md`): M19, a letter from home with Document AI. **Later:** M13 moving onto Sarvam Voice Agents, starting with M15 incoming and M14 outgoing phone calls, M6 contacts, and M20 apps for Android and iPhone.
+**Built, not online yet:** M17 and M18 together: a calendar with reminders by voice, and "This month". **Next, after a go-ahead** (see `docs/plan.md`): M19, a letter from home with Document AI. **Later:** M13 moving onto Sarvam Voice Agents, starting with M15 incoming and M14 outgoing phone calls, M6 contacts, and M20 apps for Android and iPhone.
 
 ## 26 December
 - **M10 is online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
@@ -11,7 +11,11 @@
 - **M16 part 1 is online.** A Tamil call read in Hindi worked on the public link. Notes, the mood reason, the suggested question and "call me at seven" are shown in the language of the user's screens, whatever language the call was in. Each line is checked, and one that fails stays as it was. Translations are kept with the call and deleted with it.
 - **M16 part 2 is online: live translation.** A translated Bengali call worked on the public link. It is off until the user switches it on for a person. The AI then stays when they join, tells both of them that it does, and says to each what the other said. In test calls (Bengali and English) the translation was heard 1.5 to 1.9 s after a sentence ended. Nothing from it is kept. A stop, an emergency or a button sends the AI away, and the two stay connected.
 - **Bugs found while checking, and fixed:** after someone sent the AI away, it could stay on the call for 10 seconds or more, because a connection to Sarvam was slow to close. Now it stops listening at once and is gone in about 2 seconds. An emergency line also had to wait for the introduction to end; now it cuts in.
-- M17 planned: a calendar of who to call, with reminders made by voice.
+- **M17 and M18 built together, not online yet.** The calendar opens from Today. It shows the user's reminders, times people asked for, and good days to talk. A reminder can be said aloud: Sarvam Dictate fills in the form, and nothing is saved before the user presses Save. After a call the user can keep one thing to remember. "This month" shows up to three of those lines for each person, chosen by DeepSeek on Sarvam's Token Factory.
+- Spoken reminders (`scripts/eval_dictate.py`, 23 made-up sentences, 11 languages, an AI voice in quiet): 21 and 22 right in two runs. The misses were a name misheard, which the app then asks about, and a note that repeated the command. The rules were tuned on these sentences.
+- Titles of "This month": 32 of 33 true ones passed Prism's check in 11 languages, and all 22 wrong ones were caught. The bar was set on these same titles. Without a title that passes, the page says "This month with Mammi".
+- Checked in a real browser on a local database: speaking, saving, changing, a talk settling a reminder, the calendar file, deleting, and keeping a moment after a real call.
+- **Bug found while checking, and fixed:** a reminder moved to today after you had already talked today would have disappeared.
 - **Spoken times in live translation: fixed and online.** In 48 made-up sentences with a time, date or amount in words, 105B got 6 wrong and Sarvam Translate 10. Now they are put into digits first, and numbers, weekdays and meaning are checked after. In 200 made-up sentences (ten languages, both ways with English) 199 came out right, none wrong, and one was asked for again. The checks take about 0.07 s, so a translation takes about 0.2 s. Late in the run Sarvam's limits made 105B stop answering, and Sarvam Translate stepped in after 1.5 s. The set was also used to tune the checks. Saaras sometimes mishears a time, which no check here can notice.
 - **M9 is online: sign in with Google to keep a space.** It is optional. Signing in keeps the space they have, without the three-day limit, and opens it on other devices. Daily limits stay. Signing out closes it in that browser only. "Delete everything" also deletes the sign-in at Supabase. Checked in a real browser with a stand-in for Google. On the live site Google's page opens and cancelling returns to the space, but nobody has yet signed in there with a real account.
 - Our return address is now on Supabase's list. Its Site URL still ends in a stray dot, which does no harm while that address matches.
@@ -66,6 +70,8 @@
 - Translated recaps (`scripts/eval_translation.py`, ten languages): 159 of 160 lines passed the check, in under a second for each recap. Of 44 wrong translations written on purpose, 43 are caught. The checks were tuned on these same lines. Three live calls, with the user reading another language, passed.
 
 ## Known gaps
+- A reminder doesn't ring by itself. The user can add it to their phone's calendar, which does. That was checked as a file, not yet on a phone.
+- "This month" knows the days two people talked only from now on.
 - Signing in on a device that has another trial space opens the kept one. The trial one ends by itself, and nobody is told. A kept space has no end date, even when nobody uses it.
 - A translated note can still be slightly off: "went to the temple" in the form for a man, or "you are proud" for "is proud of you". No fluent speaker has checked them.
 - Not tried yet with real people, noisy rooms or strong accents. Neither the 10-minute limit nor the visitors' 5-minute one has been run live.

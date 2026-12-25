@@ -15,10 +15,14 @@ type Props = {
   /** Send the clip. A rejection is shown, and the clip can be recorded again. */
   onSave: (clip: Blob) => Promise<void>;
   onCancel?: () => void;
+  /** Send it as soon as they stop, for words that are shown before anything is saved. */
+  atOnce?: boolean;
+  /** Where another button matters more. */
+  calm?: boolean;
 };
 
-/** Record, listen back, then save. Nothing leaves the browser before Save. */
-export function Record({ seconds, start, save, saving, onSave, onCancel }: Props) {
+/** Record, listen back, then save. Without `atOnce`, nothing leaves the browser before Save. */
+export function Record({ seconds, start, save, saving, onSave, onCancel, atOnce, calm }: Props) {
   const t = useWords();
   const [left, setLeft] = useState<number | null>(null);
   const [clip, setClip] = useState<{ blob: Blob; url: string } | null>(null);
@@ -29,6 +33,7 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
   useEffect(() => () => recording.current?.cancel(), []);
 
   async function record() {
+    let said: Blob | null = null;
     setError(null);
     if (clip) URL.revokeObjectURL(clip.url);
     setClip(null);
@@ -45,7 +50,8 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
         else setLeft(Math.ceil(remaining));
       }, 200);
       const blob = await current.done;
-      if (blob) setClip({ blob, url: URL.createObjectURL(blob) });
+      if (atOnce) said = blob;
+      else if (blob) setClip({ blob, url: URL.createObjectURL(blob) });
     } catch (reason) {
       setError(isMicrophoneDenied(reason) ? t.record.allowMicrophone : t.record.failed);
     } finally {
@@ -54,14 +60,14 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
       setLeft(null);
       setBusy(false);
     }
+    if (said) await send(said);
   }
 
-  async function send() {
-    if (!clip) return;
+  async function send(blob: Blob) {
     setBusy(true);
     setError(null);
     try {
-      await onSave(clip.blob);
+      await onSave(blob);
     } catch (reason) {
       setError(explain(reason, t.record.didntSave, t));
     } finally {
@@ -92,12 +98,12 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
         </p>
       )}
       {clip && (
-        <button type="button" onClick={send} disabled={busy} className={primary}>
+        <button type="button" onClick={() => send(clip.blob)} disabled={busy} className={primary}>
           {busy ? saving : save}
         </button>
       )}
-      <button type="button" onClick={record} disabled={busy} className={clip ? secondary : primary}>
-        {clip ? t.record.again : start}
+      <button type="button" onClick={record} disabled={busy} className={clip || calm ? secondary : primary}>
+        {clip ? t.record.again : atOnce && busy ? saving : start}
       </button>
       {onCancel && (
         <button type="button" onClick={onCancel} disabled={busy} className={quiet}>

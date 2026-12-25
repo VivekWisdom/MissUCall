@@ -106,4 +106,12 @@ export const SARVAM: [string, string][] = [
   ],
   ["Sarvam Translate", "Puts “call me at seven” into your language."],
   ["Bulbul v4 Flash", "Jumbo’s voice."],
+  [
+    "Sarvam Dictate",
+    "Writes down a reminder you say aloud, or one thing you want to remember. Nothing is saved until you’ve checked it.",
+  ],
+  [
+    "DeepSeek on Token Factory",
+    "An open model, running at Sarvam. Picks the moments for This month from lines you can already see, and gives them a title.",
+  ],
 ];

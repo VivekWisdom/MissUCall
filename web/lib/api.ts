@@ -46,7 +46,9 @@ export function explain(error: unknown, otherwise: string, t: Words) {
   if (limit) return limit;
   if (error instanceof ApiError && Array.isArray(error.detail)) {
     const { code } = error;
-    if (code === "unreadable" || code === "length" || code === "no_consent") return t.record[code];
+    if (code === "unreadable" || code === "length" || code === "no_consent" || code === "silent") {
+      return t.record[code];
+    }
     const reasons = error.detail.filter((reason) => typeof reason === "string");
     if (reasons.length) return t.record.refused(reasons.join(" "));
   }

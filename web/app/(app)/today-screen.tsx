@@ -8,6 +8,7 @@ import { GoodToday } from "@/components/good-today";
 import { Loading } from "@/components/loading";
 import { useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
+import { type Entry, whenText } from "@/lib/calendar";
 import { langOf } from "@/lib/languages";
 import type { Person } from "@/lib/people";
 import { danger, hint, primary, quiet, secondary, title } from "@/lib/ui";
@@ -22,6 +23,8 @@ type Suggestion = {
 type Today = {
   suggestion: Suggestion | null;
   next_up: { name: string; in_days: number } | null;
+  /** The user's own, for today. */
+  reminders: Entry[];
   setup: "open" | "paused" | "done";
 };
 
@@ -81,10 +84,29 @@ export function TodayScreen() {
       {t.finishSetup}
     </Link>
   );
+  const planned = data.reminders.length > 0 && (
+    <ul className="flex flex-col gap-2 rounded-2xl border-2 border-foreground/20 px-5 py-4">
+      {data.reminders.map((entry) => (
+        <li key={entry.reminder?.id} className="text-xl">
+          <span className="font-semibold">{entry.name}</span>
+          {whenText(entry, words) && (
+            <span className="text-muted"> · {whenText(entry, words)}</span>
+          )}
+          {entry.reminder?.note && <p>{entry.reminder.note}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+  const calendar = (
+    <Link href="/calendar" className={`${quiet} flex items-center justify-center`}>
+      {words.calendar.open}
+    </Link>
+  );
   if (!suggestion) {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
         {unfinished}
+        {planned}
         <h1 className={title}>{t.caughtUp}</h1>
         {next_up && (
           <p className="text-xl text-muted">{t.nextUp(next_up.name, next_up.in_days)}</p>
@@ -92,6 +114,7 @@ export function TodayScreen() {
         <Link href="/people" className={quiet}>
           {t.callAnyway}
         </Link>
+        {calendar}
       </div>
     );
   }
@@ -116,6 +139,7 @@ export function TodayScreen() {
   return (
     <>
       {!urgent && unfinished}
+      {!urgent && planned}
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
         <h1 className={`${title} ${urgent ? "text-danger" : ""}`}>
           {calling
@@ -191,6 +215,7 @@ export function TodayScreen() {
               </button>
             )
           )}
+          {!urgent && calendar}
         </div>
       )}
     </>

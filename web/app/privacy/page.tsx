@@ -30,6 +30,10 @@ const KEPT: [string, string][] = [
     "Short notes, a mood with its reason, a question to ask next and a time to call. Some notes are only for Jumbo, such as a subject they’d rather avoid, and you don’t see those.",
   ],
   [
+    "What you plan and what you keep",
+    "Your reminders, with their day, time, time zone and note. The lines you choose to remember about someone, and the days you two talked. For This month, which lines were picked and their title. The app shows these only to you.",
+  ],
+  [
     "Your voice, if you record it",
     "The copy is saved at Sarvam. We keep its ID and the time you agreed.",
   ],
@@ -52,13 +56,13 @@ const NEVER: string[] = [
   "Transcripts. The words stay in memory during the call, and are dropped once the recap is written.",
   "What you say to each other. The AI leaves when you join. If you asked it to translate, it hears you both, but it writes no notes and no recap from that.",
   "Anything they ask Jumbo to keep private. AI models check for this, and if they can’t tell, the note is left out.",
-  "Your voice recordings. They go to Sarvam to make the copy, and the app doesn’t save them.",
+  "Your voice recordings. They go to Sarvam to make the copy, or to write down what you said, and the app doesn’t save them.",
 ];
 
 const HANDLERS: [string, string, string][] = [
   [
     "Sarvam",
-    "Its AI models hear the call, speak, chat, write the notes and translate, so it receives the sound, the words, the names and earlier notes. It also makes and holds the copy of your voice.",
+    "Its AI models hear the call, speak, chat, write the notes, translate and write down what you dictate, so it receives the sound, the words, the names and earlier notes. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice.",
     "https://www.sarvam.ai/privacy-policy",
   ],
   [
@@ -173,7 +177,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <b className="font-semibold">One person:</b> open them in People and delete them. Their
-            calls, moods and notes go too.
+            calls, moods, notes, reminders and what you kept about them go too.
           </li>
         </ul>
         <p>

@@ -108,7 +108,8 @@ export function clockIn(zone: string, moment = new Date(), t: Words) {
   return t.clock(hour, digits(hour % 12 || 12) + (minute ? `:${digits(minute, 2)}` : ""));
 }
 
-function clockText(clock: string, t: Words) {
+/** "HH:MM" as the user reads it. */
+export function clockText(clock: string, t: Words) {
   return clockIn("UTC", new Date(`2000-01-01T${clock}:00Z`), t);
 }
 

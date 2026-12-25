@@ -7,6 +7,8 @@ from enum import StrEnum
 SPACE_LASTS = timedelta(days=3)
 CHAT_MINUTES = 5  # a visitor's chat with the companion; the owner gets the full ten
 PEOPLE = 20  # in one space
+REMINDERS = 50  # in one space
+MOMENTS = 100  # about one person
 ANSWERS = 3  # to one link, in case the microphone was blocked or the line dropped
 ACTIVE_CALLS = 4  # LiveKit's free plan runs five at once
 
@@ -17,6 +19,8 @@ class Kind(StrEnum):
     CLONE = "clone"
     LISTEN = "listen"  # checking the consent sentence, or making an opening to hear
     TRANSLATE = "translate"  # new lines put into the user's language, once each
+    DICTATE = "dictate"  # a reminder or a moment said aloud
+    MONTH = "month"  # an open model choosing the moments for one person
 
 
 class TooMany(StrEnum):
@@ -32,6 +36,8 @@ _A_DAY = {
     Kind.CLONE: (5, 20),
     Kind.LISTEN: (20, 200),
     Kind.TRANSLATE: (40, 1000),
+    Kind.DICTATE: (20, 300),
+    Kind.MONTH: (30, 500),
 }
 
 

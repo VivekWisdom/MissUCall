@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7 to M12 and M16 are online at https://missucall.vercel.app, 26 December 2026. M17 and M18 are being built together. M6, M13 to M15, M19 and M20 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12 and M16 are online at https://missucall.vercel.app, 26 December 2026. M17 and M18 are built together, not online yet. M6, M13 to M15, M19 and M20 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -344,11 +344,11 @@ They speak Bengali, and the user reads and hears Hindi or English.
 
 **Checks:** a live call between two synthetic people in different languages, a stop request and an emergency during translation, proof that nothing from it reaches the database, and that a same-language call still loses the AI.
 
-## M17: a calendar of who to call, filled by voice (planned)
+## M17: a calendar of who to call, filled by voice (built, not online yet)
 
 Asked for on 26 December. Today picks one person for now. The calendar shows the days ahead, and the user can add to it by talking.
 
-**The calendar.** A new page, "Calendar", as a list of days, because a month grid is too small on a phone. Each day shows who to call and why. It has three kinds of entry, and only the first is stored as new data:
+**The calendar.** A new page, "Calendar", opened from Today, as a list of days, because a month grid is too small on a phone. Each day shows who to call and why. It has three kinds of entry, and only the first is stored as new data:
 
 - **Reminders** the user made: a person, a date, a time, an optional note ("ask about the knee") and an optional repeat (every day, every week).
 - **Times they asked for** on a call ("call me at seven").
@@ -374,7 +374,7 @@ Asked for on 26 December. Today picks one person for now. The calendar shows the
 
 **Tests:** a stopped person never appears, a reminder can't skip a calling rule, nothing is saved before the user confirms, and an unknown name is never guessed.
 
-## M18: "This month", something to remember (planned)
+## M18: "This month", something to remember (built, not online yet)
 
 **One thing to remember.** After a call, the user can say one thing they want to keep, for 30 seconds at most. Sarvam Dictate writes it down, with the names of their people as its `vocabulary`. They can edit it, and nothing is saved until they press Save. The recording isn't kept. If `degraded` isn't null, the text is only the raw transcript, and the screen says so.
 
@@ -388,6 +388,8 @@ Asked for on 26 December. Today picks one person for now. The calendar shows the
 - **Why here:** it is a new job, so nothing that works today depends on it, and the page still works when the model doesn't answer. Writing the recap question with it would cost more than 105B and show nothing new.
 - **It changes a claim.** "No other AI models run in the app" becomes "Every model runs on Sarvam. An open model on Sarvam's Token Factory picks the moments for This month, from lines you can already see." The README, the landing page and the rule in `CLAUDE.md` change with it.
 - `reasoning_effort="none"` on every request, because hidden reasoning is billed.
+
+**As built:** the page covers the last 31 days, so it isn't empty on the first of a month. It opens from the calendar, below the days ahead. Someone's kept lines are also on their own page, where they can be deleted.
 
 **Later:** a card for the other person, sharing, saving it as a picture, listening to it.
 
@@ -472,7 +474,7 @@ Sources, read on 26 December: Apple's App Review Guidelines, Google Play's testi
 
 1. Times and numbers in live translation. **Built.**
 2. M9, Google sign-in. **Built.**
-3. M17 and M18 together: the calendar with reminders by voice, and "This month", on one page.
+3. M17 and M18 together: the calendar with reminders by voice, and "This month", on one page. **Built.**
 4. M19, a letter from home, with Document AI.
 5. If there is time: try `sarvam-105b-conversations` for Jumbo's side of the chat, and switch only if it scores at least as well.
 

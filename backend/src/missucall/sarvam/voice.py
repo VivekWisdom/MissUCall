@@ -39,7 +39,8 @@ COMPANION_VOICE = dict.fromkeys(Language, _HINDI_VOICE) | {
 CLIPS = PRIVATE / "clips"
 
 
-MIN_SECONDS, MAX_SECONDS = 5, 30
+MIN_SECONDS, MAX_SECONDS = 5, 30  # of a voice to copy
+MIN_SAID_SECONDS = 1  # of something said to be written down
 # The languages a voice can be cloned from.
 CLONES = ["as", "bn", "en", "gu", "hi", "kn", "ml", "mr", "od", "pa", "ta", "te"]
 
@@ -50,6 +51,7 @@ class Problem(StrEnum):
     UNREADABLE = "unreadable"
     LENGTH = "length"
     NO_CONSENT = "no_consent"  # the sentence wasn't heard
+    SILENT = "silent"  # nobody spoke
     REFUSED = "refused"  # by Sarvam, with its own reasons
 
 
@@ -167,7 +169,7 @@ async def opening_clip(
 # --- making and deleting a cloned voice
 
 
-def check_recording(recording: bytes) -> None:
+def check_recording(recording: bytes, shortest: float = MIN_SECONDS) -> None:
     try:
         with wave.open(io.BytesIO(recording)) as clip:
             seconds = clip.getnframes() / clip.getframerate()
@@ -175,7 +177,7 @@ def check_recording(recording: bytes) -> None:
         raise BadRecording(
             Problem.UNREADABLE, "That recording can't be read. Please record it again."
         ) from None
-    if not MIN_SECONDS <= seconds <= MAX_SECONDS:
+    if not shortest <= seconds <= MAX_SECONDS:
         raise BadRecording(
             Problem.LENGTH, "That recording is too short or too long. Please record it again."
         )

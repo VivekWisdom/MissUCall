@@ -255,7 +255,7 @@ export function Landing({ inside }: { inside?: boolean }) {
 
       <Part
         title="What each Sarvam model does"
-        note="Every AI model in the app is Sarvam’s. They supply the answers, and plain code decides each move in the call."
+        note="Every AI model in the app runs at Sarvam, and all but one are its own. They supply the answers, and plain code decides each move in the call."
       >
         <dl className="flex flex-col divide-y divide-foreground/15 border-y border-foreground/15">
           {SARVAM.map(([name, text]) => (

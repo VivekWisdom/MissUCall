@@ -33,6 +33,7 @@ def database(monkeypatch):
         "calls": {},
         "answers": 0,
         "active": 0,
+        "reminders": [],
         "user": store.User(1, "रोहन", is_owner=True),
     }
 
@@ -67,6 +68,9 @@ def database(monkeypatch):
     async def active_calls(_livekit):
         return data["active"]
 
+    async def reminders_of(_user_id, reminder_id=None):
+        return [one for one in data["reminders"] if reminder_id in (None, one.id)]
+
     monkeypatch.setattr(module, "active_calls", active_calls)
     for fake in (
         people_of,
@@ -76,6 +80,7 @@ def database(monkeypatch):
         find_person,
         new_call,
         find_call,
+        reminders_of,
     ):
         monkeypatch.setattr(store, fake.__name__, fake)
     return data

@@ -17,7 +17,7 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 5. **You don't:** Jumbo takes over. It's an AI with its own voice and says so. It chats, takes messages, and remembers earlier calls. How it talks depends on their age group, and you can have it speak slower or wait longer.
 6. You get a recap: mood and the reason for it, what they shared, what to ask next, and a good time to call.
 
-The Today screen then suggests one person to call, and says why.
+The Today screen then suggests one person to call, and says why. The calendar shows the days ahead. You can add a reminder by saying "call Mammi on Sunday at six", and keep one thing from a call. "This month" puts the best of those lines on one page.
 
 ## What each Sarvam model does
 
@@ -29,8 +29,10 @@ The Today screen then suggests one person to call, and says why.
 | Sarvam 105B | Jumbo's side of the chat, the notes for the recap, and translation. |
 | Sarvam Translate | What the person said themselves in a recap, and live translation when 105B fails. |
 | Bulbul v4 Flash | Jumbo's voice. |
+| Sarvam Dictate | Writes down a reminder or a moment you say aloud, and fills in the form. Nothing is saved until you check it. |
+| DeepSeek V4.1 Flash, an open model on Sarvam's Token Factory | Picks the moments for "This month" and gives them a title. |
 
-No other AI models run in the app.
+Every model runs on Sarvam. The open model gets only lines you can already see, and chooses them by number, so it can't make up a memory. Prism checks its title.
 
 ## How it's built
 
@@ -48,6 +50,7 @@ Each of these has automated tests.
 
 - Every call opens with a fixed line that says it's an AI. No model writes or skips it.
 - Nobody real is called without recorded consent, or outside 9 AM to 8 PM where they live.
+- A reminder never calls anyone. Someone who said "stop calling me" drops out of the calendar.
 - Calling outside the times that suit them needs the user to confirm first.
 - "Stop calling me" blocks later calls. The user can't undo it.
 - Private things are dropped before anything is saved. Mood reasons and suggested questions are built only from what is left.

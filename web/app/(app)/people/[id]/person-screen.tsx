@@ -8,6 +8,7 @@ import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
 import { type Mood, type Recap, RecapBody } from "@/components/recap-body";
 import { Loading } from "@/components/loading";
+import { Moments } from "@/components/moments";
 import { useWords } from "@/components/screens";
 import { ApiError, api, useLoad } from "@/lib/api";
 import { langOf } from "@/lib/languages";
@@ -142,6 +143,8 @@ export function PersonScreen({ id }: { id: string }) {
           <p className={hint}>{t.moodLatelyHint}</p>
         </section>
       )}
+
+      <Moments person={person} />
 
       {stories.length > 0 && (
         <section className="flex flex-col gap-3">

@@ -17,6 +17,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
 | Make the film again | `scripts/video/record.py <folder>`, `narrate.py <folder>`, `edit.py <folder>`, each with `uv run --project backend --with playwright` (needs the local stack; costs a few Sarvam calls) |
+| Check spoken reminders in 11 languages | `uv run --project backend scripts/eval_dictate.py` |
 | Score translated recaps | `uv run --project backend scripts/eval_translation.py` (`--show ta` prints the lines; same limit) |
 | Check times and amounts in live translation | `uv run --project backend scripts/eval_numbers.py` (`--language ta --show` for one; same limit) |
 | Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
@@ -43,7 +44,7 @@ Each rule needs an automated test.
 
 - Work one milestone at a time, then stop for a go-ahead.
 - Ask before spending money, signing up for a service, calling a real number, making the repo public, deploying or deleting data.
-- Sarvam models only at run time.
+- Every model runs on Sarvam. Only "This month" uses an open one, on its Token Factory, and only with lines the user can already see: never a transcript, a mood, a private subject or an `avoid` note.
 - Never log audio, transcripts or keys. Never commit real names, voices or recordings.
 - Sarvam's latest TTS model is confidential. Its ID lives only in `.env` as `SARVAM_EXPRESSIVE_TTS_MODEL`. Never write its name, ID or docs link in code, docs, commits, logs or the demo. Call it "Sarvam's latest TTS model".
 - The repo is public, since 25 December 2026. Before every push, check for keys, real names, recordings and the confidential model ID: anything pushed stays public.
@@ -78,6 +79,10 @@ Each rule needs an automated test.
 - `core/openings.py` holds every opening. The voice and wording go together: one recording per style. All of them disclose the AI right after the greeting and end with the same question.
 - A voice is saved only after consent (ticked box and spoken sentence). Delete it at Sarvam before its row, so that a failure never hides a voice that still exists.
 - The person's own decisions (consent, stop, `mood_refused_at`) can't be set through `PersonEdit`. Consent is refused after a stop.
+- `core/reminders.py` works out the calendar. A reminder never calls anyone, and someone who said stop is never in it. Its day and time are on the user's clock. A talk after it was made settles it.
+- What is said to Sarvam Dictate (`sarvam/dictate.py`) only fills in a form. Nothing is saved until the user presses Save, the recording is never kept, and an unknown or shared name is asked about. The SDK has no method for it, so it is plain HTTP. Leave out empty fields: they are refused.
+- In "This month" (`core/month.py`) the model chooses by number, so lines show exactly as saved. Its title needs Prism's yes (0.4). If either fails, plain code picks and the title is plain. Always send `reasoning_effort="none"`. Never show mood, emergencies, stop requests or missed calls there.
+- `store.they_talked` also adds a row to `talks`, for the days in "This month".
 - `core/today.py` picks who to call. The practice person is suggested only while there is no real one.
 - Next.js keeps visited pages mounted but hidden. Wrap each page in `Fresh`, and in browser tests look only at visible elements.
 - `avoid` notes (people they don't know, subjects they don't want) are for the companion only. The API never returns them.

@@ -303,7 +303,12 @@ def test_today_shows_the_question_and_their_own_time_in_the_users_language(reade
         return someone
 
     monkeypatch.setattr(store, "people_of", people_of)
+
+    async def reminders_of(_user_id):
+        return []
+
     monkeypatch.setattr(store, "practice_person", practice_person)
+    monkeypatch.setattr(store, "reminders_of", reminders_of)
     found = asyncio.run(module.suggest(user)).suggestion
     assert found.question == IN_TAMIL["Ask how the visit went."]
     assert found.better_time == IN_TAMIL["शाम को सात बजे"]

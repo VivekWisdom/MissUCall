@@ -54,6 +54,10 @@ class Refusal(StrEnum):
     OUTSIDE_HOURS = "outside_hours"
 
 
+def in_calling_hours(person: Person, when: datetime) -> bool:
+    return FIRST_HOUR <= when.astimezone(ZoneInfo(person.timezone)).hour < LAST_HOUR
+
+
 def why_not_call(person: Person, now: datetime) -> Refusal | None:
     """The reason this person must not be called now, or None. `now` needs a time zone."""
     if person.stopped_at:
@@ -64,6 +68,6 @@ def why_not_call(person: Person, now: datetime) -> Refusal | None:
         return None
     if not person.consent_at:
         return Refusal.NO_CONSENT
-    if not FIRST_HOUR <= now.astimezone(ZoneInfo(person.timezone)).hour < LAST_HOUR:
+    if not in_calling_hours(person, now):
         return Refusal.OUTSIDE_HOURS
     return None

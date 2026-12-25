@@ -57,9 +57,13 @@ def _time(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
 
 
+def talked_at(person: Person) -> datetime | None:
+    return _time(person.last_talked_at)
+
+
 def days_since(person: Person, now: datetime) -> int | None:
     """Calendar days where they live, so that last night counts as yesterday."""
-    last = _time(person.last_talked_at)
+    last = talked_at(person)
     if last is None:
         return None
     zone = ZoneInfo(person.timezone)
@@ -75,7 +79,7 @@ def end_of_day(person: Person, now: datetime) -> datetime:
 
 def why_call(person: Person, calls: Sequence[PastCall], now: datetime) -> Suggestion | None:
     """Why the user should call this person today, or None. `calls` are newest first."""
-    talked = _time(person.last_talked_at)
+    talked = talked_at(person)
     # Once the two have talked, whatever came before is settled.
     calls = [call for call in calls if talked is None or call.created_at > talked]
     since = days_since(person, now)
@@ -120,17 +124,19 @@ def suggest(
     return min((s for s in found if s), key=pressing, default=None)
 
 
+def days_until(person: Person, now: datetime) -> int | None:
+    """In how many days to call them next, on a day that suits them. Never today."""
+    since = days_since(person, now)
+    wait = max(1, person.every_days - (since or 0)) if since is not None else 1
+    more = days_until_possible(person, end_of_day(person, now) + timedelta(days=wait - 1))
+    return None if more is None else wait + more
+
+
 def next_up(
     people: Sequence[tuple[Person, Sequence[PastCall]]], now: datetime
 ) -> tuple[Person, int] | None:
-    """When nobody is due: who comes next, on a day that suits them, and in how many days."""
-    waits = []
-    for person, _ in people:
-        since = days_since(person, now)
-        wait = max(1, person.every_days - (since or 0)) if since is not None else 1
-        more = days_until_possible(person, end_of_day(person, now) + timedelta(days=wait - 1))
-        if more is not None:
-            waits.append((person, wait + more))
+    """When nobody is due: who comes next, and in how many days."""
+    waits = [(person, wait) for person, _ in people if (wait := days_until(person, now))]
     return min(waits, key=lambda wait: wait[1], default=None)
 
 
@@ -142,7 +148,7 @@ class BetterTime:
 
 def better_time(person: Person, calls: Sequence[PastCall], now: datetime) -> BetterTime | None:
     """A time from their last call that the user could add. `calls` are newest first."""
-    talked = _time(person.last_talked_at)
+    talked = talked_at(person)
     call = next((call for call in calls if call.suggested_at), None)
     if person.is_practice or not call or call.suggested_at <= now:
         return None

@@ -519,6 +519,7 @@ export const en = {
     unreadable: "That recording can’t be read. Please record it again.",
     length: "That recording is too short or too long. Please record it again.",
     no_consent: "We couldn’t hear the full sentence. Please say it again.",
+    silent: "We couldn’t hear anything. Please try again.",
     refused: (reasons: string) => reasons,
   },
 
@@ -648,5 +649,59 @@ export const en = {
     jumbo: "If you’re busy, Jumbo keeps them company",
     jumboText:
       "It’s an AI with its own voice. Afterwards you get a recap: how they seem, what they shared, and what to ask when you call.",
+  },
+
+  calendar: {
+    title: "Calendar",
+    open: "Open the calendar",
+    empty: "Nothing is planned yet.",
+    say: "Say who to call, and when",
+    example: "For example: “Call Mammi on Sunday at 6 in the evening, and ask about her knee.”",
+    type: "Fill it in yourself",
+    writing: "Writing it down…",
+    notKept: "Your recording isn’t kept.",
+    said: (words: string) => `You said: “${words}”`,
+    check: "Check this, then save it. Nothing is saved yet.",
+    chooseWho: "We couldn’t tell who you meant. Choose someone.",
+    chooseDay: "Choose a day.",
+    who: "Who to call",
+    day: "Day",
+    time: "Time",
+    anyTime: "You can leave the time empty.",
+    repeat: "Repeat",
+    once: "Just once",
+    weekly: "Every week",
+    note: "A note to yourself",
+    remind: "Remind me",
+    change: "Change",
+    remove: "Remove this reminder",
+    toPhone: "Add to your phone’s calendar",
+    never: "A reminder only shows here. It never calls anyone by itself.",
+    outside:
+      "The app can’t call them at this time, because it isn’t between 9 AM and 8 PM where they live. You can still call them yourself.",
+    asked: "They asked for a call then",
+    suggested: "A good day to talk",
+  },
+
+  month: {
+    title: "This month",
+    with: (name: string) => `This month with ${name}`,
+    empty:
+      "Keep at least two things about someone, and they show up here. What they told Jumbo counts too.",
+    talked: (days: string) => `You talked on ${days}`,
+    yours: "You kept this",
+    chosen: "An open AI model, running at Sarvam, chose these lines.",
+  },
+
+  moment: {
+    title: "Something to remember",
+    ask: (name: string) => `Is there one thing from talking with ${name} that you want to keep?`,
+    say: "Say it",
+    type: "Type it",
+    yours: "In your words",
+    rough: "This is exactly what we heard, with nothing corrected. Change it if you like.",
+    where: "Only you can see this. Jumbo doesn’t use it.",
+    kept: "Kept. It’s in the calendar, under “This month”.",
+    remove: "Remove",
   },
 };

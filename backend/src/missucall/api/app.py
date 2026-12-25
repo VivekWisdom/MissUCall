@@ -1,5 +1,6 @@
 """HTTP API: start a call, let each side in, and show the user what is happening."""
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -30,8 +31,18 @@ from pydantic import AfterValidator, BaseModel, Field
 from sarvamai.core.api_error import ApiError
 
 from .. import sign_in, store
-from ..config import agent_name, local_owner, owner_code
-from ..core import availability, interpreter, limits, openings, recap, today, translation
+from ..config import agent_name, app_name, local_owner, owner_code
+from ..core import (
+    availability,
+    interpreter,
+    limits,
+    month,
+    openings,
+    recap,
+    reminders,
+    today,
+    translation,
+)
 from ..core.age import STARTS_SLOW, AgeGroup, is_adult
 from ..core.availability import Availability
 from ..core.flow import State
@@ -50,7 +61,8 @@ from ..rooms import (
     CallStatus,
     room_name,
 )
-from ..sarvam import translate, voice
+from ..sarvam import dictate, translate, voice
+from ..sarvam import month as chooser
 
 logger = logging.getLogger("missucall.api")
 
@@ -200,6 +212,76 @@ class SuggestionView(BaseModel):
     question: str | None
 
 
+class ReminderEdit(BaseModel, extra="forbid"):
+    """The day and time are on the user's own clock."""
+
+    person_id: int
+    date: date
+    time: clock | None = None  # None: any time that day
+    timezone: TimeZone
+    note: Annotated[str, Field(max_length=reminders.NOTE_LENGTH)] | None = None
+    repeat: reminders.Repeat | None = None
+
+
+class ReminderView(BaseModel):
+    id: int
+    starts: date
+    note: str | None
+    repeat: reminders.Repeat | None
+
+
+class EntryView(BaseModel):
+    person_id: int
+    name: str
+    kind: reminders.Kind
+    date: date
+    time: str | None  # "18:30"
+    outside_hours: bool  # the app can't ring them then
+    reminder: ReminderView | None
+
+
+class HeardReminder(BaseModel):
+    """What we understood. Nothing is saved until the user sends a ReminderEdit."""
+
+    said: str
+    person_id: int | None
+    date: date | None
+    time: str | None
+    note: str | None
+    repeat: reminders.Repeat | None
+
+
+class HeardMoment(BaseModel):
+    text: str
+    rough: bool  # it couldn't be tidied up
+
+
+class NewMoment(BaseModel, extra="forbid"):
+    text: Annotated[str, Field(min_length=1, max_length=month.MOMENT_LENGTH)]
+
+
+class MomentView(BaseModel):
+    id: int
+    text: str
+    created_at: datetime
+
+
+class LineView(BaseModel):
+    text: str
+    when: datetime
+    yours: bool
+    is_sample: bool
+
+
+class MonthView(BaseModel):
+    person_id: int
+    name: str
+    title: str | None  # None: the screen writes a plain one
+    by_model: bool  # the open model chose these lines
+    lines: list[LineView]
+    talked: list[datetime]
+
+
 class NextUp(BaseModel):
     name: str
     in_days: int
@@ -208,6 +290,7 @@ class NextUp(BaseModel):
 class TodayView(BaseModel):
     suggestion: SuggestionView | None = None
     next_up: NextUp | None = None
+    reminders: list[EntryView] = []  # the user's own, for today
     setup: Literal["open", "paused", "done"]
 
 
@@ -600,6 +683,8 @@ async def edit_person(person: MyPerson, edit: PersonEdit) -> None:
         values["name"] = in_language(person.name, edit.language)  # changes only a made-up name
     if values:
         await store.change_person(person.id, **values)
+    if when := values.get("last_talked_at"):
+        await store.note_talk(person.id, when)
 
 
 @app.delete("/api/people/{person_id}", status_code=204)
@@ -636,6 +721,8 @@ async def not_today(person: MyPerson) -> None:
 async def suggest(user: MyUser) -> TodayView:
     await store.practice_person(user)
     found = await store.people_of(user.id)
+    ahead = reminders.coming(found, await store.reminders_of(user.id), datetime.now(UTC), UTC)
+    mine = [entry_view(one) for one in reminders.due_today(ahead, datetime.now(UTC))]
     # The practice person is only there to try things with, until a real one is added.
     found = [entry for entry in found if not entry[0].is_practice] or found
     now = datetime.now(UTC)
@@ -651,6 +738,7 @@ async def suggest(user: MyUser) -> TodayView:
                 shown[field] = (await about(user, best.person, call))[field]
         return TodayView(
             setup=setup,
+            reminders=mine,
             suggestion=SuggestionView(
                 person=PersonView(**view(best.person)),
                 reason=best.reason,
@@ -658,13 +746,109 @@ async def suggest(user: MyUser) -> TodayView:
             ),
         )
     after = today.next_up(found, now)
-    return TodayView(setup=setup, next_up=after and NextUp(name=after[0].name, in_days=after[1]))
+    next_up = after and NextUp(name=after[0].name, in_days=after[1])
+    return TodayView(setup=setup, next_up=next_up, reminders=mine)
+
+
+# --- the calendar
+
+
+def entry_view(entry: reminders.Entry) -> EntryView:
+    mine = entry.reminder
+    return EntryView(
+        person_id=entry.person.id,
+        name=entry.person.name,
+        kind=entry.kind,
+        date=entry.day,
+        time=entry.at and f"{entry.at:%H:%M}",
+        outside_hours=entry.outside_hours,
+        reminder=mine
+        and ReminderView(id=mine.id, starts=mine.on_date, note=mine.note, repeat=mine.repeat),
+    )
+
+
+@app.get("/api/calendar")
+async def read_calendar(user: MyUser, timezone: TimeZone) -> list[EntryView]:
+    """The days ahead, on the user's own clock."""
+    found = await store.people_of(user.id)
+    mine = await store.reminders_of(user.id)
+    ahead = reminders.coming(found, mine, datetime.now(UTC), ZoneInfo(timezone))
+    return [entry_view(one) for one in ahead]
+
+
+async def reminder_values(user: store.User, edit: ReminderEdit) -> dict:
+    """Database values. Only for the user's own people, and nobody who asked for calls to stop."""
+    person = await store.find_person(user.id, edit.person_id)
+    if person is None:
+        raise HTTPException(404, "No such person")
+    if person.stopped_at:
+        raise HTTPException(409, Refusal.STOPPED)
+    today_there = datetime.now(ZoneInfo(edit.timezone)).date()
+    if not today_there <= edit.date <= today_there + timedelta(days=reminders.LAST_DAY):
+        raise HTTPException(422, "That day has passed, or is more than a year away")
+    return {
+        "person_id": person.id,
+        "on_date": edit.date.isoformat(),
+        "at_time": edit.time and f"{edit.time:%H:%M}",
+        "timezone": edit.timezone,
+        "note": reminders.clean_note(edit.note),
+        "repeat": edit.repeat,
+    }
+
+
+async def my_reminder(reminder_id: int, user: MyUser) -> reminders.Reminder:
+    found = await store.reminders_of(user.id, reminder_id)
+    if not found:
+        raise HTTPException(404, "No such reminder")
+    return found[0]
+
+
+MyReminder = Annotated[reminders.Reminder, Depends(my_reminder)]
+
+
+@app.post("/api/reminders", status_code=204)
+async def add_reminder(user: MyUser, new: ReminderEdit) -> None:
+    values = await reminder_values(user, new)
+    people = {person.id: person for person, _ in await store.people_of(user.id)}
+    now, left = datetime.now(UTC), 0
+    for one in await store.reminders_of(user.id):
+        if reminders.next_day(one, people[one.person_id], now) is None:
+            await store.forget_reminder(one.id)  # they have talked, so it never shows again
+        else:
+            left += 1
+    if left >= limits.REMINDERS:
+        raise HTTPException(429, limits.TooMany.YOURS)
+    await store.add_reminder(**values)
+
+
+@app.put("/api/reminders/{reminder_id}", status_code=204)
+async def edit_reminder(user: MyUser, reminder: MyReminder, edit: ReminderEdit) -> None:
+    await store.change_reminder(reminder.id, **await reminder_values(user, edit))
+
+
+@app.delete("/api/reminders/{reminder_id}", status_code=204)
+async def forget_reminder(reminder: MyReminder) -> None:
+    await store.forget_reminder(reminder.id)
+
+
+@app.get("/api/reminders/{reminder_id}/file")
+async def reminder_file(user: MyUser, reminder: MyReminder) -> Response:
+    """For the phone's own calendar, which can ring for it."""
+    person = await store.find_person(user.id, reminder.person_id)
+    if person is None or person.stopped_at:
+        raise HTTPException(404, "No such reminder")
+    headers = {
+        "Content-Disposition": f'attachment; filename="reminder-{reminder.id}.ics"',
+        "Cache-Control": "no-store",
+    }
+    made = reminders.calendar_file(reminder, person, app_name())
+    return Response(made, media_type="text/calendar", headers=headers)
 
 
 # --- the user and their voice
 
 
-async def recording(request: Request) -> bytes:
+async def body_of(request: Request) -> bytes:
     """A WAV file as the request body. Nothing here is written to disk."""
     if int(request.headers.get("content-length") or 0) > LARGEST_RECORDING:
         raise HTTPException(413, "That recording is too long")
@@ -673,11 +857,132 @@ async def recording(request: Request) -> bytes:
         body += chunk
         if len(body) > LARGEST_RECORDING:
             raise HTTPException(413, "That recording is too long")
-    voice.check_recording(bytes(body))
     return bytes(body)
 
 
+async def recording(request: Request) -> bytes:
+    """Of the user's voice, to copy it or to hear their consent."""
+    clip = await body_of(request)
+    voice.check_recording(clip)
+    return clip
+
+
+async def spoken(request: Request) -> bytes:
+    """Something to write down. The clip goes to Sarvam, and nothing here keeps it."""
+    clip = await body_of(request)
+    voice.check_recording(clip, voice.MIN_SAID_SECONDS)
+    return clip
+
+
 Recording = Annotated[bytes, Depends(recording)]
+Spoken = Annotated[bytes, Depends(spoken)]
+
+
+async def written_down(
+    user: store.User, clip: bytes, people: list[Person], rules: str | None = None
+) -> dictate.Written:
+    await allow(limits.Kind.DICTATE, user)
+    found = await dictate.write_down(clip, [person.name for person in people], rules)
+    if not found.text:
+        raise voice.BadRecording(voice.Problem.SILENT, "We couldn't hear anything. Try again.")
+    return found
+
+
+@app.post("/api/reminders/hear")
+async def hear_reminder(user: MyUser, clip: Spoken, timezone: TimeZone) -> HeardReminder:
+    """Fills in the form. It saves nothing: the user checks it and sends it."""
+    people = [person for person, _ in await store.people_of(user.id) if not person.stopped_at]
+    now = datetime.now(ZoneInfo(timezone))
+    found = await written_down(user, clip, people, reminders.form_rules(people, now))
+    draft = reminders.read_form(found.form, people, now)
+    return HeardReminder(
+        said=found.text,
+        person_id=draft.person_id,
+        date=draft.on_date,
+        time=draft.at_time and f"{draft.at_time:%H:%M}",
+        note=draft.note,
+        repeat=draft.repeat,
+    )
+
+
+# --- something to remember, and "This month"
+
+
+@app.post("/api/people/{person_id}/moments/hear")
+async def hear_moment(user: MyUser, person: MyPerson, clip: Spoken) -> HeardMoment:
+    """Writes it down for the user to correct. It saves nothing."""
+    people = [one for one, _ in await store.people_of(user.id)]
+    found = await written_down(user, clip, people or [person])
+    return HeardMoment(text=month.clean_moment(found.text), rough=found.rough)
+
+
+@app.get("/api/people/{person_id}/moments")
+async def read_moments(person: MyPerson) -> list[MomentView]:
+    return [MomentView(**vars(one)) for one in await store.moments_of(person.id)]
+
+
+@app.post("/api/people/{person_id}/moments", status_code=204)
+async def keep_moment(person: MyPerson, new: NewMoment) -> None:
+    text = month.clean_moment(new.text)
+    if not text:
+        raise HTTPException(422, "Nothing to keep")
+    if len(await store.moments_of(person.id)) >= limits.MOMENTS:
+        raise HTTPException(429, limits.TooMany.YOURS)
+    await store.keep_moment(person.id, text)
+
+
+@app.delete("/api/people/{person_id}/moments/{moment_id}", status_code=204)
+async def forget_moment(person: MyPerson, moment_id: int) -> None:
+    await store.forget_moment(person.id, moment_id)
+
+
+async def choice_for(
+    user: store.User, person: Person, lines: list[month.Line], language: Language
+) -> tuple[month.Choice, bool]:
+    """Which lines to show, and whether the open model chose them. It is asked once for each set."""
+    key = month.key_of(lines, language)
+    if kept := await store.chosen_before(person.id, language, key):
+        return kept, True
+    try:
+        await allow(limits.Kind.MONTH, user)
+    except HTTPException:
+        return month.newest(lines), False
+    choice = await chooser.choose(voice.client(), lines, language)
+    if choice is None:
+        return month.newest(lines), False
+    await store.keep_choice(person.id, language, key, choice)
+    return choice, True
+
+
+async def month_of(user: store.User, person: Person) -> MonthView | None:
+    """None when there is too little to show."""
+    language = Language(user.language)
+    rows, kept, talked = await asyncio.gather(
+        store.past_recaps(person.id), store.moments_of(person.id), store.talks_of(person.id)
+    )
+    rows = await in_their_language(user, person, rows)
+    mine = [month.Line(one.text, one.created_at, yours=True) for one in kept]
+    lines = month.lines_of(rows, mine, datetime.now(UTC))
+    if len(lines) < month.FEWEST:
+        return None
+    choice, by_model = await choice_for(user, person, lines, language)
+    return MonthView(
+        person_id=person.id,
+        name=person.name,
+        title=choice.title,
+        by_model=by_model,
+        lines=[LineView(**vars(lines[at])) for at in choice.picks],
+        talked=talked,
+    )
+
+
+@app.get("/api/month")
+async def read_month(user: MyUser) -> list[MonthView]:
+    """A page for each person with something to remember from the last month."""
+    found = [person for person, _ in await store.people_of(user.id)]
+    found = [person for person in found if not person.is_practice] or found
+    pages = await asyncio.gather(*(month_of(user, person) for person in found))
+    return [page for page in pages if page]
 
 
 @app.exception_handler(voice.BadRecording)

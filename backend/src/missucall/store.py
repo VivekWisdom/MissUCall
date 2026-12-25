@@ -2,7 +2,7 @@
 
 import os
 from dataclasses import dataclass, fields
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID, uuid4
 
 import httpx
@@ -10,8 +10,10 @@ import httpx
 from .config import VISITOR_NAMES, demo_names
 from .core import limits, samples
 from .core.companion import Memory
+from .core.month import LASTS, Choice
 from .core.openings import Style, Voice
 from .core.recap import Kind, Mood, Recap
+from .core.reminders import Reminder, Repeat
 from .core.rules import Person
 from .core.setup import SetupStep
 from .core.today import PastCall
@@ -380,7 +382,14 @@ async def refuse_mood(person_id: int) -> None:
 
 
 async def they_talked(person_id: int) -> None:
-    await _set_person(person_id, last_talked_at=_now(), snoozed_until=None)
+    now = _now()
+    await _set_person(person_id, last_talked_at=now, snoozed_until=None)
+    await note_talk(person_id, now)
+
+
+async def note_talk(person_id: int, when: str) -> None:
+    """Each one is kept, so that "This month" can show the days."""
+    await _send("POST", "talks", json={"person_id": person_id, "talked_at": when})
 
 
 async def add_person(user_id: int, **values) -> Person:
@@ -527,3 +536,115 @@ async def remembered(person_id: int) -> list[Memory]:
         Memory(Kind(row["kind"]), row["text"], datetime.fromisoformat(row["created_at"]))
         for row in reversed(rows)
     ]
+
+
+# --- reminders
+
+
+def _reminder(row: dict) -> Reminder:
+    return Reminder(
+        id=row["id"],
+        person_id=row["person_id"],
+        on_date=date.fromisoformat(row["on_date"]),
+        at_time=time.fromisoformat(row["at_time"]) if row["at_time"] else None,
+        timezone=row["timezone"],
+        note=row["note"],
+        repeat=Repeat(row["repeat"]) if row["repeat"] else None,
+        set_at=datetime.fromisoformat(row["set_at"]),
+    )
+
+
+async def reminders_of(user_id: int, reminder_id: int | None = None) -> list[Reminder]:
+    """Only those about this user's own people."""
+    params = {"people.user_id": f"eq.{user_id}", "select": "*,people!inner(user_id)", "order": "id"}
+    if reminder_id is not None:
+        params["id"] = f"eq.{reminder_id}"
+    return [_reminder(row) for row in await _send("GET", "reminders", params=params)]
+
+
+async def add_reminder(**values) -> Reminder:
+    return _reminder((await _send("POST", "reminders", json=values))[0])
+
+
+async def change_reminder(reminder_id: int, **values) -> None:
+    row = {"set_at": _now()} | values
+    await _send("PATCH", "reminders", params={"id": f"eq.{reminder_id}"}, json=row)
+
+
+async def forget_reminder(reminder_id: int) -> None:
+    await _send("DELETE", "reminders", params={"id": f"eq.{reminder_id}"})
+
+
+# --- "This month"
+
+
+@dataclass(frozen=True)
+class Moment:
+    id: int
+    text: str
+    created_at: datetime
+
+
+async def moments_of(person_id: int) -> list[Moment]:
+    """What the user kept about them, newest first."""
+    params = {
+        "person_id": f"eq.{person_id}",
+        "select": "id,text,created_at",
+        "order": "created_at.desc",
+        "limit": limits.MOMENTS,
+    }
+    rows = await _send("GET", "moments", params=params)
+    return [
+        Moment(row["id"], row["text"], datetime.fromisoformat(row["created_at"])) for row in rows
+    ]
+
+
+async def keep_moment(person_id: int, text: str) -> None:
+    await _send("POST", "moments", json={"person_id": person_id, "text": text})
+
+
+async def forget_moment(person_id: int, moment_id: int) -> None:
+    """The title of their month goes too, because it may be about this line."""
+    params = {"id": f"eq.{moment_id}", "person_id": f"eq.{person_id}"}
+    await _send("DELETE", "moments", params=params)
+    await _send("DELETE", "months", params={"person_id": f"eq.{person_id}"})
+
+
+async def talks_of(person_id: int) -> list[datetime]:
+    """When the two of them talked in the last month, oldest first."""
+    params = {
+        "person_id": f"eq.{person_id}",
+        "talked_at": f"gte.{(datetime.now(UTC) - LASTS).isoformat()}",
+        "select": "talked_at",
+        "order": "talked_at",
+    }
+    rows = await _send("GET", "talks", params=params)
+    return [datetime.fromisoformat(row["talked_at"]) for row in rows]
+
+
+async def chosen_before(person_id: int, language: str, lines_key: str) -> Choice | None:
+    """What the model chose, if it was from the same lines."""
+    params = {
+        "person_id": f"eq.{person_id}",
+        "language": f"eq.{language}",
+        "lines_key": f"eq.{lines_key}",
+        "select": "picks,title",
+    }
+    rows = await _send("GET", "months", params=params)
+    return Choice(tuple(rows[0]["picks"]), rows[0]["title"]) if rows else None
+
+
+async def keep_choice(person_id: int, language: str, lines_key: str, choice: Choice) -> None:
+    await _send(
+        "POST",
+        "months",
+        prefer="resolution=merge-duplicates",
+        params={"on_conflict": "person_id,language"},
+        json={
+            "person_id": person_id,
+            "language": language,
+            "lines_key": lines_key,
+            "picks": list(choice.picks),
+            "title": choice.title,
+        },
+    )
