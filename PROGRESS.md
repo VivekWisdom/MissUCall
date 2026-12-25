@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** M0 to M5, M7, M8, M10 (English and Bengali) and M11 are online at https://missucall.vercel.app. 28 December is for the demo video, final checks and submission text. Anything new needs a go-ahead.
+**Now:** M0 to M5, M7, M8, M10 (English and Bengali), M11 and M12 are online at https://missucall.vercel.app. 28 December is for the demo video, final checks and submission text. Anything new needs a go-ahead.
 
 **Planned, not started** (see `docs/plan.md`, with the order): M6 contacts, M9 sign-in, M10 more languages, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls. Family messages and Sarvam Translate are under "Later".
 
