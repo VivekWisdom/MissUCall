@@ -36,12 +36,13 @@
 - **Landing page redrawn around the logo.** Jumbo holds up the string between the two cups, and ducks out when it pulls tight. It is online, and an under-18 call and a Bengali one were run on the public link.
 - **Bug found on the public link, and fixed:** a status update that hung could leave the person listening to silence instead of the opening, or of the line that says to call 112. The AI now gives up on the update after 3 seconds and speaks.
 - **The repo is public,** and all visitors together can now make 100 calls a day instead of 30. LiveKit's free plan allows 1,000 minutes of AI calls a month and then refuses calls, so watch it during judging.
+- The made-up practice person is now called Mammi (मम्मी, মাম্মি) and is the user's mother. With this name Prism reads two Bengali "wrong number" replies less well: one counts as "stop calling me", the other as unclear.
 
 ## Measured with synthetic callers in a quiet setting
 - 20 live scenarios run in Hindi and 9 each in English and Bengali (`scripts/live_calls.py`), including two calls in a row where the second uses the first. All pass, except that the recap sometimes leaves out a harmless note when something else was private (2 of 4 tries at one scenario).
 - Replies take about 1.5 s as heard. The recap is ready 1 to 2 s after a call, or about 7 s after hanging up suddenly.
 - Prism gets 149 of 153 made-up replies right, with no missed stop request or emergency.
-- In English it gets 232 of 238 and in Bengali 285 of 293, with no missed stop request or emergency in either, including ones said in Hindi.
+- In English it gets 232 of 238 and in Bengali 282 of 293, with no missed stop request or emergency in either, including ones said in Hindi.
 - Recaps: 48 to 51 of 57 made-up conversations came out clean in different runs, and nothing private got through. In the lower runs Sarvam refused some requests. The misses were a dropped note, or a note meant only for Jumbo shown to the user.
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
 - When someone cuts in, it stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
