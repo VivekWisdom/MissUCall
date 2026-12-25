@@ -188,8 +188,8 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 | **Spanish** | Yes | **No.** Saaras, Bulbul, cloning and 105B don't list it. Only Sarvam's dubbing does, and it can't hold a live call |
 
 - **Two settings:** the user's language for the screens, and each person's language for the call. They can differ.
-- **Indian languages: Bengali and Telugu are proposed,** for their many speakers. The user decides.
-- **Every fixed line is translated and checked by a fluent speaker:** the AI disclosure, consent, stop, the 112 line and the goodbye. A model never translates these during a call.
+- **Bengali is the regional language,** chosen by the user, who understands some of it. Meera keeps the same voice speaker in Hindi, English and Bengali. Kannada was dropped because nobody could check it.
+- **Every fixed line needs a check by a fluent speaker.** Bengali has none yet, so an independent back-translation stands in, and the app says Bengali is new: the AI disclosure, consent, stop, the 112 line and the goodbye. A model never translates these during a call.
 - **Prism is tested in each language** before that language is switched on. A missed "stop calling me" or emergency blocks it.
 - English comes first. Judges who don't speak Hindi can then try a call.
 
@@ -239,6 +239,18 @@ The Sarvam models are largely the same in both. LiveKit carries the sound and ho
 
 **The trial answers:** can the disclosure be a fixed line, can recording be switched off fully, does "stop calling me" reach our database during the call, and how good is it on a real phone line. It uses made-up people and the user's own phone. It decides which route M14 and M15 take.
 
+**Decided on 25 December:** LiveKit stays for the app. LiveKit can ring real phones through a provider such as Vobiz, so phone numbers alone are no reason to switch.
+
+**What Sarvam's assistant, Genie, says about the platform.** The user passed this on. We haven't tested it.
+
+- **Voice:** library voices only, with pace and pitch. No cloning. (The docs offer cloning to enterprise customers.)
+- **Transfer is one-way.** The AI leaves the call and can't come back. If nobody answers, the caller hears ringing until voicemail or the call ends. So "ring me for 20 seconds, else Meera carries on" can't be built there. This breaks our second ending.
+- **The safe pattern:** the agent talks for the whole call and transfers only when the caller clearly asks. It first says what to do if nobody picks up: "hang up and call me back on this number".
+- **Later hardening:** a status endpoint, so that it offers a transfer only when someone can answer, and voicemail on the agent's line. The platform handles language detection, so the agent shouldn't try to.
+- **Build order:** define the conversation, set languages and voice, write the flow (opening, chat, transfer offer with the retry line, goodbye), set voicemail and silence prompts, then test in the playground before using a real number.
+
+This suits M15, a line they can call, better than M14.
+
 ## M14: ring their real phone (planned)
 
 - Needs the phone numbers from M6, a rented number, an identity check and a budget.
@@ -262,10 +274,11 @@ The Sarvam models are largely the same in both. LiveKit carries the sound and ho
 1. Share button for the call link, and wording that doesn't suggest a phone will ring.
 2. M11, real times. It corrects a wrong assumption.
 3. M8, landing page.
-4. M10, English only. Drop it if it isn't solid by the evening of 27 December.
-5. 28 December: demo video, final checks and submission text. No new features after this.
+4. M10, English.
+5. M10, Bengali. Leave it switched off if it isn't solid by the evening of 27 December.
+6. 28 December: demo video, final checks and submission text. No new features after this.
 
-**After it:** the two Indian languages (M10), M12, M9, M6, M13, M14, M15.
+**After it:** more languages (M10), M12, M9, M6, M13, M14, M15.
 
 ## How a real person is reached
 
