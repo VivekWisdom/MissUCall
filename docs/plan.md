@@ -175,6 +175,13 @@ The brief ruled out login. The user has since asked for it, so that people can c
 - **Only the sign-in ID goes in our tables,** not the email address. Supabase Auth holds that.
 - **Deleting everything** also deletes the sign-in account and the voice at Sarvam. A kept space unused for 90 days is deleted, with a warning in the app (proposed).
 
+**Scoped again on 25 December.** Google only, through Supabase Auth. Vercel hosts it, and its own "Sign in with Vercel" is only for people with Vercel accounts. Email codes wait, because they need a mail provider.
+
+1. An `is_owner` column and an `auth_user_id` column. Limits and expiry stop relying on "no end date".
+2. "Continue with Google" on the landing page, at the end of setup, and in Settings.
+3. The API exchanges the sign-in for our own cookie. The browser never reads the database.
+4. Sign out, and delete everything including the sign-in account.
+
 **Needed from the user:** a Google Cloud sign-in client, with its keys entered in Supabase. Showing the app's name and logo on Google's screen needs a check by Google that may take a few business days. Without it the screen shows the Supabase address.
 
 **Checks:** nobody can open another person's space, a signed-in visitor still has limits, signing out closes the space on that device, and deleting leaves nothing behind.
@@ -198,6 +205,28 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 - **Every fixed line needs a check by a fluent speaker.** Bengali has none yet, so an independent back-translation stands in, and the app says Bengali is new: the AI disclosure, consent, stop, the 112 line and the goodbye. A model never translates these during a call.
 - **Prism is tested in each language** before that language is switched on. A missed "stop calling me" or emergency blocks it.
 - English comes first. Judges who don't speak Hindi can then try a call.
+
+### The other eight (scoped 25 December, not started)
+
+Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia, for calls and for screens. Hindi screens too. That makes 11 languages everywhere.
+
+**Why 11 and not 23.** Saaras hears 23 languages, but Bulbul speaks only these 11, and 105B and Prism list the same ones. In the other 12, Jumbo could listen and not answer.
+
+**Tried on 25 December, eight languages, six made-up replies each:** Prism caught every stop request (0.96 or more) and every emergency (0.97 or more), and stayed under 0.1 on the harmless ones. That is a first look, not the test that switches a language on.
+
+| Part | Work |
+|---|---|
+| Calls | Openings in five styles, every fixed line, Jumbo's instructions, recap prompts, stop examples, and the page for the person called |
+| Safety | A Prism set for each language, as for Bengali. A language stays off while it misses any stop request or emergency, including ones said in Hindi |
+| Screens | Every text in `web/lib/words`, in 9 new languages. Each file loads only when chosen |
+| Choosing | A list in setup and on a new Settings page, with each language in its own script. It replaces the two buttons. The landing page's "Try it" keeps it too |
+| Checks | Independent back-translation of every safety line, one live call in each language, and every screen at phone width, because Tamil and Malayalam words are long |
+
+- **Jumbo's voice changes.** The speaker used now exists only in Hindi, English and Bengali. The user should listen to the others.
+- **Odia** is `od-IN` in most Sarvam APIs and `or-IN` in live listening.
+- **Marked as new** until a fluent speaker has checked them. Nobody has yet.
+- **Stay in English:** the landing and privacy pages.
+- **Not included:** Spanish, and the 12 languages Bulbul can't speak.
 
 **Decision for the user:** Spanish calls need another company's models, which breaks the Sarvam-only rule. The plan is Spanish screens at most, after the hackathon.
 
@@ -275,6 +304,29 @@ This suits M15, a line they can call, better than M14.
 - Caller numbers can be faked, so Jumbo never reads out earlier notes on an incoming call.
 - The user is asked to join, as on outgoing calls. A "stop calling me" said here counts too.
 
+## M16: two languages, one family (scoped 25 December, not started)
+
+They speak Bengali, and the user reads and hears Hindi or English.
+
+**Settings.** The user picks "the language I understand" in setup, and can change it in Settings. Each person already has a language for calls. When the two differ, the app offers to translate. A switch on the person's page turns it off.
+
+**Part 1: everything written.** Recaps, messages, mood reasons and suggested questions arrive in the user's language. Today they are always in English. The notes are kept in English, and translated after the privacy checks, so a translation can never bring back something private.
+
+**Part 2: the live call.** When the user joins, the AI stays as an interpreter instead of leaving.
+
+- Each side hears the other's real voice, lower, then the translation in Jumbo's voice. Both also see it as text.
+- **The cloned voice is never used for this.** It speaks only the opening and approved messages.
+- **It changes a promise.** Today the AI leaves when the user joins and hears nothing more. With translation on it has to listen. Both people are told in a fixed line, the page shows Jumbo for the whole call, and nothing said is saved, summed up or scored for mood. Either of them can send the interpreter away.
+- "Stop calling me" and emergencies still count. In an emergency it says the 112 line and leaves the two people connected.
+- With the same language on both sides, nothing changes: the AI leaves.
+- Off for under 18.
+
+**Measured on 25 December:** Bengali to English took 0.7 s and Bengali to Hindi 1.3 s, and speaking a short line 0.3 s. With the pause that ends a sentence, expect 2 to 3 s behind the speaker (estimate). **Cost:** about ₹4 a minute (estimate), because both sides are heard, translated and spoken.
+
+**Risks:** the echo of the interpreter being translated again, two people talking at once, and guesses about gender. In the test, Sarvam gave a speaker of unknown gender the feminine form in Hindi.
+
+**Checks:** a live call between two synthetic people in different languages, a stop request and an emergency during translation, proof that nothing from it reaches the database, and that a same-language call still loses the AI.
+
 ## Order
 
 **Before the deadline (29 December):**
@@ -286,7 +338,16 @@ This suits M15, a line they can call, better than M14.
 5. M10, Bengali. **Built,** and marked as new until a fluent speaker has checked it.
 6. 28 December: demo video, final checks and submission text. No new features after this.
 
-**After it:** more languages (M10), M9, M6, M13, M14, M15.
+**Asked for on 25 December, in this order, one at a time with a go-ahead between them:**
+
+1. M10, the other eight languages, the language list and the Settings page.
+2. M16 part 1, recaps in the user's language.
+3. M16 part 2, live translation.
+4. M9, Google sign-in.
+
+Whatever isn't finished and checked by the end of 27 December stays off for the submission.
+
+**After it:** M6, M13, M14, M15.
 
 ## How a real person is reached
 
@@ -303,7 +364,7 @@ Today the user sends the call link themselves, and the person opens it in a brow
 Only with a go-ahead, in this order:
 
 1. **Family messages:** the user approves a message, it plays in their cloned voice, and the person replies by talking.
-2. **Sarvam Translate,** for people who speak different languages.
+2. Sarvam Translate is now M16.
 
 ## Folders
 
