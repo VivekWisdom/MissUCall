@@ -9,7 +9,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Task | Command |
 |---|---|
 | Web app | `cd web && pnpm install && pnpm dev` |
-| Web checks | `cd web && pnpm lint && pnpm build` |
+| Web checks | `cd web && pnpm lint && pnpm test && pnpm build` |
 | M0 voice test | `uv run --project backend scripts/m0_voice.py record`, then `run`, then `delete` |
 | Run a call | `scripts/dev.sh` starts the API, worker and web app; Ctrl+C stops them. Then open `/ring`. Add `--visitor` to see what a new visitor sees |
 | Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py` (needs the worker; makes and deletes its own test users). Add `--language en` for English |
@@ -61,6 +61,7 @@ Each rule needs an automated test.
 - Recap work runs in `after_call`, once the AI has left the room.
 - `core/language.py` lists the languages calls are offered in. One stays off while its Prism set misses any stop request or emergency. People switch to Hindi on English and Bengali calls, so both also ask Prism about a stop in Hindi, and "phone mat karo" lowers the bar.
 - Every fixed line exists in every language. A missing one fails a test. The Hindi wording stays as it is.
+- Words on the user's screens live in `web/lib/words`, in English and Bengali, and reach a screen through `useWords()`. Call languages are separate. A missing Bengali text fails the type check, and `pnpm test` compares names and numbers. Outside `Screens` everything is English, as on the landing page.
 - `core/openings.py` holds every opening. The voice and wording go together: one recording per style. All of them disclose the AI right after the greeting and end with the same question.
 - A voice is saved only after consent (ticked box and spoken sentence). Delete it at Sarvam before its row, so that a failure never hides a voice that still exists.
 - The person's own decisions (consent, stop, `mood_refused_at`) can't be set through `PersonEdit`. Consent is refused after a stop.
