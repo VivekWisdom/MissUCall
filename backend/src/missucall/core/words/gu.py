@@ -50,6 +50,7 @@ WORDS = CallWords(
         ),
         Line.EMERGENCY_TOGETHER: "આ emergency લાગે છે. હમણાં જ એકસો બાર પર ફોન કરો. એક, એક, બે. {user} તમારી સાથે લાઇન પર જ છે.",
         Line.STOPS_TRANSLATING: "મારે હવે અનુવાદ બંધ કરવો પડશે. તમે બંને વાત ચાલુ રાખો.",
+        Line.SAY_AGAIN: "માફ કરજો, મારાથી આનો અનુવાદ ન થયો. ફરી એક વાર કહો.",
     },
     intro=Intro(
         start="લાગે છે કે {user} હમણાં વ્યસ્ત છે. હું {name} છું, એક AI, માણસ નહીં.",

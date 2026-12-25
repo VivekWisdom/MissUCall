@@ -2,7 +2,7 @@
 
 **Now:** M0 to M5, M7, M8, M10 to M12 and M16 are online at https://missucall.vercel.app, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
-**Next, in this order, each after a go-ahead** (see `docs/plan.md`): M9, Google sign-in; M17, a calendar with reminders by voice. **Later:** M6 contacts, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls.
+**Next, in this order, each after a go-ahead** (see `docs/plan.md`): M9, Google sign-in; M18, "This month" with Dictate and Token Factory; M19, a letter from home with Document AI. **Later:** M17 a calendar with reminders by voice, M13 moving onto Sarvam Voice Agents, starting with M15 incoming and M14 outgoing phone calls, and M6 contacts.
 
 ## 26 December
 - **M10 is online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.

@@ -66,6 +66,7 @@ class Line(StrEnum):
     TRANSLATING = "translating"
     EMERGENCY_TOGETHER = "emergency_together"
     STOPS_TRANSLATING = "stops_translating"
+    SAY_AGAIN = "say_again"  # to whoever spoke, when a translation can't be trusted
 
 
 class Outcome(StrEnum):

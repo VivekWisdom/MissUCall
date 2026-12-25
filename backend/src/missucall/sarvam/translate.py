@@ -15,7 +15,7 @@ import httpx
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
-from ..core import interpreter, translation
+from ..core import interpreter, numbers, translation
 from ..core.language import Language
 from ..core.rules import Person
 from . import prism
@@ -124,7 +124,7 @@ async def _said(
 ) -> dict[str, str]:
     try:
         response = await sarvam.text.translate(
-            input=line,
+            input=numbers.in_digits(line, spoken),
             source_language_code=f"{spoken}-IN",
             target_language_code=f"{language}-IN",
             model=TRANSLATOR,
@@ -136,7 +136,8 @@ async def _said(
     state = {"original_1": line, "translated_1": text}
     answers = await prism.ask_safely(CHECK_SECONDS, sarvam, translation.same_questions(1), state)
     answer = (answers or {}).get("line_1")
-    return {line: text} if translation.is_good(line, text, language, answer, own_words=True) else {}
+    good = translation.is_good(line, text, language, answer, own_words=True)
+    return {line: text} if good and numbers.survive(line, text, spoken, language) else {}
 
 
 async def into(
@@ -181,7 +182,9 @@ async def live(
     """What one of two people on a call just said, for the other. None if it can't be done.
 
     105B answers four times faster than the translation model, which steps in when it fails.
+    Both get digits, because they often mistook "a quarter to nine".
     """
+    said = numbers.in_digits(said, source)
 
     async def chat() -> str:
         told = interpreter.prompt(source, target, relation, user_speaks=user_speaks)
@@ -209,7 +212,7 @@ async def live(
         except (ApiError, httpx.HTTPError, TimeoutError) as error:
             logger.warning("live translation failed (%s)", type(error).__name__)
             continue
-        if interpreter.is_usable(said, text, target):
+        if interpreter.is_usable(said, text, source, target):
             return text
         logger.warning("live translation looked wrong")
     return None

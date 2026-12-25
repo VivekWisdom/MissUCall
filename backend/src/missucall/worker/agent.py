@@ -366,6 +366,7 @@ class Call:
             self.person.relation,
             self.said_while_translating,
             lambda: self.dispatch(Event.SERVICE_ERROR),
+            self.interpreter_clips[Line.SAY_AGAIN],
         )
         # `dispatch` already switched off the companion's hearing, so nothing they say can reach it
         # or the recap. Closing it takes 2 seconds, and they shouldn't have to wait for that.

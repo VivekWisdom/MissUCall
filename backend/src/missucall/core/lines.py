@@ -9,7 +9,12 @@ from .language import Language
 from .openings import Style
 from .words import CALL_WORDS
 
-WHILE_TRANSLATING = (Line.TRANSLATING, Line.EMERGENCY_TOGETHER, Line.STOPS_TRANSLATING)
+WHILE_TRANSLATING = (
+    Line.TRANSLATING,
+    Line.EMERGENCY_TOGETHER,
+    Line.STOPS_TRANSLATING,
+    Line.SAY_AGAIN,
+)
 
 
 def clean_name(value: str) -> str:
@@ -56,4 +61,4 @@ def interpreter_lines(user: str, spoken: Language, theirs: Language) -> tuple[di
 
     to_them = of(spoken, Line.HANDOVER, *WHILE_TRANSLATING, Line.STOP_CONFIRMED)
     to_them[Line.TRANSLATING] = f"{to_them.pop(Line.HANDOVER)} {to_them[Line.TRANSLATING]}"
-    return to_them, of(theirs, Line.TRANSLATING, Line.STOPS_TRANSLATING)
+    return to_them, of(theirs, Line.TRANSLATING, Line.STOPS_TRANSLATING, Line.SAY_AGAIN)

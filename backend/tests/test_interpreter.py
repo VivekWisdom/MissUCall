@@ -97,6 +97,73 @@ def test_a_second_model_steps_in_when_the_first_fails(bad):
     assert live(client(bad, "")) is None
 
 
+def test_a_changed_time_is_never_passed_on():
+    """The second model is tried. If it is wrong too, nothing is said but "say it again"."""
+
+    def said(first, second):
+        words = "The train is at a quarter to nine."
+        sarvam = client(first, second)
+        work = translate.live(sarvam, ENGLISH, BENGALI, words, "mother", user_speaks=True)
+        return asyncio.run(work), sarvam.asked[0]["messages"][1]["content"]
+
+    right, wrong = "ট্রেন ৮:৪৫-এ।", "ট্রেন সোয়া নটায়।"
+    assert said(right, "") == (right, "The train is at 8:45.")
+    assert said(wrong, right)[0] == right
+    assert said(wrong, wrong)[0] is None
+
+
+def test_the_speaker_is_asked_to_say_it_again(monkeypatch):
+    async def frames(path, sample_rate):
+        yield path
+
+    async def nothing(*_, **__):
+        return None
+
+    monkeypatch.setattr(worker, "audio_frames_from_file", frames)
+    monkeypatch.setattr(translate, "live", nothing)
+
+    def side(identity):
+        heard = []
+
+        async def capture_frame(frame):
+            heard.append(frame)
+
+        async def wait_for_playout():
+            pass
+
+        source = SimpleNamespace(capture_frame=capture_frame, wait_for_playout=wait_for_playout)
+        return SimpleNamespace(
+            identity=identity,
+            language=ENGLISH,
+            is_user=False,
+            source=source,
+            heard=heard,
+            played=[],
+            said=asyncio.Queue(),
+            speaking=asyncio.Lock(),
+        )
+
+    async def scenario():
+        them, me = side(RELATIVE), side(HOST)
+        broken = []
+        again = {who: SimpleNamespace(path=who, text="again") for who in (RELATIVE, HOST)}
+        one = worker.Interpreter(
+            None, None, (them, me), "mother", None, lambda: broken.append(1), again
+        )
+        one.begin()
+        task = asyncio.create_task(one._translate_what_is_said(them))
+        for _ in range(worker.MAX_FAILURES):
+            them.said.put_nowait("the train is at 8:45")
+            await asyncio.sleep(0.01)
+        task.cancel()
+        return them.heard, me.heard, broken
+
+    them, me, broken = asyncio.run(scenario())
+    assert them == [RELATIVE] * (worker.MAX_FAILURES - 1)  # only whoever spoke is asked
+    assert me == []
+    assert broken == [1]  # after three in a row the AI says that it stops
+
+
 # --- fixed lines
 
 

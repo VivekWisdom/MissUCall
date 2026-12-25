@@ -342,7 +342,7 @@ def test_the_interpreter_says_what_it_is_and_what_it_hears(language):
     """Both are told in their own language before a word is translated."""
     to_them, to_me = lines.interpreter_lines("रोहन", language, language)
     assert set(to_them) == {*lines.WHILE_TRANSLATING, Line.STOP_CONFIRMED}
-    assert set(to_me) == {Line.TRANSLATING, Line.STOPS_TRANSLATING}
+    assert set(to_me) == {Line.TRANSLATING, Line.STOPS_TRANSLATING, Line.SAY_AGAIN}
     for text in (*to_them.values(), *to_me.values()):
         assert not re.search(r"[{}]", text)
     for told in (to_them[Line.TRANSLATING], to_me[Line.TRANSLATING]):

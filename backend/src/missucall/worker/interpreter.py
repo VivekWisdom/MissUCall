@@ -77,10 +77,12 @@ class Interpreter:
         relation: str,
         on_said: Callable[[Side, str], None],
         on_broken: Callable[[], None],
+        say_again: Mapping[str, voice.Clip] | None = None,
     ) -> None:
         self.room, self.client, self.relation = room, client, relation
         self.sides = {side.identity: side for side in sides}
         self.on_said, self.on_broken = on_said, on_broken
+        self.say_again = say_again or {}  # by who hears it
         self.tasks: set[asyncio.Task] = set()
         self.closing: asyncio.Task | None = None
         self.failures = 0
@@ -220,6 +222,8 @@ class Interpreter:
             translated = time.perf_counter() - started
             if text is None:
                 self._failed()
+                if self.failures < MAX_FAILURES:
+                    await self._ask_again(speaker)
                 continue
             try:
                 await self._caption(listener, text)
@@ -257,7 +261,23 @@ class Interpreter:
             listener.played.append((text, time.monotonic()))  # an echo can come at the end too
             logger.info("translated in %.2f s, spoken after %.2f s", translated, first or 0)
 
+    async def _ask_again(self, speaker: Side) -> None:
+        """Better than passing on a wrong time, and better than leaving them to wonder."""
+        clip = self.say_again.get(speaker.identity)
+        if clip and not self.quiet:
+            async with speaker.speaking:
+                await self._play(speaker, clip, lambda: not self.quiet)
+
     # --- fixed lines
+
+    async def _play(self, side: Side, clip: voice.Clip, go_on: Callable[[], bool]) -> None:
+        side.played.append((clip.text, time.monotonic()))
+        async for frame in audio_frames_from_file(str(clip.path), sample_rate=SAMPLE_RATE):
+            if not go_on():
+                return
+            await side.source.capture_frame(frame)
+        await side.source.wait_for_playout()
+        side.played.append((clip.text, time.monotonic()))
 
     async def say(self, clips: Mapping[str, voice.Clip]) -> None:
         """Play a line to each person named, cutting short anything we were saying to them."""
@@ -269,13 +289,7 @@ class Interpreter:
             side.source.clear_queue()
             async with side.speaking:
                 side.source.clear_queue()
-                side.played.append((clip.text, time.monotonic()))
-                async for frame in audio_frames_from_file(str(clip.path), sample_rate=SAMPLE_RATE):
-                    if line != self.line:
-                        return
-                    await side.source.capture_frame(frame)
-                await side.source.wait_for_playout()
-                side.played.append((clip.text, time.monotonic()))
+                await self._play(side, clip, lambda: line == self.line)
 
         plays = (play(self.sides[who], clip) for who, clip in clips.items())
         await asyncio.wait_for(asyncio.gather(*plays), timeout=PLAY_SECONDS)

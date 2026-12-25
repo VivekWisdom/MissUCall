@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 is online too. M6, M9, M13 to M15 and M17 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 is online too. M6, M9, M13 to M15 and M17 to M19 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -295,6 +295,16 @@ The Sarvam models are largely the same in both. LiveKit carries the sound and ho
 
 This suits M15, a line they can call, better than M14.
 
+**New direction, 26 December.** The user wants the app to move onto Sarvam's own platform over time: one supplier, one bill, one place for phone numbers, languages and call logs. This is a goal for after the hackathon, not a start. Nothing is built before a go-ahead.
+
+- **First step: M15, a number they can call.** It needs nothing that Voice Agents lacks. Someone calls, hears a fixed line that it is an AI, leaves a message, and says when a call would suit them. It reads out no earlier notes.
+- **Second: M14, ringing their real phone.** Voice Agents can dial out, but can't do "you're busy, so Jumbo carries on". It would need another ending.
+- **Stays on LiveKit until Sarvam offers it:** the browser call with two people, the cloned opening, Prism on every turn, live translation, and keeping nothing.
+- **Kept apart:** settings and code go in `voice-agents/`, with setup steps and no keys. The main app doesn't depend on it.
+- **What has to change at Sarvam first:** calls are recorded by default, and the shortest time they are kept is one day. Until recording can be switched off, only made-up people and the user's own phone, and the README says so.
+- **To answer before building:** can `enable_stitched_audio` be switched off by us, and can a "stop calling me" reach our API during the call? A webhook after each call sends the transcript and the caller's number, which is personal data.
+- **The two rented numbers** renew every 30 days from the same credits as the app. If the credits run short, a number is lost at once. They belong only in `.env`.
+
 ## M14: ring their real phone (planned)
 
 - Needs the phone numbers from M6, a rented number, an identity check and a budget.
@@ -364,6 +374,49 @@ Asked for on 26 December. Today picks one person for now. The calendar shows the
 
 **Tests:** a stopped person never appears, a reminder can't skip a calling rule, nothing is saved before the user confirms, and an unknown name is never guessed.
 
+## M18: "This month", something to remember (planned)
+
+**One thing to remember.** After a call, the user can say one thing they want to keep, for 30 seconds at most. Sarvam Dictate writes it down, with the names of their people as its `vocabulary`. They can edit it, and nothing is saved until they press Save. The recording isn't kept. If `degraded` isn't null, the text is only the raw transcript, and the screen says so.
+
+**The page.** "This month" shows, for each person, the days they talked and up to three moments: lines the user saved, and notes from Jumbo's chats that they may already see. Fewer than two moments: no page.
+
+**A job for Token Factory.** An open model on Sarvam's Token Factory (DeepSeek V4.1 Flash) chooses the moments and writes the title.
+
+- **It chooses by number.** It gets a numbered list and returns up to three numbers and a title of six words at most. The page shows the lines exactly as they were saved, so the model can't invent a memory.
+- **Only the title is its own writing.** Prism checks it against the chosen lines. If that fails, the title is "This month with Mammi", and plain code picks the newest three.
+- **It sees only what the user already sees.** Never a transcript, a private subject, a mood or an `avoid` note. A test holds this.
+- **Why here:** it is a new job, so nothing that works today depends on it, and the page still works when the model doesn't answer. Writing the recap question with it would cost more than 105B and show nothing new.
+- **It changes a claim.** "No other AI models run in the app" becomes "Every model runs on Sarvam. An open model on Sarvam's Token Factory picks the moments for This month, from lines you can already see." The README, the landing page and the rule in `CLAUDE.md` change with it.
+- `reasoning_effort="none"` on every request, because hidden reasoning is billed.
+
+**Later:** a card for the other person, sharing, saving it as a picture, listening to it.
+
+**Never on the page:** mood, private things, `avoid` notes, emergencies, a "stop calling me", missed calls, or a count that could make someone feel guilty.
+
+## M19: a letter from home, with Document AI (planned)
+
+The user photographs a handwritten letter, a note or a family recipe. It becomes text they can keep as a moment in "This month" (M18), next to the person who wrote it.
+
+**How it works**
+
+1. The user picks one photo and says which language it is in. The browser makes it smaller and turns it into a JPEG, because iPhones save HEIC.
+2. The API sends it to Document AI Parse: `POST /doc-ai/v1/job/parse` with `language`, `content_type="handwritten"` (or `mixed`) and `output_format="md"`. It is a job: we ask for its status until it is done, then fetch a ZIP with the text. The screen shows that it is reading.
+3. The text appears beside the photo for correcting. **Nothing is saved until the user presses Save.**
+4. The photo is never saved by the app.
+
+**Rules**
+
+- One page at a time, behind `allow()` with a daily limit. Parse costs ₹0.50 a page.
+- The screen says before the photo: no medical, bank or identity papers. Prism checks the text, and the app refuses to keep one that looks like it.
+- A letter is somebody else's words. It is shown only to the user, and Jumbo never brings it up on a call in this version.
+- Deleting the person or the space deletes the text.
+
+**What Sarvam keeps.** Its page on data retention says that everything is kept with no end date until the owner of the workspace sets a period, and that Document AI has no setting of its own yet, only the one for the whole workspace. So that has to be set first, and `/privacy` has to say what is true.
+
+**Check first:** ten made-up handwritten pages in Hindi, Bengali, Tamil and English, and how long a job takes. If handwriting comes out badly, the feature says "printed or clearly written" or stays off.
+
+**Tests:** nothing is saved before Save, a refused paper is not kept, the photo is not kept, and deleting removes the text.
+
 ## Order
 
 **Before the deadline (29 December):**
@@ -381,11 +434,18 @@ Asked for on 26 December. Today picks one person for now. The calendar shows the
 2. M16 part 1, recaps in the user's language.
 3. M16 part 2, live translation.
 4. M9, Google sign-in.
-5. M17, the calendar with reminders by voice. Asked for on 26 December. Better after M9, because a visitor's space lasts three days and a reminder for next week needs an account.
+
+**Agreed on 26 December, for the 26th and 27th, one at a time:**
+
+1. Times and numbers in live translation. **Built.**
+2. M9, Google sign-in.
+3. M18, the small version, with Dictate and Token Factory.
+4. M19, a letter from home, with Document AI.
+5. If there is time: try `sarvam-105b-conversations` for Jumbo's side of the chat, and switch only if it scores at least as well.
 
 Whatever isn't finished and checked by the end of 27 December stays off for the submission.
 
-**After it, unless there is time before the 27th ends:** M17. **Then:** M6, M13, M14, M15.
+**After it:** M17, the calendar with reminders by voice. Then M15 and M14 on Sarvam Voice Agents (M13), and M6.
 
 ## How a real person is reached
 

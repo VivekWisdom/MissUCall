@@ -7,7 +7,7 @@ check, so a translation can't bring back something private.
 import re
 from collections.abc import Iterable, Mapping, Sequence
 
-from . import recap
+from . import numbers, recap
 from .language import Language
 
 SAME = 0.8  # Prism's yes to "is it correct?"; below this the user sees the original
@@ -158,6 +158,7 @@ def is_good(
         and len(text) <= LONGEST * max(len(original), 20)
         and (recap.is_plain(text) or not recap.is_plain(original))
         and (own_words or not as_the_speaker(text, language))
+        and (own_words or numbers.survive(original, text, Language.ENGLISH, language, strict=False))
         and not ("tomorrow" in original.casefold() and _wrong_day(original, text))
         and answer is not None
         and answer["noul"] >= SAME

@@ -50,6 +50,7 @@ WORDS = CallWords(
         ),
         Line.EMERGENCY_TOGETHER: "This sounds like an emergency. Please call one one two right now. One, one, two. {user} is still on the line with you.",
         Line.STOPS_TRANSLATING: "I have to stop translating now. You two can keep talking.",
+        Line.SAY_AGAIN: "Sorry, I couldn't translate that. Please say it once more.",
     },
     intro=Intro(
         start="It looks like {user} is busy right now. I'm {name}, an AI, not a human.",
