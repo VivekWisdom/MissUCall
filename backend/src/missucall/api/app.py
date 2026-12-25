@@ -85,6 +85,7 @@ class RecapView(BaseModel):
     state: str  # none, writing, ready or failed
     mood: recap.Mood | None = None
     mood_reason: str | None = None
+    mood_reason_code: recap.FixedReason | None = None  # None when it comes from their notes
     notes: list[SharedNote] = []
     question: str | None = None
     suggested_at: datetime | None = None
@@ -406,7 +407,11 @@ async def read_recap(call_id: Host) -> RecapView:
 
 def recap_fields(row: dict) -> dict:
     fields = ("mood", "mood_reason", "question", "suggested_at")
-    return {"state": "ready", "notes": row["memories"]} | {key: row[key] for key in fields}
+    return {
+        "state": "ready",
+        "notes": row["memories"],
+        "mood_reason_code": recap.fixed_reason(row["mood_reason"]),
+    } | {key: row[key] for key in fields}
 
 
 # --- people
@@ -560,14 +565,17 @@ async def recording(request: Request) -> bytes:
         body += chunk
         if len(body) > LARGEST_RECORDING:
             raise HTTPException(413, "That recording is too long")
-    try:
-        voice.check_recording(bytes(body))
-    except voice.BadRecording as error:
-        raise HTTPException(422, error.reasons) from None
+    voice.check_recording(bytes(body))
     return bytes(body)
 
 
 Recording = Annotated[bytes, Depends(recording)]
+
+
+@app.exception_handler(voice.BadRecording)
+async def bad_recording(_request: Request, error: voice.BadRecording) -> JSONResponse:
+    """The reasons in English, and a code for screens in another language."""
+    return JSONResponse({"detail": error.reasons, "code": error.problem}, status_code=422)
 
 
 @app.exception_handler(ApiError)
@@ -649,7 +657,9 @@ async def consent_to_clone(user: MyUser, clip: Recording, agreed: Literal["true"
     """Needs both the ticked box and the spoken sentence."""
     await allow(limits.Kind.LISTEN, user)
     if not await voice.heard_consent(voice.client(), clip):
-        raise HTTPException(422, ["We couldn't hear the full sentence. Please say it again."])
+        raise voice.BadRecording(
+            voice.Problem.NO_CONSENT, "We couldn't hear the full sentence. Please say it again."
+        )
     await store.set_voice_consent(user.id, True)
 
 
@@ -659,10 +669,7 @@ async def save_voice(user: MyUser, style: Style, clip: Recording) -> None:
         raise HTTPException(403, "Record your consent first")
     await allow(limits.Kind.CLONE, user)
     sarvam = voice.client()
-    try:
-        voice_id = await voice.clone(sarvam, clip, style)
-    except voice.BadRecording as error:
-        raise HTTPException(422, error.reasons) from None
+    voice_id = await voice.clone(sarvam, clip, style)
     old = next((saved for saved in user.voices if saved.style == style), None)
     try:
         await store.save_voice(user, Voice(style, voice_id))

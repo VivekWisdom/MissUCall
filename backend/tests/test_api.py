@@ -12,7 +12,7 @@ from sarvamai.core.api_error import ApiError
 from missucall import store
 from missucall.api import app as module
 from missucall.config import agent_name
-from missucall.core import limits
+from missucall.core import limits, recap
 from missucall.core.language import Language
 from missucall.core.openings import Style, Voice
 from missucall.core.recap import Mood
@@ -164,6 +164,11 @@ def test_a_recap_needs_the_host_key_and_shows_a_trend_only_after_three(client, m
     mine = {"X-Host-Key": call["host_key"]}
     found = client.get(path, headers=mine).json()
     assert (found["mood"], found["trend"], found["call_today"]) == ("low", [], True)
+    assert found["mood_reason_code"] is None  # it comes from their notes
+    row["mood_reason"] = recap.TELL_YOU_THEMSELVES
+    found = client.get(path, headers=mine).json()
+    assert found["mood_reason"] == recap.TELL_YOU_THEMSELVES
+    assert found["mood_reason_code"] == "theirs_to_tell"  # for screens in another language
     moods.append(Mood.OKAY)
     assert client.get(path, headers=mine).json()["trend"] == ["okay", "low", "low"]
 
@@ -515,11 +520,33 @@ def test_consent_needs_the_box_and_the_spoken_sentence(client, sarvam, writes):
     assert client.post(path, content=wav(6)).status_code == 422
     assert client.post(f"{path}?agreed=false", content=wav(6)).status_code == 422
     sarvam["hears_consent"] = False
-    assert client.post(f"{path}?agreed=true", content=wav(6)).status_code == 422
+    unheard = client.post(f"{path}?agreed=true", content=wav(6))
+    assert unheard.status_code == 422
+    assert unheard.json()["code"] == "no_consent"
     assert writes == []
     sarvam["hears_consent"] = True
     assert client.post(f"{path}?agreed=true", content=wav(6)).status_code == 204
     assert writes == [("set_voice_consent", (1, True), {})]
+
+
+def test_a_recording_that_cannot_be_used_says_why_in_words_and_as_a_code(
+    client, database, sarvam, writes, monkeypatch
+):
+    path = "/api/me/voices/warm"
+    database["user"] = with_voices()
+    for clip, code in [(b"not audio", "unreadable"), (wav(2), "length")]:
+        found = client.put(path, content=clip)
+        assert found.status_code == 422
+        assert found.json()["code"] == code
+        assert "Please record it again." in found.json()["detail"][0]
+
+    async def refused(*_):
+        raise module.voice.BadRecording(module.voice.Problem.REFUSED, "Too noisy.")
+
+    monkeypatch.setattr(module.voice, "clone", refused)
+    found = client.put(path, content=wav(12))
+    assert (found.status_code, found.json()) == (422, {"detail": ["Too noisy."], "code": "refused"})
+    assert writes == []
 
 
 def test_recording_a_style_again_deletes_the_old_voice(client, database, sarvam, writes):

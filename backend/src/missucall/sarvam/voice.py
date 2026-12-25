@@ -9,6 +9,7 @@ import shutil
 import wave
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from uuid import uuid4
 
@@ -40,11 +41,21 @@ MIN_SECONDS, MAX_SECONDS = 5, 30
 CLONES = ["as", "bn", "en", "gu", "hi", "kn", "ml", "mr", "od", "pa", "ta", "te"]
 
 
+class Problem(StrEnum):
+    """Why a clip can't be used, so that the screens can translate it."""
+
+    UNREADABLE = "unreadable"
+    LENGTH = "length"
+    NO_CONSENT = "no_consent"  # the sentence wasn't heard
+    REFUSED = "refused"  # by Sarvam, with its own reasons
+
+
 class BadRecording(Exception):
     """The clip can't be used. `reasons` are plain sentences for the user."""
 
-    def __init__(self, *reasons: str) -> None:
+    def __init__(self, problem: Problem, *reasons: str) -> None:
         super().__init__("bad recording")
+        self.problem = problem
         self.reasons = list(reasons)
 
 
@@ -138,9 +149,13 @@ def check_recording(recording: bytes) -> None:
         with wave.open(io.BytesIO(recording)) as clip:
             seconds = clip.getnframes() / clip.getframerate()
     except (wave.Error, EOFError, ZeroDivisionError):
-        raise BadRecording("That recording can't be read. Please record it again.") from None
+        raise BadRecording(
+            Problem.UNREADABLE, "That recording can't be read. Please record it again."
+        ) from None
     if not MIN_SECONDS <= seconds <= MAX_SECONDS:
-        raise BadRecording("That recording is too short or too long. Please record it again.")
+        raise BadRecording(
+            Problem.LENGTH, "That recording is too short or too long. Please record it again."
+        )
 
 
 async def _hear(sarvam: AsyncSarvamAI, recording: bytes) -> tuple[str, str]:
@@ -179,7 +194,7 @@ async def clone(sarvam: AsyncSarvamAI, recording: bytes, style: Style) -> str:
         detail = body.get("error")
         reasons = detail.get("failure_reasons") if isinstance(detail, dict) else None
         if error.status_code == 422 and reasons:
-            raise BadRecording(*reasons) from None
+            raise BadRecording(Problem.REFUSED, *reasons) from None
         raise
     return made.data.voice_id
 

@@ -64,6 +64,28 @@ MIN_WORDS = 12
 TELL_YOU_THEMSELVES = "They'd like to tell you themselves."
 SAID_TOO_LITTLE = "They didn't say enough to tell."
 IN_THE_NOTES = "It comes through in what they shared."
+
+
+class FixedReason(StrEnum):
+    """A mood reason we wrote ourselves, named so that the screens can translate it."""
+
+    THEIRS_TO_TELL = "theirs_to_tell"
+    TOO_LITTLE = "too_little"
+    IN_THE_NOTES = "in_the_notes"
+
+
+_FIXED = {
+    TELL_YOU_THEMSELVES: FixedReason.THEIRS_TO_TELL,
+    SAID_TOO_LITTLE: FixedReason.TOO_LITTLE,
+    IN_THE_NOTES: FixedReason.IN_THE_NOTES,
+}
+
+
+def fixed_reason(text: str | None) -> FixedReason | None:
+    """None for a reason taken from their notes."""
+    return _FIXED.get(text)
+
+
 _DIAGNOSIS = re.compile(
     r"depress|anxiet|disorder|bipolar|dementia|\bmental|diagnos|suicid|clinical|अवसाद|डिप्रेशन",
     re.IGNORECASE,
