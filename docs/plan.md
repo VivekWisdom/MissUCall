@@ -179,9 +179,11 @@ The brief ruled out login. The user has since asked for it, so that people can c
 
 **Checks:** nobody can open another person's space, a signed-in visitor still has limits, signing out closes the space on that device, and deleting leaves nothing behind.
 
-## M10: more languages (calls built, the user's screens next)
+## M10: more languages (Hindi, English and Bengali calls built, with English and Bengali screens)
 
-**Calls:** Hindi, English and Bengali work. The language is chosen for each person, and for a practice call just before it. The messages and the page for the person called follow it. The user's own screens come next.
+**Calls:** Hindi, English and Bengali work. The language is chosen for each person, and for a practice call just before it. The messages and the page for the person called follow it.
+
+**The user's screens:** English or Bengali, chosen by the user. The landing and privacy pages, and the notes and questions from chats, are in English.
 
 Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 
@@ -274,8 +276,8 @@ This suits M15, a line they can call, better than M14.
 1. Share button for the call link, and wording that doesn't suggest a phone will ring. **Built.**
 2. M11, real times. It corrects a wrong assumption. **Built.**
 3. M8, landing page.
-4. M10, English.
-5. M10, Bengali. Leave it switched off if it isn't solid by the evening of 27 December.
+4. M10, English. **Built.**
+5. M10, Bengali. **Built,** and marked as new until a fluent speaker has checked it.
 6. 28 December: demo video, final checks and submission text. No new features after this.
 
 **After it:** more languages (M10), M12, M9, M6, M13, M14, M15.

@@ -61,7 +61,8 @@ Each rule needs an automated test.
 - Recap work runs in `after_call`, once the AI has left the room.
 - `core/language.py` lists the languages calls are offered in. One stays off while its Prism set misses any stop request or emergency. People switch to Hindi on English and Bengali calls, so both also ask Prism about a stop in Hindi, and "phone mat karo" lowers the bar.
 - Every fixed line exists in every language. A missing one fails a test. The Hindi wording stays as it is.
-- Words on the user's screens live in `web/lib/words`, in English and Bengali, and reach a screen through `useWords()`. Call languages are separate. A missing Bengali text fails the type check, and `pnpm test` compares names and numbers. Outside `Screens` everything is English, as on the landing page.
+- Words on the user's screens live in `web/lib/words`, in English and Bengali, and reach a screen through `useWords()`. Call languages are separate. A missing Bengali text fails the type check, and `pnpm test` compares names and numbers. Write whole sentences there, never joined pieces; `Marked` puts a link inside one. Outside `Screens` everything is English, as on the landing page.
+- Everything the called person reads is in `web/lib/to-them.ts`, in the language of their calls, never the language of the user's screens.
 - `core/openings.py` holds every opening. The voice and wording go together: one recording per style. All of them disclose the AI right after the greeting and end with the same question.
 - A voice is saved only after consent (ticked box and spoken sentence). Delete it at Sarvam before its row, so that a failure never hides a voice that still exists.
 - The person's own decisions (consent, stop, `mood_refused_at`) can't be set through `PersonEdit`. Consent is refused after a stop.
@@ -75,7 +76,7 @@ Each rule needs an automated test.
 - Anything that costs money for a visitor goes through `allow()` in the API, with its limit in `core/limits.py`. Usage rows outlive the visitor, so deleting a space doesn't reset the shared limit.
 - Sample chats (`core/samples.py`) are made up, and the app must always label them.
 - Relations are stored in lower case, because sentences and Meera's prompt use them. Capitalise only for display.
-- The landing page (`/welcome`) is what `/` and `/how-it-works` show without the `space` cookie, through `next.config.ts`. Every claim there and on `/privacy` must match the code: when a rule changes, change `components/landing/words.ts` too. The call languages it names are in `web/lib/call-languages.ts`.
+- The landing page (`/welcome`) is what `/` and `/how-it-works` show without the `space` cookie, through `next.config.ts`. Every claim there and on `/privacy` must match the code: when a rule changes, change `components/landing/words.ts` too. The call languages it names come from `callLanguages` in `web/lib/words/en.ts`.
 - `web/public/example-opening.mp3` is the only audio in git: a stock voice and made-up names.
 - The product name lives only in `app.config.json`.
 - Never backdate or pad commits.
