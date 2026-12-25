@@ -1,13 +1,16 @@
 # Progress
 
-**Now:** M0 to M5, M7, M8, M11, M12 and calls in Hindi, English and Bengali are online at https://missucall.vercel.app. The other eight languages, the Hindi screens and Settings (M10) are built but not online. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
+**Now:** M0 to M5, M7, M8 and M10 to M12 are online at https://missucall.vercel.app. M16 part 1, recaps in the user's language, is built but not online. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
-**Next, in this order, each after a go-ahead** (see `docs/plan.md`): M16 part 1, recaps in the user's language; M16 part 2, live translation; M9, Google sign-in. **Later:** M6 contacts, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls.
+**Next, in this order, each after a go-ahead** (see `docs/plan.md`): M16 part 2, live translation; M9, Google sign-in. **Later:** M6 contacts, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls.
 
 ## 26 December
-- **M10 built, not online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
-- Tested against a local copy of the database. The change that allows the new languages isn't on the live one yet, and has to go there before the code.
+- **M10 is online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
+- On the public link, a call that joined (Gujarati), a stop request (Odia) and an emergency (Tamil) all worked.
 - **Bug found while checking, and fixed:** Chrome has no Odia dates and showed English ones.
+- **M16 part 1 built, not online.** Notes, the mood reason, the suggested question and "call me at seven" are shown in the language of the user's screens, whatever language the call was in. Each line is checked, and one that fails stays as it was. Translations are kept with the call and deleted with it.
+- Tested against a local copy of the database. The new column isn't on the live one yet, and has to go there before the code.
+- **Bug found while checking, and fixed:** two backend tests talked to the live database. They changed nothing there. Now no test can reach a real service.
 
 ## 25 December
 - Repo, web app, Python package and Supabase config set up. Vercel project created, with nothing deployed.
@@ -53,7 +56,10 @@
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
 - When someone cuts in, it stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
 
+- Translated recaps (`scripts/eval_translation.py`, ten languages): 159 of 160 lines passed the check, in under a second for each recap. Of 44 wrong translations written on purpose, 43 are caught. The checks were tuned on these same lines. Three live calls, with the user reading another language, passed.
+
 ## Known gaps
+- A translated note can still be slightly off: "went to the temple" in the form for a man, or "you are proud" for "is proud of you". No fluent speaker has checked them.
 - Not tried yet with real people, noisy rooms or strong accents. Neither the 10-minute limit nor the visitors' 5-minute one has been run live.
 - A roundabout request such as "why tell anyone how I seem?" does not turn off the mood note. A direct one does. The user can also turn it off on the person's page.
 - If someone says fewer than 12 words, the recap keeps only direct messages, because the model makes up news from less.

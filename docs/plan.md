@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app, except the eight newest languages and the Hindi screens. M6, M9 and M13 to M16 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 part 1 is built but not online. M6, M9, M13 to M15 and M16 part 2 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -311,13 +311,13 @@ This suits M15, a line they can call, better than M14.
 - Caller numbers can be faked, so Jumbo never reads out earlier notes on an incoming call.
 - The user is asked to join, as on outgoing calls. A "stop calling me" said here counts too.
 
-## M16: two languages, one family (scoped 25 December, not started)
+## M16: two languages, one family (part 1 built 26 December)
 
 They speak Bengali, and the user reads and hears Hindi or English.
 
-**Settings.** The user picks "the language I understand" in setup, and can change it in Settings. Each person already has a language for calls. When the two differ, the app offers to translate. A switch on the person's page turns it off.
+**Settings.** There is one language for the user, the one their screens are in, chosen in setup or Settings. Recaps follow it too, so there is no second "language I understand" to set. Each person has a language for calls. For part 2, when the two differ, the app offers to translate, with a switch on the person's page.
 
-**Part 1: everything written.** Recaps, messages, mood reasons and suggested questions arrive in the user's language. Today they are always in English. The notes are kept in English, and translated after the privacy checks, so a translation can never bring back something private.
+**Part 1: everything written (built).** Recaps, messages, mood reasons, suggested questions and "call me at seven" arrive in the user's language. The notes are kept in English, and translated after the privacy checks, so a translation can never bring back something private. Sarvam 105B translates them, because it knows from the relation how to speak about someone. Sarvam Translate does what the person said themselves. Prism and plain code check every line, and one that fails stays in English.
 
 **Part 2: the live call.** When the user joins, the AI stays as an interpreter instead of leaving.
 

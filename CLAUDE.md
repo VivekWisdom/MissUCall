@@ -16,6 +16,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` (`--language ta` and so on for the others; the next two know Hindi, English and Bengali) |
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
+| Score translated recaps | `uv run --project backend scripts/eval_translation.py` (`--show ta` prints the lines; same limit) |
 | Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
 | Put the last commit online | `scripts/deploy.sh [worker\|web]`. Ask first. Pushing never deploys |
 | Backend tests | `cd backend && uv run pytest` |
@@ -59,6 +60,10 @@ Each rule needs an automated test.
 - Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
 - Jumbo brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
 - Recap work runs in `after_call`, once the AI has left the room.
+- Notes stay in English in the database, because Jumbo's memory uses them. The API translates what the user may already see, when they open it, into the language of their screens (`core/translation.py`), and keeps it in `calls.translations`. A line that fails a check is shown as it was. `avoid` notes never get there.
+- 105B translates the notes. What the person said themselves (`better_time`) goes to `sarvam-translate`, because 105B got times wrong.
+- Sample chats have translations written by hand in `core/words/samples.py`. A changed sample line needs all ten.
+- Tests can't reach real services (`tests/conftest.py`). Keep it that way: `.env` holds the live keys.
 - `core/language.py` lists the 11 languages and which of them calls are offered in. One stays off while its Prism set misses any stop request or emergency. Everything said in a language is in `core/words/<language>.py`.
 - People switch to Hindi on calls in other languages, so those also ask Prism about a stop in Hindi. "Phone mat karo" in any script lowers the bar to 0.1 (`says_dont_phone`). `STOP` is 0.35 in the eight newest languages, because a plain stop once got 0.42.
 - Sarvam calls Odia `od-IN`, except for live listening (`or-IN`, `live_code()`). Browsers call it `or`. Chrome has no Odia dates, so `lib/times.ts` has its own.
