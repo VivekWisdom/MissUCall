@@ -15,12 +15,33 @@
   --color-accent: var(--accent);
   --color-danger: var(--danger);
   --font-sans: var(--font-mukta), var(--font-bengali);
+  --font-display: var(--font-baloo), var(--font-bengali);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-mukta), var(--font-bengali), sans-serif;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-baloo), var(--font-bengali), sans-serif;
+  }
+}
+
+/* The opening of the logo starts from nothing. If its script never runs, it just appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .logo-wait {
+    animation: logo-appear 0s 2s both;
+  }
+}
+@keyframes logo-appear {
+  from {
+    visibility: hidden;
+  }
 }
 
 /* The string on the landing page: red thread with a yellow twist. */

@@ -1,14 +1,14 @@
 import Link from "next/link";
+import { OpeningWordmark } from "@/components/logo/opening-wordmark";
 import { TryIt } from "@/components/try-it";
 import { callLanguages } from "@/lib/call-languages";
 import { hint, primary, quiet } from "@/lib/ui";
-import app from "../../../app.config.json";
 import { Listen } from "./listen";
 import { Cup, LongThread, Phone, Thread } from "./string-phone";
 import { MESSAGE, NOT_YET, OPENING, PROMISES, RECAP, SARVAM, STEPS } from "./words";
 
 const wide = "mx-auto w-full max-w-6xl px-6 md:px-12";
-const big = "text-5xl leading-[1.02] font-semibold tracking-tight text-balance md:text-7xl";
+const big = "font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance md:text-7xl";
 const bead =
   "flex items-center justify-center rounded-full border-4 border-foreground bg-background font-semibold";
 const you = "text-accent";
@@ -56,7 +56,9 @@ export function Landing({ inside }: { inside?: boolean }) {
   return (
     <main className="overflow-x-clip">
       <div className="pull">
-        <p className="pt-6 text-center text-2xl font-semibold">{app.name}</p>
+        <div className="flex justify-center pt-8">
+          <OpeningWordmark className="h-10 md:h-14" />
+        </div>
         <section className="relative mx-auto flex max-w-7xl flex-col items-center px-6 pt-8 pb-20 text-center md:pt-10 md:pb-28">
           <div className="absolute inset-x-3 top-8 flex items-center md:inset-x-10 md:top-10">
             <Cup className={`w-14 md:w-28 ${you}`} />

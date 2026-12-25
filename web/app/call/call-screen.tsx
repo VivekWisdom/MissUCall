@@ -2,11 +2,24 @@
 
 import type { Room } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
+import { LogoMark } from "@/components/logo/logo-mark";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 import type { CallLanguage } from "@/lib/call-languages";
+import type { LogoState } from "@/lib/logo-motion";
 import { CALL_PAGE } from "@/lib/to-them";
 
 type Phase = "ready" | "connecting" | "live" | "ended" | "blocked" | "failed" | "stopped" | "busy";
+
+/** The elephant is the AI, so it leaves the logo only once the AI has left the call. */
+function logoFor(phase: Phase, status: CallStatus | null, aiHere: boolean): LogoState {
+  if (phase === "ready") return "ringing";
+  if (phase === "live") {
+    if (status?.state === "connected" && !aiHere) return "together";
+    return !status || status.state === "opening" ? "hello" : "company";
+  }
+  const talked = status?.outcome === "connected" || status?.outcome === "companion";
+  return phase === "ended" && talked ? "goodbye" : "calm";
+}
 
 /** The page has no data about the person, so the link says which language to use. */
 export function CallScreen({ language }: { language: CallLanguage }) {
@@ -57,6 +70,9 @@ export function CallScreen({ language }: { language: CallLanguage }) {
       className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-between gap-8 px-6 py-14 text-center"
     >
       <div className="flex flex-1 flex-col justify-center gap-4">
+        {!emergency && (
+          <LogoMark state={logoFor(phase, status, aiHere)} className="mb-4 size-36 self-center" />
+        )}
         <h1 aria-live="polite" className="text-4xl leading-snug font-semibold text-balance">
           {emergency
             ? words.callNow112

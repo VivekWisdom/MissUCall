@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { hint, quiet, title } from "@/lib/ui";
 import app from "../../app.config.json";
+import { Wordmark } from "./logo/wordmark";
 import { TryIt } from "./try-it";
 
 /** A short way in, for someone who opens a page inside the app without a space. */
 export function Welcome() {
   return (
     <div className="flex flex-1 flex-col justify-between gap-8">
+      <Wordmark className="h-10 self-start" />
       <div className="flex flex-1 flex-col justify-center gap-4">
         <h1 className={title}>You need a space to see this</h1>
         <p className="text-xl">
