@@ -15,7 +15,7 @@ const KEPT: [string, string][] = [
   ["About you", "The name you type, the language of your screens, and how far you got in setup."],
   [
     "About the people you add",
-    "Name, relation, time zone, the language of their calls, their age group, whether to speak slower or wait longer, how often you’d like to talk, the days, times and dates that suit them or that you want to avoid, when you last talked, and when they agreed to calls.",
+    "Name, relation, time zone, the language of their calls, their age group, whether to speak slower, wait longer or translate, how often you’d like to talk, the days, times and dates that suit them or that you want to avoid, when you last talked, and when they agreed to calls.",
   ],
   [
     "What they decided",
@@ -46,6 +46,7 @@ const KEPT: [string, string][] = [
 const NEVER: string[] = [
   "Recordings of calls. The app switches recording off.",
   "Transcripts. The words stay in memory during the call, and are dropped once the recap is written.",
+  "What you say to each other. The AI leaves when you join. If you asked it to translate, it hears you both, but it writes no notes and no recap from that.",
   "Anything they ask Jumbo to keep private. AI models check for this, and if they can’t tell, the note is left out.",
   "Your voice recordings. They go to Sarvam to make the copy, and the app doesn’t save them.",
 ];
@@ -53,7 +54,7 @@ const NEVER: string[] = [
 const HANDLERS: [string, string, string][] = [
   [
     "Sarvam",
-    "Its AI models hear the call, speak, chat, write the notes and translate them, so it receives the sound, the words, the names and earlier notes. It also makes and holds the copy of your voice.",
+    "Its AI models hear the call, speak, chat, write the notes and translate, so it receives the sound, the words, the names and earlier notes. It also makes and holds the copy of your voice.",
     "https://www.sarvam.ai/privacy-policy",
   ],
   [

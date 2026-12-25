@@ -41,7 +41,10 @@ export const PROMISES: [string, string][] = [
   ["Nobody real is called", "until you’ve noted that they agreed."],
   ["It calls real people only from 9 AM to 8 PM", "where they live."],
   ["“Stop calling me” ends all later calls.", "You can’t switch them back on."],
-  ["Once you join, the AI is gone.", "It leaves the call and hears nothing more."],
+  [
+    "Once you join, the AI is gone.",
+    "It leaves the call and hears nothing more. It stays only if you asked it to translate, and then it tells you both, keeps nothing, and either of you can send it away.",
+  ],
   [
     "Private stays private.",
     "What they ask to keep between them and Jumbo is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
@@ -64,6 +67,10 @@ export const NOT_YET: [string, string][] = [
   [
     "Most of the languages are new.",
     "No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. An AI translates the recap notes, so expect mistakes.",
+  ],
+  [
+    "Live translation is new too.",
+    "You hear each sentence a second or two late, and it can get things wrong. Best with headphones.",
   ],
   ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
   [
@@ -93,7 +100,10 @@ export const SARVAM: [string, string][] = [
     "Prism",
     "Reads every reply for “stop calling me”, an emergency or “I’m busy”. Checks each note for anything private, and works out the mood.",
   ],
-  ["Sarvam 105B", "Holds Jumbo’s side of the chat, then writes the notes for your recap and puts them in your language."],
+  [
+    "Sarvam 105B",
+    "Holds Jumbo’s side of the chat, then writes the notes for your recap and puts them in your language. Translates between the two of you, if you ask for that.",
+  ],
   ["Sarvam Translate", "Puts “call me at seven” into your language."],
   ["Bulbul v4 Flash", "Jumbo’s voice."],
 ];

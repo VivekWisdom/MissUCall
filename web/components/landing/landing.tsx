@@ -6,6 +6,7 @@ import { hint, primary, quiet } from "@/lib/ui";
 import app from "../../../app.config.json";
 import { Listen } from "./listen";
 import { Held, LongThread, Phone, Thread } from "./string-phone";
+import { Watch } from "./watch";
 import {
   callLanguages,
   MESSAGE,
@@ -105,6 +106,17 @@ export function Landing({ inside }: { inside?: boolean }) {
         </section>
       </div>
 
+      <section className={`${wide} flex flex-col gap-6 pt-4 pb-10 md:gap-8 md:pb-16`}>
+        <h2 className="text-4xl leading-tight font-semibold tracking-tight md:text-5xl">
+          How it works
+        </h2>
+        <Watch />
+        <p className="text-xl text-muted">
+          Setup, then two practice calls in Hindi, filmed in the app and cut short. The names are
+          made up, and every voice is a stock AI voice.
+        </p>
+      </section>
+
       <section className={`${wide} pt-10 pb-4 md:pt-20 md:pb-10`}>
         <p className={`${big} max-w-5xl`}>
           Two cups and a string only work when someone pulls it tight.
@@ -138,6 +150,10 @@ export function Landing({ inside }: { inside?: boolean }) {
           <h3 className="text-4xl font-semibold tracking-tight md:text-5xl">You join</h3>
           <p className="text-xl md:text-2xl">
             Jumbo says one line and leaves. It hears nothing after that. It’s just the two of you.
+          </p>
+          <p className="text-lg text-muted">
+            If you speak different languages, you can ask it to stay and translate. It’s off until
+            you switch it on for someone.
           </p>
         </div>
         <div className="flex flex-col gap-5">
