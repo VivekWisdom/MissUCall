@@ -133,7 +133,7 @@ async def _said(
     except (ApiError, httpx.HTTPError) as error:
         logger.warning("translation failed (%s)", type(error).__name__)
         return {}
-    text = response.translated_text.strip()
+    text = numbers.without_added_part(line, response.translated_text.strip(), spoken, language)
     state = {"original_1": line, "translated_1": text}
     answers = await prism.ask_safely(CHECK_SECONDS, sarvam, translation.same_questions(1), state)
     answer = (answers or {}).get("line_1")

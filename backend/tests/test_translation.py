@@ -177,6 +177,14 @@ def test_a_line_that_keeps_failing_is_left_out():
     assert len(asked) == 2
 
 
+def test_a_better_time_gets_no_time_of_day_that_they_did_not_say():
+    line = "tomorrow at half past ten"
+    client, asked = sarvam(["ଆସନ୍ତାକାଲି ରାତି 10:30 ରେ।"])
+    said = translate._said(client, Language.ODIA, Language.ENGLISH, line)
+    assert asyncio.run(said) == {line: "ଆସନ୍ତାକାଲି 10:30 ରେ।"}
+    assert asked[0]["input"] == "tomorrow at 10:30"
+
+
 def test_their_own_words_go_to_the_translation_model():
     client, asked = sarvam([IN_TAMIL["शाम को सात बजे"]])
     found = into_tamil(client, said=["शाम को सात बजे"])
