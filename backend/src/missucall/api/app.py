@@ -23,7 +23,7 @@ from fastapi import (
     Request,
     Response,
 )
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from livekit import api
 from pydantic import AfterValidator, BaseModel, Field
 from sarvamai.core.api_error import ApiError
@@ -592,7 +592,7 @@ async def save_voice(user: MyUser, style: Style, clip: Recording) -> None:
 
 
 @app.get("/api/me/voices/{style}/opening")
-async def hear_opening(user: MyUser, style: Style, person_id: int) -> FileResponse:
+async def hear_opening(user: MyUser, style: Style, person_id: int) -> Response:
     """Exactly what the person will hear. The same clip is used in the call."""
     saved = next((saved for saved in user.voices if saved.style == style), None)
     if saved is None:
@@ -600,7 +600,9 @@ async def hear_opening(user: MyUser, style: Style, person_id: int) -> FileRespon
     person = await my_person(person_id, user)
     await allow(limits.Kind.LISTEN, user)
     clip = await voice.cloned_opening(voice.client(), user.name, person.name, saved)
-    return FileResponse(clip.path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+    audio = clip.path.read_bytes()
+    voice.drop(clip)
+    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
 @app.delete("/api/me/voices/{style}", status_code=204)

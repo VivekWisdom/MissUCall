@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["bom1"],
+  "services": {
+    "web": { "root": "web/", "framework": "nextjs" },
+    "api": {
+      "root": "backend/",
+      "entrypoint": "index:app",
+      "buildCommand": "cp ../app.config.json app.config.json",
+      "functions": { "index.py": { "maxDuration": 120 } }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ],
+  "schedules": {
+    "delete-expired-spaces": {
+      "schedule": "30 3 * * *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/clean-up",
+      "requestMethod": "GET"
+    }
+  }
+}

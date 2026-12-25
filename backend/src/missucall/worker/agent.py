@@ -597,6 +597,8 @@ async def after_call(ctx: JobContext) -> None:
     call = running.pop(ctx.job.id, None)
     await ctx.room.disconnect()  # the AI is out of the room before any of this work
     if call:
+        if opening := call.clips.get(Line.OPENING):
+            voice.drop(opening)
         await call.finish()
 
 

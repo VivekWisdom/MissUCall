@@ -111,3 +111,12 @@ def test_recordings_of_the_wrong_length_are_refused(seconds):
 def test_a_file_that_is_not_a_recording_is_refused():
     with pytest.raises(voice.BadRecording):
         voice.check_recording(b"not audio")
+
+
+def test_on_a_host_the_cloned_opening_is_deleted_after_use(monkeypatch):
+    monkeypatch.setattr(voice.config, "HOSTED", True)
+    sarvam = FakeSarvam(clone_works=True)
+    one, two = (asyncio.run(voice.cloned_opening(sarvam, "रोहन", "मौसी", WARM)) for _ in range(2))
+    assert one.path != two.path  # one call ending can't cut off another
+    voice.drop(one)
+    assert not one.path.exists() and two.path.exists()

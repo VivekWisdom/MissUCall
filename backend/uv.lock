@@ -1096,7 +1096,6 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
-    { name = "livekit-agents", extra = ["sarvam"] },
     { name = "livekit-api" },
     { name = "python-dotenv" },
     { name = "sarvamai" },
@@ -1109,12 +1108,14 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+worker = [
+    { name = "livekit-agents", extra = ["sarvam"] },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.120" },
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "livekit-agents", extras = ["sarvam"], specifier = ">=1.9.7,<2" },
     { name = "livekit-api", specifier = ">=2.1,<3" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "sarvamai", specifier = ">=0.1.52" },
@@ -1127,6 +1128,7 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.8" },
 ]
+worker = [{ name = "livekit-agents", extras = ["sarvam"], specifier = ">=1.9.7,<2" }]
 
 [[package]]
 name = "multidict"

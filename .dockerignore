@@ -1,0 +1,10 @@
+# Only what the voice worker needs. Keys and recordings must never reach the image.
+*
+!app.config.json
+!backend
+backend/.venv
+backend/tests
+backend/evals
+**/__pycache__
+**/.*_cache
+**/.env*

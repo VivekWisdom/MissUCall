@@ -10,11 +10,13 @@ import wave
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
+from .. import config
 from ..config import PRIVATE, app_name
 from ..core import decisions, lines
 from ..core.openings import Style, Voice, pick_voice
@@ -82,13 +84,22 @@ async def companion_clip(sarvam: AsyncSarvamAI, text: str) -> Clip:
 async def cloned_opening(sarvam: AsyncSarvamAI, user: str, person: str, chosen: Voice) -> Clip:
     """The only thing the cloned voice can say."""
     text = lines.opening(user, person, chosen.style, cloned=True)
-    path = _cloned_clips(chosen.voice_id) / f"{_digest(text)}.wav"
+    # On a host the API can't reach the worker's disk to delete a clip with its voice. So each
+    # call there gets its own copy, and `drop` deletes it straight after.
+    own = f"-{uuid4()}" if config.HOSTED else ""
+    path = _cloned_clips(chosen.voice_id) / f"{_digest(text)}{own}.wav"
     if not path.exists():
         response = await sarvam.voice_cloning.convert(
             voice_id=chosen.voice_id, text=text, language_code=LANGUAGE, enable_qc=True
         )
         _save(path, response.audio_b64 or response.audio)
     return Clip(text, path)
+
+
+def drop(clip: Clip) -> None:
+    """On a host, the cloned voice's audio doesn't outlive its use."""
+    if config.HOSTED and clip.path.parent != CLIPS:
+        clip.path.unlink(missing_ok=True)
 
 
 async def opening_clip(
