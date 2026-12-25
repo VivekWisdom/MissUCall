@@ -1,5 +1,6 @@
 import { type CallLanguage, yourNameIn } from "./call-languages";
 import type { Slot, Times } from "./times";
+import type { Words } from "./words";
 
 export type Style = "warm" | "neutral" | "happy" | "expressive" | "sad";
 export type Refusal = "stopped" | "language_off" | "no_consent" | "outside_hours";
@@ -96,28 +97,22 @@ export const RELATIONS = [
   "friend",
 ];
 
-export function capitalise(text: string) {
+function capitalise(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export const STYLE: Record<Style, string> = {
-  warm: "Warm",
-  neutral: "Neutral",
-  happy: "Happy",
-  expressive: "Expressive",
-  sad: "Sad",
-};
+/** "Aunt", or what the user typed themselves. */
+export function relationName(relation: string, t: Words) {
+  const known: Record<string, string> = t.relations;
+  return known[relation] ?? capitalise(relation);
+}
 
-export const WHY_NOT: Record<Refusal, string> = {
-  stopped: "They asked for no more calls from this app, so you can’t call them here.",
-  language_off:
-    "Calls in their language are switched off for now. You can choose another one in their details.",
-  no_consent: "You can call them from here once they’ve said yes to it.",
-  outside_hours: "Calls from here are only between 9 AM and 8 PM where they live.",
-};
+/** The same inside a sentence: "your aunt". */
+export function relationInside(relation: string, t: Words) {
+  return RELATIONS.includes(relation) ? relationName(relation, t).toLowerCase() : relation;
+}
 
-export function lastTalked(days: number | null) {
-  if (days === null) return "No last talk noted";
-  if (days === 0) return "Talked today";
-  return days === 1 ? "Talked yesterday" : `Talked ${days} days ago`;
+export function lastTalked(days: number | null, { people: t }: Words) {
+  if (days === null) return t.talkedUnknown;
+  return days === 0 ? t.talkedToday : t.talked(days);
 }

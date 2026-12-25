@@ -1,6 +1,8 @@
 "use client";
 
-import { type FormEvent, Fragment, useState } from "react";
+import { type FormEvent, useState } from "react";
+import { Marked } from "@/components/marked";
+import { useWords } from "@/components/screens";
 import { api, explain, loadSound } from "@/lib/api";
 import { CALL_LANGUAGE } from "@/lib/call-languages";
 import { field, hint, label, primary, secondary, title } from "@/lib/ui";
@@ -8,6 +10,8 @@ import type { StepProps } from "./setup-screen";
 
 /** A name typed in other letters than the call's language uses can come out wrong. */
 export function Name({ me, reload, next }: StepProps) {
+  const words = useWords();
+  const t = words.setupName;
   const [name, setName] = useState(me.name);
   const [sound, setSound] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -20,12 +24,12 @@ export function Name({ me, reload, next }: StepProps) {
       await api("/api/me", { method: "PATCH", json: { name } });
     } catch {
       setBusy(false);
-      return setError("That name didn’t save. Use a plain name without punctuation.");
+      return setError(words.yourNameDidntSave);
     }
     try {
       await then();
     } catch (reason) {
-      setError(explain(reason, otherwise));
+      setError(explain(reason, otherwise, words));
     } finally {
       setBusy(false);
     }
@@ -36,16 +40,20 @@ export function Name({ me, reload, next }: StepProps) {
     void save(() => {
       reload();
       next();
-    }, "That didn’t work. Try again.");
+    }, t.failed);
   }
+
+  const examples = me.call_languages
+    .map((one) => t.example(CALL_LANGUAGE[one].you, words.callLanguages[one]))
+    .join(", ");
 
   return (
     <form onSubmit={go} className="flex flex-1 flex-col justify-between gap-8">
       <div className="flex flex-col gap-6">
-        <h1 className={title}>What do they call you?</h1>
+        <h1 className={title}>{t.title}</h1>
         <div className="flex flex-col gap-2">
           <label htmlFor="name" className={label}>
-            Your name, as your family says it
+            {t.label}
           </label>
           <input
             id="name"
@@ -60,19 +68,14 @@ export function Name({ me, reload, next }: StepProps) {
             className={field}
           />
           <p className={hint}>
-            The call says it aloud. It sounds best in the letters of the call’s language:{" "}
-            {me.call_languages.map((one, at) => (
-              <Fragment key={one}>
-                {at > 0 && ", "}
-                <span lang={one}>{CALL_LANGUAGE[one].you}</span> for {CALL_LANGUAGE[one].name}
-              </Fragment>
-            ))}
-            .
-            {me.is_visitor && " A made-up name is fine."}
+            <Marked text={t.hint(examples)}>
+              {(example, at) => <span lang={me.call_languages[at]}>{example}</span>}
+            </Marked>
+            {me.is_visitor && ` ${t.madeUp}`}
           </p>
         </div>
         {sound && (
-          <audio controls autoPlay src={sound} className="w-full" aria-label="How a call opens" />
+          <audio controls autoPlay src={sound} className="w-full" aria-label={t.player} />
         )}
         <button
           type="button"
@@ -81,11 +84,11 @@ export function Name({ me, reload, next }: StepProps) {
           onClick={() =>
             save(
               async () => setSound(await loadSound("/api/me/opening")),
-              "The sound couldn’t be made just now. You can carry on without it.",
+              t.soundFailed,
             )
           }
         >
-          {busy ? "One moment…" : "Hear how it sounds"}
+          {busy ? words.oneMoment : t.hear}
         </button>
         {error && (
           <p role="alert" className="text-xl text-danger">
@@ -94,7 +97,7 @@ export function Name({ me, reload, next }: StepProps) {
         )}
       </div>
       <button type="submit" disabled={busy || !name.trim()} className={primary}>
-        Next
+        {words.next}
       </button>
     </form>
   );

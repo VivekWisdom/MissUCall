@@ -2,10 +2,12 @@
 
 import { type FormEvent, useState, useSyncExternalStore } from "react";
 import { CallLanguagePicker } from "@/components/call-language";
+import { Marked } from "@/components/marked";
+import { useWords } from "@/components/screens";
 import { TimesEditor } from "@/components/times-editor";
 import { useLoad } from "@/lib/api";
 import { CALL_LANGUAGE, type CallLanguage } from "@/lib/call-languages";
-import { capitalise, type Me, type Person, RELATIONS, STYLE, type Style } from "@/lib/people";
+import { type Me, type Person, RELATIONS, relationName, type Style } from "@/lib/people";
 import {
   clockIn,
   INDIA,
@@ -17,15 +19,10 @@ import {
   zoneName,
 } from "@/lib/times";
 import { field, hint, label, primary } from "@/lib/ui";
+import type { Words } from "@/lib/words";
 
 const OTHER = "other";
-const EVERY: [number, string][] = [
-  [1, "Every day"],
-  [3, "Every three days"],
-  [7, "Every week"],
-  [14, "Every two weeks"],
-  [30, "Every month"],
-];
+const EVERY = [1, 3, 7, 14, 30]; // days
 
 type Props = {
   person?: Person;
@@ -38,10 +35,10 @@ type Props = {
 
 const never = () => () => {};
 
-function zoneText(zone: string, mine: string | null) {
-  const place = zone === INDIA ? "India" : "Where you are";
-  const both = zone === INDIA && zone === mine ? ", same as you" : "";
-  return `${place}${both} (${zone.replaceAll("_", " ")})`;
+function zoneText(zone: string, mine: string | null, t: Words["personForm"]) {
+  const name = zone.replaceAll("_", " ");
+  if (zone !== INDIA) return t.whereYouAre(name);
+  return zone === mine ? t.indiaLikeYou(name) : t.india(name);
 }
 
 function Row({
@@ -63,6 +60,8 @@ function Row({
 }
 
 export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
+  const words = useWords();
+  const t = words.personForm;
   const saved = person?.relation.toLowerCase() ?? "";
   const known = !person || RELATIONS.includes(saved);
   const [relation, setRelation] = useState(known ? saved : OTHER);
@@ -71,9 +70,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
   const [style, setStyle] = useState<Style>(person?.opening_style ?? "warm");
   const [adult, setAdult] = useState(person ? String(person.is_adult) : "");
   const every = person?.every_days ?? 7;
-  const choices = EVERY.some(([count]) => count === every)
-    ? EVERY
-    : [...EVERY, [every, `Every ${every} days`] as [number, string]];
+  const choices = [...new Set([...EVERY, every])];
   // Known only in the browser, so the page made beforehand leaves it out.
   const mine = useSyncExternalStore(never, ownZone, () => null);
   const [zone, setZone] = useState(person?.timezone ?? "");
@@ -102,7 +99,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
       values.opening_style = style;
     }
     if (asksTimes) {
-      const found = problemWith(times);
+      const found = problemWith(times, words);
       setProblem(found);
       if (found) return;
       values.availability = times;
@@ -117,12 +114,11 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
   return (
     <form onSubmit={send} className="flex flex-col gap-6">
       <Row
-        name="What do you call them?"
+        name={t.name}
         note={
-          <>
-            The AI says this too. {CALL_LANGUAGE[language].typing}, like{" "}
-            <span lang={language}>{CALL_LANGUAGE[language].them}</span>.
-          </>
+          <Marked text={t.nameHint[language](CALL_LANGUAGE[language].them)}>
+            {(like) => <span lang={language}>{like}</span>}
+          </Marked>
         }
       >
         <input
@@ -135,12 +131,12 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
         />
       </Row>
       <CallLanguagePicker
-        title="Language of their calls"
+        title={t.callLanguage}
         value={language}
         offered={me?.call_languages ?? [language]}
         onChange={setLanguage}
       />
-      <Row name="They are your…">
+      <Row name={t.relation}>
         <select
           required
           value={relation}
@@ -148,18 +144,18 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
           className={field}
         >
           <option value="" disabled>
-            Choose
+            {t.choose}
           </option>
           {RELATIONS.map((one) => (
             <option key={one} value={one}>
-              {capitalise(one)}
+              {relationName(one, words)}
             </option>
           ))}
-          <option value={OTHER}>Someone else</option>
+          <option value={OTHER}>{t.someoneElse}</option>
         </select>
       </Row>
       {relation === OTHER && (
-        <Row name="Who are they to you?" note="For example, neighbour or teacher.">
+        <Row name={t.whoAreThey} note={t.whoAreTheyHint}>
           <input
             name="relation"
             required
@@ -170,7 +166,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
           />
         </Row>
       )}
-      <Row name="Their age">
+      <Row name={t.age}>
         <select
           required
           value={adult}
@@ -178,25 +174,25 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
           className={field}
         >
           <option value="" disabled>
-            Choose
+            {t.choose}
           </option>
-          <option value="true">18 or over</option>
-          <option value="false">Under 18</option>
+          <option value="true">{t.adult}</option>
+          <option value="false">{t.minor}</option>
         </select>
       </Row>
       {!short && (
         <>
           <Row
-            name="When did you last talk?"
-            note={person ? "Leave this empty to keep what’s there." : "Leave this empty if you don’t remember."}
+            name={t.lastTalked}
+            note={person ? t.lastTalkedKeep : t.lastTalkedUnknown}
           >
             <input name="last_talked_on" type="date" className={field} />
           </Row>
-          <Row name="How often do you want to talk?">
+          <Row name={t.howOften}>
             <select name="every_days" defaultValue={every} className={field}>
-              {choices.map(([count, text]) => (
+              {choices.map((count) => (
                 <option key={count} value={count}>
-                  {text}
+                  {t.every(count)}
                 </option>
               ))}
             </select>
@@ -204,8 +200,8 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
         </>
       )}
       <Row
-        name="Their time zone"
-        note={zone && mine && !sameClock(zone) ? `It’s ${clockIn(zone)} there now.` : undefined}
+        name={t.zone}
+        note={zone && mine && !sameClock(zone) ? t.clockThere(clockIn(zone, undefined, words)) : undefined}
       >
         <select
           required
@@ -214,16 +210,16 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
           className={field}
         >
           <option value="" disabled>
-            Choose where they live
+            {t.chooseZone}
           </option>
-          <optgroup label="Likely">
+          <optgroup label={t.likely}>
             {likely.map((one) => (
               <option key={one} value={one}>
-                {zoneText(one, mine)}
+                {zoneText(one, mine, t)}
               </option>
             ))}
           </optgroup>
-          <optgroup label="All">
+          <optgroup label={t.allZones}>
             {zones
               .filter((one) => !likely.includes(one))
               .map((one) => (
@@ -235,11 +231,11 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
         </select>
       </Row>
       {short && (
-        <p className={hint}>You can add the times that suit them later, on their page.</p>
+        <p className={hint}>{t.timesLater}</p>
       )}
       {asksTimes && (
         <fieldset className="flex min-w-0 flex-col gap-4">
-          <legend className={`${label} mb-2`}>When suits them?</legend>
+          <legend className={`${label} mb-2`}>{t.times}</legend>
           <TimesEditor
             value={times}
             onChange={(changed) => {
@@ -248,16 +244,18 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
             }}
             zone={zone}
           />
-          <p className={hint}>Not sure yet? Leave this empty and add their times later.</p>
+          <p className={hint}>{t.timesNotSure}</p>
         </fieldset>
       )}
       {!short && (
         <>
           <Row
-            name="How the call opens"
+            name={t.opens}
             note={
               chosen && !chosen.recorded
-                ? "You haven’t recorded this one, so another of your voices is used. Record it in My voice."
+                ? me?.styles.some((one) => one.recorded)
+                  ? t.otherVoiceUsed
+                  : t.aiVoiceUsed
                 : undefined
             }
           >
@@ -266,9 +264,9 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
               onChange={(event) => setStyle(event.target.value as Style)}
               className={field}
             >
-              {(Object.keys(STYLE) as Style[]).map((one) => (
+              {(Object.keys(words.styles) as Style[]).map((one) => (
                 <option key={one} value={one}>
-                  {STYLE[one]}
+                  {words.styles[one]}
                 </option>
               ))}
             </select>
@@ -277,7 +275,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
       )}
       {adult === "true" &&
         (person?.mood_refused ? (
-          <p className={hint}>They asked us not to note their mood, so we don’t.</p>
+          <p className={hint}>{t.moodRefused}</p>
         ) : (
           <label className="flex items-start gap-4 text-xl">
             <input
@@ -287,8 +285,8 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
               className="mt-1 size-6 shrink-0 accent-accent"
             />
             <span>
-              Note their mood after a chat with Meera
-              <span className={`block ${hint}`}>She tells them first, and they can say no.</span>
+              {t.noteMood}
+              <span className={`block ${hint}`}>{t.noteMoodHint}</span>
             </span>
           </label>
         ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { WORDS } from "./words";
+import type { Words } from "./words";
 
 export class ApiError extends Error {
   constructor(
@@ -40,11 +40,8 @@ export async function loadSound(path: string) {
   return URL.createObjectURL(await response.blob());
 }
 
-// Screens that don't pass their words yet get English. Drop the default once they all do.
-const ENGLISH = WORDS.en;
-
 /** What to tell the user. Recordings come back with a list of plain reasons, and a code. */
-export function explain(error: unknown, otherwise: string, t = ENGLISH) {
+export function explain(error: unknown, otherwise: string, t: Words) {
   const limit = limitReached(error, t);
   if (limit) return limit;
   if (error instanceof ApiError && Array.isArray(error.detail)) {
@@ -57,7 +54,7 @@ export function explain(error: unknown, otherwise: string, t = ENGLISH) {
 }
 
 /** The message when a limit was reached, or null for any other problem. */
-export function limitReached(error: unknown, t = ENGLISH) {
+export function limitReached(error: unknown, t: Words) {
   if (!(error instanceof ApiError) || error.status !== 429) return null;
   const limits: Record<string, string> = t.limits;
   return limits[String(error.detail)] ?? t.limits.busy;

@@ -1,6 +1,11 @@
-import { callLanguages } from "@/lib/call-languages";
+import { WORDS } from "@/lib/words";
 
 /** What the landing page says. Every promise here is held in code and has a test. */
+
+/** "Hindi, English and Bengali". */
+export const callLanguages = new Intl.ListFormat("en-GB").format(
+  Object.values(WORDS.en.callLanguages),
+);
 
 export const STEPS: [string, string][] = [
   [

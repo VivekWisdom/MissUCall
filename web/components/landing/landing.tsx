@@ -1,11 +1,19 @@
 import Link from "next/link";
 import { TryIt } from "@/components/try-it";
-import { callLanguages } from "@/lib/call-languages";
 import { hint, primary, quiet } from "@/lib/ui";
 import app from "../../../app.config.json";
 import { Listen } from "./listen";
 import { Cup, LongThread, Phone, Thread } from "./string-phone";
-import { MESSAGE, NOT_YET, OPENING, PROMISES, RECAP, SARVAM, STEPS } from "./words";
+import {
+  callLanguages,
+  MESSAGE,
+  NOT_YET,
+  OPENING,
+  PROMISES,
+  RECAP,
+  SARVAM,
+  STEPS,
+} from "./words";
 
 const wide = "mx-auto w-full max-w-6xl px-6 md:px-12";
 const big = "text-5xl leading-[1.02] font-semibold tracking-tight text-balance md:text-7xl";

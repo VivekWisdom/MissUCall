@@ -1,4 +1,4 @@
-import { WORDS, type Words } from "./words";
+import type { Words } from "./words";
 
 /** The person's own clock and calendar: "HH:MM" and "YYYY-MM-DD" where they live. */
 export type Times = {
@@ -14,8 +14,6 @@ export const OPENS = "09:00";
 export const CLOSES = "20:00";
 export const INDIA = "Asia/Kolkata";
 const DAY_MS = 86_400_000;
-// For screens that don't pass their words yet. Delete it once they all do.
-const ENGLISH = WORDS.en;
 
 /** "Mon" to "Sun". 1 January 2024 was a Monday. */
 export function dayNames(t: Words) {
@@ -73,7 +71,7 @@ export function sameClock(zone: string, moment = new Date()) {
 }
 
 /** "6 PM" or "6:30 PM", and "সন্ধ্যা ৬টা" or "সন্ধ্যা ৬:৩০" in Bengali. */
-export function clockIn(zone: string, moment = new Date(), t = ENGLISH) {
+export function clockIn(zone: string, moment = new Date(), t: Words) {
   const time = { timeZone: zone, hour: "numeric", minute: "2-digit" } as const;
   if (t.language === "en") {
     return new Intl.DateTimeFormat("en-US", time).format(moment).replace(":00", "");
@@ -94,12 +92,12 @@ export function fromTo({ from, to }: { from: string; to: string }, t: Words) {
   return t.times.fromTo(clockText(from, t), clockText(to, t));
 }
 
-export function slotIn(zone: string, { start, end }: Slot, t = ENGLISH) {
+export function slotIn(zone: string, { start, end }: Slot, t: Words) {
   return t.times.fromTo(clockIn(zone, new Date(start), t), clockIn(zone, new Date(end), t));
 }
 
 /** "today", "tomorrow" or "on Sunday, 27 December", by the calendar in that zone. */
-export function dayIn(zone: string, moment: Date, t = ENGLISH) {
+export function dayIn(zone: string, moment: Date, t: Words) {
   const date = dateIn(zone, moment);
   const today = dateIn(zone);
   if (date === today) return t.times.today;
@@ -150,7 +148,7 @@ export function nextDate(days: number[], zone: string) {
 }
 
 /** What to put right before saving, or null. The API checks again. */
-export function problemWith({ usual, once, away }: Times, { times: t } = ENGLISH) {
+export function problemWith({ usual, once, away }: Times, { times: t }: Words) {
   if (usual.some(({ days }) => !days.length)) return t.noDays;
   for (const { from, to } of [...usual, ...once]) {
     if (!from || !to) return t.noClock;

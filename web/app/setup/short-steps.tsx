@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnswerHint, PracticeLanguage, usePracticeLanguage } from "@/components/call-language";
 import { LoadFailed } from "@/components/load-failed";
+import { Loading } from "@/components/loading";
+import { Marked } from "@/components/marked";
 import { Record } from "@/components/record";
+import { useWords } from "@/components/screens";
 import { useLoad } from "@/lib/api";
 import type { Person } from "@/lib/people";
 import { heading, hint, primary, title } from "@/lib/ui";
@@ -12,40 +15,37 @@ import type { StepProps } from "./setup-screen";
 
 /** Shown before anything is typed, so nobody finds out afterwards. */
 export function Kept({ me, next }: StepProps) {
+  const words = useWords();
+  const t = words.setupKept;
   return (
     <>
       <div className="flex flex-1 flex-col gap-6">
-        <h1 className={title}>What is kept</h1>
+        <h1 className={title}>{t.title}</h1>
         <section className="flex flex-col gap-2">
-          <h2 className={heading}>Kept</h2>
+          <h2 className={heading}>{t.kept}</h2>
           <ul className="flex list-disc flex-col gap-2 pl-6 text-xl">
-            <li>Names and details you type</li>
-            <li>Short notes and a mood after Meera’s chats</li>
-            <li>A copy of your voice, if you record one</li>
+            <li>{t.details}</li>
+            <li>{t.notes}</li>
+            <li>{t.voice}</li>
           </ul>
         </section>
         <section className="flex flex-col gap-2">
-          <h2 className={heading}>Not kept by this app</h2>
+          <h2 className={heading}>{t.notKept}</h2>
           <ul className="flex list-disc flex-col gap-2 pl-6 text-xl">
-            <li>Recordings or transcripts of calls</li>
-            <li>Anything they ask to keep private</li>
+            <li>{t.recordings}</li>
+            <li>{t.secrets}</li>
           </ul>
         </section>
-        <p className="text-xl">
-          {me.is_visitor
-            ? "All of it is deleted after three days. You can delete it sooner in My voice."
-            : "You can delete all of it at any time in My voice."}
-        </p>
+        <p className="text-xl">{me.is_visitor ? t.visitor : t.owner}</p>
         <p className={hint}>
-          You should be 18 or over to use this. Sarvam’s AI models listen, talk and write the notes.
-          LiveKit carries the sound.{" "}
+          {t.who}{" "}
           <Link href="/privacy" className="underline underline-offset-4">
-            More about privacy
+            {t.privacy}
           </Link>
         </p>
       </div>
       <button type="button" onClick={next} className={primary}>
-        Next
+        {words.next}
       </button>
     </>
   );
@@ -53,53 +53,45 @@ export function Kept({ me, next }: StepProps) {
 
 /** A blocked microphone breaks the recording and the practice call, so find out here. */
 export function Sound({ next }: StepProps) {
+  const words = useWords();
+  const t = words.setupSound;
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <h1 className={title}>Check your sound</h1>
-      <p className="text-xl">
-        Say a few words, then play them back. If you hear yourself, your microphone and speaker both
-        work.
-      </p>
+      <h1 className={title}>{t.title}</h1>
+      <p className="text-xl">{t.text}</p>
       <Record
         seconds={4}
-        start="Try the microphone"
-        save="I can hear myself"
-        saving="One moment…"
+        start={t.start}
+        save={t.works}
+        saving={words.oneMoment}
         onSave={async () => next()}
       />
-      <p className={hint}>
-        This stays in your browser. If the microphone is blocked, allow it from the icon next to the
-        web address. If you hear nothing, turn the volume up or try another microphone.
-      </p>
+      <p className={hint}>{t.hint}</p>
     </div>
   );
 }
 
 export function Practice({ me }: StepProps) {
+  const t = useWords().setupPractice;
   const router = useRouter();
   const { data: people, failed, reload } = useLoad<Person[]>("/api/people");
   const person = people?.find((one) => one.is_practice);
   const practice = usePracticeLanguage(person, reload);
-  if (!person) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
+  if (!person) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
   return (
     <>
       <div className="flex flex-1 flex-col gap-5">
-        <h1 className={title}>Try a call</h1>
-        <p className="text-xl">
-          {person.name} is a practice person, and you play both sides. Nobody is really called.
-        </p>
+        <h1 className={title}>{t.title}</h1>
+        <p className="text-xl">{t.text(person.name)}</p>
         <PracticeLanguage practice={practice} offered={me.call_languages} />
-        <ol className="flex list-decimal flex-col gap-2 pl-6 text-xl">
-          <li>Ring them, then open their side.</li>
+        <ol className="flex list-decimal in-[[lang=bn]]:[list-style-type:bengali] flex-col gap-2 pl-6 text-xl">
+          <li>{t.ringThem}</li>
           <li>
             <AnswerHint person={person.name} language={practice.language} />
           </li>
-          <li>Back on your side, press Join to talk, or Not now to let Meera chat with them.</li>
+          <li>{t.joinOrNot}</li>
         </ol>
-        <p className={hint}>
-          Use headphones, or open their side on your phone, so the two sides don’t echo. Choose Not
-          now to see a recap.
-        </p>
+        <p className={hint}>{t.headphones}</p>
       </div>
       <button
         type="button"
@@ -107,42 +99,39 @@ export function Practice({ me }: StepProps) {
         onClick={() => router.push("/ring?setup=1")}
         className={primary}
       >
-        Start the practice call
+        {t.start}
       </button>
     </>
   );
 }
 
 export function Ready({ next }: StepProps) {
+  const t = useWords().setupReady;
   const { data: people } = useLoad<Person[]>("/api/people");
   const practice = people?.find((one) => one.is_practice);
   return (
     <>
       <div className="flex flex-1 flex-col gap-5">
-        <h1 className={title}>You’re ready</h1>
-        <p className="text-xl">
-          Each day, Today suggests one person to call, and what to ask them.
-        </p>
+        <h1 className={title}>{t.title}</h1>
+        <p className="text-xl">{t.text}</p>
         <ul className="flex list-disc flex-col gap-2 pl-6 text-xl">
-          <li>
-            <b className="font-semibold">People</b> has their details, their yes, and past chats.
-          </li>
-          <li>
-            <b className="font-semibold">My voice</b> has your name and recordings. You can also
-            delete everything there.
-          </li>
+          {[t.people, t.voice].map((text) => (
+            <li key={text}>
+              <Marked text={text}>{(page) => <b className="font-semibold">{page}</b>}</Marked>
+            </li>
+          ))}
         </ul>
         {practice && (
           <Link
             href={`/people/${practice.id}`}
             className="text-xl font-semibold underline underline-offset-4"
           >
-            See {practice.name}’s chats and recaps
+            {t.see(practice.name)}
           </Link>
         )}
       </div>
       <button type="button" onClick={next} className={primary}>
-        Go to Today
+        {t.go}
       </button>
     </>
   );

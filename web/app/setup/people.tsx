@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import { AskFirst } from "@/components/ask-first";
+import { useWords } from "@/components/screens";
 import { api, explain, useLoad } from "@/lib/api";
-import { capitalise, type Person } from "@/lib/people";
+import { type Person, relationName } from "@/lib/people";
 import { hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../(app)/people/person-form";
 import type { StepProps } from "./setup-screen";
 
 export function People({ me, next }: StepProps) {
+  const words = useWords();
+  const t = words.setupPeople;
   const { data: people, reload } = useLoad<Person[]>("/api/people");
   const [adding, setAdding] = useState(false);
   const [asking, setAsking] = useState<number | null>(null);
@@ -27,9 +30,7 @@ export function People({ me, next }: StepProps) {
       setAsking(made.id);
       reload();
     } catch (reason) {
-      setError(
-        explain(reason, "That didn’t save. Use a plain name without punctuation, then try again."),
-      );
+      setError(explain(reason, words.nameDidntSave, words));
     } finally {
       setBusy(false);
     }
@@ -38,7 +39,7 @@ export function People({ me, next }: StepProps) {
   if (ask) {
     return (
       <div className="flex flex-1 flex-col gap-5">
-        <h1 className={title}>Ask {ask.name} first</h1>
+        <h1 className={title}>{t.askFirst(ask.name)}</h1>
         <AskFirst
           person={ask}
           onDone={() => {
@@ -47,7 +48,7 @@ export function People({ me, next }: StepProps) {
           }}
         />
         <button type="button" onClick={() => setAsking(null)} className={quiet}>
-          I’ll ask them later
+          {t.askLater}
         </button>
       </div>
     );
@@ -55,15 +56,15 @@ export function People({ me, next }: StepProps) {
   if (adding) {
     return (
       <div className="flex flex-1 flex-col gap-6">
-        <h1 className={title}>Add someone</h1>
-        <PersonForm short busy={busy} submit="Add them" onSubmit={add} />
+        <h1 className={title}>{words.addSomeone}</h1>
+        <PersonForm short busy={busy} submit={words.addThem} onSubmit={add} />
         {error && (
           <p role="alert" className="text-xl text-danger">
             {error}
           </p>
         )}
         <button type="button" onClick={() => setAdding(false)} className={quiet}>
-          Cancel
+          {words.cancel}
         </button>
       </div>
     );
@@ -71,7 +72,7 @@ export function People({ me, next }: StepProps) {
   return (
     <>
       <div className="flex flex-1 flex-col gap-6">
-        <h1 className={title}>Who do you want to talk to more?</h1>
+        <h1 className={title}>{t.title}</h1>
         {real.length ? (
           <ul className="flex flex-col divide-y divide-foreground/10">
             {real.map((one) => (
@@ -79,26 +80,26 @@ export function People({ me, next }: StepProps) {
                 <div>
                   <p className="text-2xl font-semibold">{one.name}</p>
                   <p className={hint}>
-                    {capitalise(one.relation)} · {one.consent_at ? "Said yes" : "Not asked yet"}
+                    {t.standing(
+                      relationName(one.relation, words),
+                      one.consent_at ? t.saidYes : t.notAsked,
+                    )}
                   </p>
                 </div>
                 {!one.consent_at && (
                   <button type="button" onClick={() => setAsking(one.id)} className={quiet}>
-                    Note their yes
+                    {words.today.noteTheirYes}
                   </button>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-xl">
-            Add one person to start with. You can’t call them from here until they’ve agreed.
-          </p>
+          <p className="text-xl">{t.start}</p>
         )}
         {me.is_visitor && !real.length && (
           <p className={hint}>
-            Just looking around? Skip this. You already have a practice person
-            {practice && `, ${practice.name},`} to try calls with.
+            {practice ? t.lookingAroundNamed(practice.name) : t.lookingAround}
           </p>
         )}
         <button
@@ -106,12 +107,12 @@ export function People({ me, next }: StepProps) {
           onClick={() => setAdding(true)}
           className={real.length ? secondary : primary}
         >
-          {real.length ? "Add someone else" : "Add someone"}
+          {real.length ? t.addElse : words.addSomeone}
         </button>
       </div>
       {real.length > 0 && (
         <button type="button" onClick={next} className={primary}>
-          Next
+          {words.next}
         </button>
       )}
     </>

@@ -1,6 +1,6 @@
 import { hint } from "@/lib/ui";
 import { clockIn, dateIn, dateText, ownZone } from "@/lib/times";
-import { WORDS, type Words } from "@/lib/words";
+import type { Words } from "@/lib/words";
 import { useWords } from "./screens";
 
 export type Mood = "bright" | "okay" | "low" | "not_sure";
@@ -17,9 +17,6 @@ export type Recap = {
   trend: Mood[];
   call_today: boolean;
 };
-
-/** For the person's page, until that uses `useWords().moods`. */
-export const MOOD: Record<Mood, string> = WORDS.en.moods;
 
 function when(iso: string, t: Words) {
   const date = new Date(iso);

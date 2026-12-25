@@ -5,7 +5,7 @@ import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { useWords } from "@/components/screens";
 import { useLoad } from "@/lib/api";
-import { capitalise, type Person } from "@/lib/people";
+import { lastTalked, type Person, relationName } from "@/lib/people";
 import { hint, primary, title } from "@/lib/ui";
 import type { Words } from "@/lib/words";
 
@@ -15,11 +15,9 @@ function standing(person: Person, t: Words["people"]) {
   return person.consent_at ? null : t.notAsked;
 }
 
-function about({ is_practice, relation, days_since: days }: Person, t: Words) {
-  const known: Record<string, string> = t.relations;
-  const who = is_practice ? t.people.practice : (known[relation] ?? capitalise(relation));
-  if (days === null) return t.people.line(who, t.people.talkedUnknown);
-  return t.people.line(who, days === 0 ? t.people.talkedToday : t.people.talked(days));
+function about({ is_practice, relation, days_since }: Person, t: Words) {
+  const who = is_practice ? t.people.practice : relationName(relation, t);
+  return t.people.line(who, lastTalked(days_since, t));
 }
 
 export function PeopleScreen() {
