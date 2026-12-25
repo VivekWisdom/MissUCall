@@ -5,7 +5,15 @@ from datetime import timedelta
 import pytest
 
 from missucall.core.recap import Mood
-from missucall.core.today import PastCall, Reason, days_since, next_up, suggest, why_call
+from missucall.core.today import (
+    PastCall,
+    Reason,
+    better_time,
+    days_since,
+    next_up,
+    suggest,
+    why_call,
+)
 
 from .test_rules import NOON, person
 
@@ -83,3 +91,88 @@ def test_someone_new_with_no_known_last_talk():
     assert suggest([(person(), [])], NOON).reason is Reason.NEVER
     assert suggest([], NOON) is None
     assert next_up([], NOON) is None
+
+
+# --- the times that suit them. NOON is a Friday.
+
+
+def on(day: int, start: str, end: str) -> dict:
+    return {"usual": [{"days": [day], "from": start, "to": end}]}
+
+
+@pytest.mark.parametrize(
+    ("times", "suggested"),
+    [
+        ({}, True),  # we don't know, so it isn't held against them
+        (on(4, "17:00", "19:00"), True),
+        (on(4, "10:00", "12:30"), True),
+        (on(4, "09:00", "12:00"), False),
+        (on(5, "17:00", "19:00"), False),
+        ({"away": [{"from": "2026-12-24", "to": "2026-12-25"}]}, False),
+        (
+            on(4, "17:00", "19:00") | {"away": [{"from": "2026-12-25", "to": "2026-12-25"}]},
+            False,
+        ),
+    ],
+)
+def test_nobody_is_suggested_once_their_times_are_over_for_today(times, suggested):
+    overdue = person(last_talked_at=ago(days=12), availability=times)
+    assert bool(why_call(overdue, [], NOON)) is suggested
+
+
+def test_an_emergency_or_two_low_calls_do_not_wait_for_a_good_time():
+    tomorrow = on(5, "17:00", "19:00")
+    hurt = person(last_talked_at=ago(days=1), availability=tomorrow)
+    assert why_call(hurt, [past(2, "emergency")], NOON).reason is Reason.EMERGENCY
+    low = [past(20, mood=Mood.LOW), past(44, mood=Mood.LOW)]
+    sad = person(last_talked_at=ago(days=4), availability=tomorrow)
+    assert why_call(sad, low, NOON).reason is Reason.LOW
+
+
+def test_the_practice_person_is_suggested_at_any_time():
+    played = person(is_practice=True, availability=on(5, "17:00", "19:00"))
+    assert suggest([(played, [])], NOON).reason is Reason.NEVER
+
+
+def test_who_is_next_counts_to_a_day_that_suits_them():
+    overdue = person(id=1, last_talked_at=ago(days=12), availability=on(0, "17:00", "19:00"))
+    assert next_up([(overdue, [])], NOON) == (overdue, 3)
+    soon = person(id=2, last_talked_at=ago(days=5), every_days=7)
+    assert next_up([(overdue, []), (soon, [])], NOON) == (soon, 2)
+    long_away = person(availability={"away": [{"from": "2026-12-01", "to": "2028-12-01"}]})
+    assert next_up([(long_away, [])], NOON) is None
+
+
+# --- a better time from a call, for the user to add
+
+
+def busy(hours_ago=1, when=6, said="शाम को") -> PastCall:
+    suggested = NOON + timedelta(hours=when)
+    return past(hours_ago, "busy", better_time=said, suggested_at=suggested)
+
+
+def test_a_better_time_is_offered_as_one_hour():
+    found = better_time(person(), [busy()], NOON)
+    assert found.once.model_dump(by_alias=True) == {
+        "date": "2026-12-25",
+        "from": "18:00",
+        "to": "19:00",
+    }
+    assert found.said == "शाम को"
+    assert better_time(person(), [past(0.5, "no_answer"), busy()], NOON) == found
+
+
+@pytest.mark.parametrize(
+    ("them", "calls"),
+    [
+        (person(), []),
+        (person(), [busy(when=-1)]),  # it has passed
+        (person(last_talked_at=ago(minutes=5)), [busy()]),  # they have talked since
+        (person(availability=on(4, "17:00", "20:00")), [busy()]),  # already among their times
+        (person(availability={"away": [{"from": "2026-12-25", "to": "2026-12-25"}]}), [busy()]),
+        (person(is_practice=True), [busy()]),
+        (person(timezone="America/New_York"), [busy()]),  # 7:30 in the morning there
+    ],
+)
+def test_no_better_time_is_offered_when_it_would_not_help(them, calls):
+    assert better_time(them, calls, NOON) is None

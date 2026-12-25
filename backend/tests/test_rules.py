@@ -26,7 +26,7 @@ def person(**changes) -> Person:
         "mood_refused_at": None,
         "opening_style": "warm",
         "every_days": 7,
-        "good_time": "any",
+        "availability": {"usual": [], "once": [], "away": []},
         "last_talked_at": None,
         "snoozed_until": None,
         "created_at": "2026-12-01T10:00:00+00:00",

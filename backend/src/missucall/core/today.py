@@ -6,6 +6,14 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
+from .availability import (
+    Once,
+    an_hour_from,
+    current,
+    days_until_possible,
+    good_today,
+    suits_now,
+)
 from .flow import Outcome
 from .recap import Mood, should_call_today
 from .rules import Person
@@ -84,6 +92,8 @@ def why_call(person: Person, calls: Sequence[PastCall], now: datetime) -> Sugges
         return None
     if should_call_today([call.mood for call in calls if call.mood]):
         return because(Reason.LOW)
+    if good_today(person, now) == []:
+        return None  # the times that suit them are over for today, or today is one to avoid
     due = [c for c in calls if c.suggested_at and c.suggested_at < end_of_day(person, now)]
     if due and due[0] is calls[0]:
         if due[0].better_time:
@@ -111,9 +121,34 @@ def suggest(
 def next_up(
     people: Sequence[tuple[Person, Sequence[PastCall]]], now: datetime
 ) -> tuple[Person, int] | None:
-    """When nobody is due: who comes next, and in how many days."""
+    """When nobody is due: who comes next, on a day that suits them, and in how many days."""
     waits = []
     for person, _ in people:
         since = days_since(person, now)
-        waits.append((person, max(1, person.every_days - (since or 0)) if since is not None else 1))
+        wait = max(1, person.every_days - (since or 0)) if since is not None else 1
+        more = days_until_possible(person, end_of_day(person, now) + timedelta(days=wait - 1))
+        if more is not None:
+            waits.append((person, wait + more))
     return min(waits, key=lambda wait: wait[1], default=None)
+
+
+@dataclass(frozen=True)
+class BetterTime:
+    once: Once
+    said: str | None  # in their words. Without them, it is our guess from the last chat
+
+
+def better_time(person: Person, calls: Sequence[PastCall], now: datetime) -> BetterTime | None:
+    """A time from their last call that the user could add. `calls` are newest first."""
+    talked = _time(person.last_talked_at)
+    call = next((call for call in calls if call.suggested_at), None)
+    if person.is_practice or not call or call.suggested_at <= now:
+        return None
+    if talked and call.created_at <= talked:
+        return None
+    once = an_hour_from(call.suggested_at, person)
+    if not once or current(person, now).avoids(once.date):
+        return None
+    if suits_now(person, call.suggested_at):
+        return None  # it is among their times already
+    return BetterTime(once, call.better_time)

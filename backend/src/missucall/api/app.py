@@ -30,7 +30,8 @@ from sarvamai.core.api_error import ApiError
 
 from .. import store
 from ..config import agent_name, local_owner, owner_code
-from ..core import limits, openings, recap, today
+from ..core import availability, limits, openings, recap, today
+from ..core.availability import Availability
 from ..core.flow import State
 from ..core.lines import clean_name
 from ..core.openings import Style, Voice
@@ -47,11 +48,13 @@ CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
 OWNER = "demo"
 COOKIE = "space"
+OUTSIDE_THEIR_TIMES = "outside_their_times"  # not a refusal: the user can confirm and go ahead
 LARGEST_RECORDING = 5_000_000  # bytes; 30 seconds of 24 kHz mono is 1.4 MB
 
 
 class Ring(BaseModel):
     person_id: int | None = None  # nobody given means the practice person
+    confirmed: bool = False  # the user knows it is outside the times that suit them
 
 
 class NewCall(BaseModel):
@@ -96,7 +99,6 @@ def _known_timezone(value: str) -> str:
 
 Name = Annotated[str, AfterValidator(clean_name)]
 TimeZone = Annotated[str, AfterValidator(_known_timezone)]
-GoodTime = Literal["any", "morning", "afternoon", "evening"]
 
 
 class PersonEdit(BaseModel, extra="forbid"):
@@ -107,7 +109,7 @@ class PersonEdit(BaseModel, extra="forbid"):
     timezone: TimeZone | None = None
     is_adult: bool | None = None
     every_days: Annotated[int, Field(ge=1, le=90)] | None = None
-    good_time: GoodTime | None = None
+    availability: Availability | None = None
     opening_style: Style | None = None
     mood_enabled: bool | None = None
     last_talked_on: date | None = None
@@ -116,6 +118,7 @@ class PersonEdit(BaseModel, extra="forbid"):
 class NewPerson(PersonEdit):
     name: Name
     relation: Name
+    timezone: TimeZone  # no default: a wrong guess would call them at night
     is_adult: bool  # no default: mood is for adults only, so someone has to say
 
 
@@ -131,7 +134,10 @@ class PersonView(BaseModel):
     is_adult: bool
     is_practice: bool
     every_days: int
-    good_time: str
+    availability: Availability  # without what is over
+    suits_now: bool | None  # None: the user hasn't said, or it is the practice person
+    good_today: list[availability.Slot] | None  # what is left of today's date where they live
+    next_good: availability.Slot | None
     opening_style: Style
     mood_enabled: bool
     mood_refused: bool
@@ -150,6 +156,7 @@ class PastRecap(RecapView):
 class PersonDetail(PersonView):
     recaps: list[PastRecap]  # newest first
     trend: list[recap.Mood]
+    better_time: today.BetterTime | None  # from their last call, for the user to add
 
 
 class SuggestionView(BaseModel):
@@ -301,6 +308,9 @@ async def start_call(user: MyUser, ring: Ring | None = None) -> NewCall:
     else:
         person = await store.practice_person(user)
     refuse_if_not_allowed(person)
+    confirmed = ring is not None and ring.confirmed
+    if availability.suits_now(person, datetime.now(UTC)) is False and not confirmed:
+        raise HTTPException(409, OUTSIDE_THEIR_TIMES)
     call_id = await store.new_call(person.id)
     return NewCall(id=call_id, host_key=host_key(call_id), person=person.name)
 
@@ -395,15 +405,25 @@ def view(person: Person) -> dict:
         "stopped": person.stopped_at is not None,
         "days_since": today.days_since(person, now),
         "cannot_ring": why_not_call(person, now),
+        "availability": availability.current(person, now),
+        "suits_now": availability.suits_now(person, now),
+        "good_today": availability.good_today(person, now),
+        "next_good": availability.next_good(person, now),
     }
 
 
 def changes(edit: PersonEdit, timezone: str) -> dict:
     """Database values. A day becomes noon there, or now if noon hasn't come yet."""
-    values = edit.model_dump(mode="json", exclude_none=True, exclude={"last_talked_on"})
+    apart = {"last_talked_on", "availability"}
+    values = edit.model_dump(mode="json", exclude_none=True, exclude=apart)
+    now = datetime.now(UTC)
+    zone = ZoneInfo(edit.timezone or timezone)
+    if times := edit.availability:
+        if availability.too_far(times, now):
+            raise HTTPException(422, "That date is more than a year away")
+        kept = availability.without_past(times, zone, now)
+        values["availability"] = kept.model_dump(by_alias=True)
     if day := edit.last_talked_on:
-        now = datetime.now(UTC)
-        zone = ZoneInfo(edit.timezone or timezone)
         if day > now.astimezone(zone).date():
             raise HTTPException(422, "That day hasn't come yet")
         noon = datetime.combine(day, clock(12), zone)
@@ -423,7 +443,7 @@ async def people(user: MyUser) -> list[PersonView]:
 async def add_person(user: MyUser, new: NewPerson) -> PersonView:
     if user.is_visitor and len(await store.people_of(user.id)) >= limits.PEOPLE:
         raise HTTPException(429, limits.TooMany.YOURS)
-    values = changes(new, "Asia/Kolkata")
+    values = changes(new, new.timezone)
     return PersonView(**view(await store.add_person(user.id, **values)))
 
 
@@ -437,7 +457,13 @@ async def read_person(person: MyPerson) -> PersonDetail:
         )
         for row in rows
     ]
-    return PersonDetail(**view(person), recaps=recaps, trend=recap.trend(moods))
+    better = today.better_time(person, await store.latest_calls(person.id), datetime.now(UTC))
+    return PersonDetail(
+        **view(person),
+        recaps=recaps,
+        trend=recap.trend(moods),
+        better_time=better,
+    )
 
 
 @app.patch("/api/people/{person_id}", status_code=204)

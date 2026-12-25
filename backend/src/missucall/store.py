@@ -252,12 +252,14 @@ async def forget_user(user_id: int) -> None:
 # --- people
 
 
+PAST_CALL = "created_at,outcome,better_time,suggested_at,mood,question"
+
+
 async def people_of(user_id: int) -> list[tuple[Person, list[PastCall]]]:
     """Everyone they have added, each with their latest calls, newest first."""
-    recent = "created_at,outcome,better_time,suggested_at,mood,question"
     params = {
         "user_id": f"eq.{user_id}",
-        "select": f"*,calls({recent})",
+        "select": f"*,calls({PAST_CALL})",
         "order": "id",
         "calls.order": "created_at.desc",
         "calls.limit": RECENT_CALLS,
@@ -271,6 +273,17 @@ async def find_person(user_id: int, person_id: int) -> Person | None:
     params = {"id": f"eq.{person_id}", "user_id": f"eq.{user_id}"}
     rows = await _send("GET", "people", params=params)
     return _pick(Person, rows[0]) if rows else None
+
+
+async def latest_calls(person_id: int) -> list[PastCall]:
+    """Newest first."""
+    params = {
+        "person_id": f"eq.{person_id}",
+        "select": PAST_CALL,
+        "order": "created_at.desc",
+        "limit": RECENT_CALLS,
+    }
+    return [_past_call(row) for row in await _send("GET", "calls", params=params)]
 
 
 async def practice_person(user: User) -> Person:

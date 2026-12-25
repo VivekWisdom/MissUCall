@@ -16,9 +16,10 @@ from missucall.core import limits
 from missucall.core.openings import Style, Voice
 from missucall.core.recap import Mood
 from missucall.core.setup import SetupStep
+from missucall.core.today import PastCall
 from missucall.rooms import CallStatus
 
-from .test_rules import person
+from .test_rules import NOON, person
 from .test_voice import wav
 
 
@@ -229,7 +230,12 @@ def writes(monkeypatch):
     return made
 
 
-NEW = {"name": "नानी", "relation": "grandparent", "is_adult": True}
+NEW = {
+    "name": "नानी",
+    "relation": "grandparent",
+    "is_adult": True,
+    "timezone": "Asia/Kolkata",
+}
 
 
 def test_someone_new_cannot_be_rung_until_they_agree(client, database, writes):
@@ -275,6 +281,134 @@ def test_bad_details_are_refused(client, writes, bad):
 def test_someone_has_to_say_whether_a_new_person_is_an_adult(client, writes):
     assert client.post("/api/people", json=NEW).status_code == 201
     assert client.post("/api/people", json={**NEW, "is_adult": None}).status_code == 422
+
+
+def test_a_new_persons_time_zone_is_never_assumed(client, writes):
+    for zone in ({}, {"timezone": None}, {"timezone": ""}):
+        without = {key: value for key, value in NEW.items() if key != "timezone"}
+        assert client.post("/api/people", json=without | zone).status_code == 422
+    assert writes == []
+
+
+# --- the times that suit them
+
+
+SAID_NOTHING = {"usual": [], "once": [], "away": []}
+ALWAYS = {"days": [0, 1, 2, 3, 4, 5, 6], "from": "09:00", "to": "20:00"}
+
+
+def at(monkeypatch, moment: datetime):
+    """Stops the clock for the API."""
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return moment.astimezone(tz)
+
+    monkeypatch.setattr(module, "datetime", Clock)
+
+
+def test_outside_their_times_the_user_must_confirm(client, database, monkeypatch):
+    at(monkeypatch, NOON)  # a Friday
+    evenings = {"usual": [{"days": [4], "from": "17:00", "to": "19:00"}]}
+    database["person"] = person(availability=evenings)
+    refused = client.post("/api/calls", json={"person_id": 1})
+    assert (refused.status_code, refused.json()["detail"]) == (409, "outside_their_times")
+    assert client.post("/api/calls").status_code == 409
+    assert database["calls"] == {}
+    sure = {"person_id": 1, "confirmed": True}
+    call = client.post("/api/calls", json=sure)
+    assert call.status_code == 200
+    # They open the link themselves, so nothing more is asked.
+    call_id = call.json()["id"]
+    database["calls"][UUID(call_id)] = NOON
+    assert client.post(f"/api/calls/{call_id}/answer").status_code == 200
+    at(monkeypatch, NOON.replace(hour=18))
+    assert client.post("/api/calls", json={"person_id": 1}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("now_true", "hour", "reason"),
+    [
+        ({"stopped_at": "2026-12-25T10:00:00+00:00"}, 12, "stopped"),
+        ({"consent_at": None}, 12, "no_consent"),
+        ({}, 21, "outside_hours"),
+    ],
+)
+def test_confirming_never_gets_past_a_hard_rule(
+    client, database, monkeypatch, now_true, hour, reason
+):
+    at(monkeypatch, NOON.replace(hour=hour))
+    for times in (SAID_NOTHING, {"usual": [ALWAYS]}):
+        database["person"] = person(**now_true, availability=times)
+        response = client.post("/api/calls", json={"person_id": 1, "confirmed": True})
+        assert (response.status_code, response.json()["detail"]) == (409, reason)
+
+
+def test_with_no_times_set_a_call_is_allowed_and_the_app_says_it_does_not_know(
+    client, database, monkeypatch
+):
+    at(monkeypatch, NOON)
+    database["person"] = person()
+    assert client.post("/api/calls", json={"person_id": 1}).status_code == 200
+    seen = module.view(database["person"])
+    assert (seen["suits_now"], seen["good_today"], seen["next_good"]) == (None, None, None)
+
+
+def test_the_practice_person_can_always_be_tried(client, database, monkeypatch):
+    at(monkeypatch, NOON.replace(hour=23))
+    evenings = {"usual": [{"days": [0], "from": "17:00", "to": "19:00"}]}
+    database["person"] = person(is_practice=True, availability=evenings)
+    assert client.post("/api/calls").status_code == 200
+
+
+def test_their_times_are_saved_as_given_without_what_is_over(client, writes, monkeypatch):
+    at(monkeypatch, NOON)
+    evening = {"days": [6, 5], "from": "17:00", "to": "20:00"}
+    soon = {"date": "2026-12-25", "from": "12:00", "to": "12:30"}
+    trip = {"from": "2026-12-20", "to": "2026-12-25"}
+    times = {
+        "usual": [evening],
+        "once": [soon, soon | {"date": "2026-12-24"}, soon | {"from": "11:00", "to": "12:00"}],
+        "away": [trip, trip | {"to": "2026-12-24"}],
+    }
+    assert client.patch("/api/people/1", json={"availability": times}).status_code == 204
+    kept = {"usual": [evening], "once": [soon], "away": [trip]}
+    assert writes == [("change_person", (1,), {"availability": kept})]
+    made = client.post("/api/people", json=NEW | {"availability": times}).json()
+    assert made["availability"] == kept
+
+
+@pytest.mark.parametrize("far", ["2027-12-27", "9999-12-31"])
+def test_dates_over_a_year_away_are_refused(client, writes, monkeypatch, far):
+    at(monkeypatch, NOON)
+    once = {"once": [{"date": far, "from": "17:00", "to": "18:00"}]}
+    away = {"away": [{"from": "2026-12-26", "to": far}]}
+    for times in (once, away):
+        assert client.patch("/api/people/1", json={"availability": times}).status_code == 422
+    assert writes == []
+
+
+def test_a_better_time_is_offered_but_never_added_without_the_user(
+    client, database, writes, monkeypatch
+):
+    at(monkeypatch, NOON)
+    evening = NOON.replace(hour=18)
+
+    async def latest_calls(_person_id):
+        return [PastCall(NOON - timedelta(hours=1), "busy", "शाम को", evening, None, None)]
+
+    async def past_recaps(_person_id):
+        return []
+
+    monkeypatch.setattr(store, "latest_calls", latest_calls)
+    monkeypatch.setattr(store, "past_recaps", past_recaps)
+    database["person"] = person()
+    found = client.get("/api/people/1").json()
+    once = {"date": "2026-12-25", "from": "18:00", "to": "19:00"}
+    assert found["better_time"] == {"once": once, "said": "शाम को"}
+    assert found["availability"] == SAID_NOTHING
+    assert writes == []
 
 
 def test_someone_elses_person_does_not_exist_for_me(client, writes):

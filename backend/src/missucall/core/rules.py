@@ -25,7 +25,7 @@ class Person:
     mood_refused_at: str | None  # they said no themselves; the user can't turn it back on
     opening_style: Style
     every_days: int  # how often the user wants to talk
-    good_time: str
+    availability: dict  # what the user set; read it through core/availability.py
     last_talked_at: str | None
     snoozed_until: str | None
     created_at: str
