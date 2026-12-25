@@ -15,6 +15,7 @@ export function People({ me, next }: StepProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const real = people?.filter((one) => !one.is_practice) ?? [];
+  const practice = people?.find((one) => one.is_practice);
   const ask = real.find((one) => one.id === asking);
 
   async function add(values: Record<string, unknown>) {
@@ -96,8 +97,8 @@ export function People({ me, next }: StepProps) {
         )}
         {me.is_visitor && !real.length && (
           <p className={hint}>
-            Just looking around? Skip this. You already have a practice person, मौसी, to try calls
-            with.
+            Just looking around? Skip this. You already have a practice person
+            {practice && `, ${practice.name},`} to try calls with.
           </p>
         )}
         <button

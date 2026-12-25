@@ -7,7 +7,7 @@ import { LoadFailed } from "@/components/load-failed";
 import { RecordStyle } from "@/components/record-style";
 import { VoiceConsent } from "@/components/voice-consent";
 import { api, explain, loadSound, useLoad } from "@/lib/api";
-import { type Me, type Person, STYLE, type Style } from "@/lib/people";
+import { type Me, openingFor, type Person, STYLE, type Style } from "@/lib/people";
 import { field, heading, hint, label, quiet, secondary, title } from "@/lib/ui";
 
 export function VoiceScreen() {
@@ -19,6 +19,9 @@ export function VoiceScreen() {
   const [error, setError] = useState<string | null>(null);
 
   if (!me) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
+
+  // Written for the same person that "Hear it" speaks to.
+  const openings = me.styles.map((one) => ({ ...one, ...openingFor(one, me, people?.[0]) }));
 
   async function send(change: () => Promise<void>, otherwise: string) {
     setBusy(true);
@@ -106,15 +109,11 @@ export function VoiceScreen() {
             Record the ones you want. You choose one for each person, or just before a call.
           </p>
           <ul className="flex flex-col divide-y divide-foreground/10">
-            {me.styles.map(({ style, recorded, says }) => (
+            {openings.map(({ style, recorded, lang, text }) => (
               <li key={style} className="flex flex-col gap-3 py-6">
                 <h3 className="text-2xl font-semibold">{STYLE[style]}</h3>
-                <p lang="hi" className="text-xl">
-                  “
-                  {says
-                    .replaceAll("{person}", people?.[0]?.name ?? "…")
-                    .replaceAll("{user}", me.name)}
-                  ”
+                <p lang={lang} className="text-xl">
+                  “{text}”
                 </p>
                 {heard?.style === style && (
                   <audio

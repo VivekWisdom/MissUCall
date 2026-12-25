@@ -1,11 +1,12 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, Fragment, useState } from "react";
 import { api, explain, loadSound } from "@/lib/api";
+import { CALL_LANGUAGE } from "@/lib/call-languages";
 import { field, hint, label, primary, secondary, title } from "@/lib/ui";
 import type { StepProps } from "./setup-screen";
 
-/** The call speaks Hindi, so a name typed in English letters can come out wrong. */
+/** A name typed in other letters than the call's language uses can come out wrong. */
 export function Name({ me, reload, next }: StepProps) {
   const [name, setName] = useState(me.name);
   const [sound, setSound] = useState<string | null>(null);
@@ -59,7 +60,14 @@ export function Name({ me, reload, next }: StepProps) {
             className={field}
           />
           <p className={hint}>
-            The call says it aloud. Hindi script sounds best, like रोहन.
+            The call says it aloud. It sounds best in the letters of the call’s language:{" "}
+            {me.call_languages.map((one, at) => (
+              <Fragment key={one}>
+                {at > 0 && ", "}
+                <span lang={one}>{CALL_LANGUAGE[one].you}</span> for {CALL_LANGUAGE[one].name}
+              </Fragment>
+            ))}
+            .
             {me.is_visitor && " A made-up name is fine."}
           </p>
         </div>

@@ -1,16 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import type { CallLanguage } from "@/lib/call-languages";
+import { messageWithLink } from "@/lib/to-them";
 import { hint, primary, secondary } from "@/lib/ui";
-
-/** Worded so that it gives away neither person's gender: verbs agree with "बात" or "AI". */
-function message(name: string, cloned: boolean) {
-  const voice = cloned ? ", मेरी आवाज़ की कॉपी में" : "";
-  return `नमस्ते ${name}! आपसे बात करने का मन है। यह लिंक खोलिए और "बात करें" दबाइए। शुरू में एक AI बोलेगा${voice}, फिर हमारी बात हो सकती है। कोई ऐप नहीं चाहिए। लिंक एक घंटे तक चलेगा।`;
-}
 
 type Props = {
   person: string;
+  language: CallLanguage;
   /** Where they answer, as a full address. */
   link: string;
   /** Whether the call opens in a copy of the user's voice. */
@@ -19,10 +16,10 @@ type Props = {
 };
 
 /** Nothing makes their phone ring, so the user sends the link. */
-export function SendLink({ person, link, cloned, onSent }: Props) {
+export function SendLink({ person, language, link, cloned, onSent }: Props) {
   const [copied, setCopied] = useState(false);
   const [menuFailed, setMenuFailed] = useState(false);
-  const text = `${message(person, cloned)}\n${link}`;
+  const text = `${messageWithLink(language, person, cloned)}\n${link}`;
   const hasMenu = typeof navigator.share === "function" && !menuFailed;
 
   async function share() {
@@ -39,7 +36,7 @@ export function SendLink({ person, link, cloned, onSent }: Props) {
     <>
       <details>
         <summary className="cursor-pointer text-lg font-semibold">Read the message</summary>
-        <p lang="hi" className="mt-3 border-l-4 border-accent py-1 pl-4 text-xl wrap-anywhere">
+        <p lang={language} className="mt-3 border-l-4 border-accent py-1 pl-4 text-xl wrap-anywhere">
           {text}
         </p>
       </details>

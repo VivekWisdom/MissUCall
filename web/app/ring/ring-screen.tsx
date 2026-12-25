@@ -4,16 +4,26 @@ import type { Room } from "livekit-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnswerHint, PracticeLanguage, usePracticeLanguage } from "@/components/call-language";
 import { LoadFailed } from "@/components/load-failed";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
-import { type Me, type Person, type Refusal, STYLE, type Style, WHY_NOT } from "@/lib/people";
+import type { CallLanguage } from "@/lib/call-languages";
+import {
+  type Me,
+  openingFor,
+  type Person,
+  type Refusal,
+  STYLE,
+  type Style,
+  WHY_NOT,
+} from "@/lib/people";
 import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
-import { danger, hint, label, primary, quiet, secondary } from "@/lib/ui";
+import { chip, danger, hint, label, primary, quiet, secondary } from "@/lib/ui";
 import { RecapView } from "./recap";
 import { SendLink } from "./send-link";
 
-type Call = { id: string; host_key: string; person: string };
+type Call = { id: string; host_key: string; person: string; language: CallLanguage };
 
 const POLL_MS = 1000;
 // Something said during the AI's goodbye can still change the outcome.
@@ -21,7 +31,12 @@ const LAST_WORDS_MS = 20_000;
 const WAITING: CallStatus = { state: "waiting" };
 const OUTSIDE_THEIR_TIMES = "outside_their_times";
 
-function describe({ state, outcome, note }: CallStatus, person: string): [string, string?] {
+/** `voice` ends a sentence: " in an AI voice". */
+function describe(
+  { state, outcome, note }: CallStatus,
+  person: string,
+  voice: string,
+): [string, string?] {
   if (state === "ended") {
     switch (outcome) {
       case "emergency":
@@ -49,7 +64,7 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
   }
   const text: Partial<Record<CallStatus["state"], [string, string?]>> = {
     waiting: [`Waiting for ${person} to answer`],
-    opening: [`${person} answered`, "The AI is introducing itself in your voice."],
+    opening: [`${person} answered`, `The AI is introducing itself${voice}.`],
     checking_them: [`${person} answered`, "The AI is asking if they're free."],
     companion: [`Meera is keeping ${person} company`, "You can still join."],
     sharing: [`${person} is saying goodbye`, "Meera is asking what she may tell you."],
@@ -97,6 +112,10 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const [aiHere, setAiHere] = useState(true);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const practice = usePracticeLanguage(person, () => {
+    setRefused(null); // the last one may have been switched off
+    reload();
+  });
   const roomRef = useRef<Room | null>(null);
   const [settled, setSettled] = useState(false);
   const ended = status.state === "ended";
@@ -149,6 +168,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const recorded = me?.styles.filter((one) => one.recorded) ?? [];
   const style =
     recorded.find((one) => one.style === (picked ?? person?.opening_style)) ?? recorded[0];
+  const voice = !me ? "" : style ? " in a copy of your voice" : " in an AI voice";
 
   async function ring(confirmed = false) {
     if (!person) return;
@@ -165,7 +185,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           json: { opening_style: picked },
         });
       }
-      const made = await api<Call>("/api/calls", {
+      const made = await api<Omit<Call, "language">>("/api/calls", {
         method: "POST",
         json: { person_id: person.id, confirmed },
       });
@@ -174,7 +194,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       setSettled(false);
       setCopied(false);
       setSent(false);
-      setCall(made);
+      setCall({ ...made, language: practice.language });
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) {
         setCall(null);
@@ -251,11 +271,12 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
                 : `Now send ${call.person} the link`,
               `${sent ? "Keep" : "Then come back and keep"} this page open. Once they answer and say they’re free, you get 25 seconds to join.`,
             ]
-          : describe(status, call.person);
+          : describe(status, call.person, voice);
+  const opening = person && me && style && openingFor(style, me, person);
   const talking = status.state === "connected";
   const note = talking ? (aiHere ? "The AI is leaving." : "The AI has left the call.") : detail;
   const urgent = status.outcome === "emergency";
-  const link = call ? new URL(`/call#${call.id}`, window.location.href).href : "";
+  const link = call ? new URL(`/call?in=${call.language}#${call.id}`, window.location.href).href : "";
 
   if (!people || !person) {
     return (
@@ -301,6 +322,9 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           You haven’t said what times suit them, so the app doesn’t know if now is good.
         </p>
       )}
+      {(!call || ended) && person.is_practice && !person.stopped && me && (
+        <PracticeLanguage practice={practice} offered={me.call_languages} disabled={busy} />
+      )}
       {!call && !cannot && !confirming && me && !style && (
         <p className="text-xl">
           It opens in an AI voice for now.{" "}
@@ -310,28 +334,25 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           to hear it open in your own.
         </p>
       )}
-      {!call && !cannot && !confirming && style && (
+      {!call && !cannot && !confirming && opening && (
         <fieldset className="flex flex-col gap-3">
           <legend className={`${label} mb-3`}>How should it open?</legend>
           <div className="flex flex-wrap gap-2">
             {recorded.map((one) => (
-              <label
-                key={one.style}
-                className="cursor-pointer rounded-full border-2 border-foreground/20 px-5 py-2 text-xl font-semibold has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground"
-              >
+              <label key={one.style} className={chip}>
                 <input
                   type="radio"
                   name="style"
                   className="sr-only"
-                  checked={one.style === style.style}
+                  checked={one === style}
                   onChange={() => setPicked(one.style)}
                 />
                 {STYLE[one.style]}
               </label>
             ))}
           </div>
-          <p lang="hi" className="text-xl">
-            “{style.says.replaceAll("{person}", person.name).replaceAll("{user}", me?.name ?? "")}”
+          <p lang={opening.lang} className="text-xl">
+            “{opening.text}”
           </p>
         </fieldset>
       )}
@@ -343,7 +364,12 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           </button>
         )}
         {(!call || ended) && !cannot && !confirming && (
-          <button type="button" onClick={() => ring()} disabled={busy} className={primary}>
+          <button
+            type="button"
+            onClick={() => ring()}
+            disabled={busy || practice.saving}
+            className={primary}
+          >
             {!person.is_practice
               ? call
                 ? "Make a new call link"
@@ -359,6 +385,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           <SendLink
             key={call.id}
             person={call.person}
+            language={call.language}
             link={link}
             cloned={Boolean(style)}
             onSent={() => setSent(true)}
@@ -367,8 +394,8 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
         {call && status.state === "waiting" && person.is_practice && (
           <>
             <p className="text-lg text-muted">
-              Open their side and answer as them, in Hindi. Use headphones, or open the link on your
-              phone, so the two sides don’t echo.
+              Open their side. <AnswerHint person={call.person} language={call.language} /> Use
+              headphones, or open the link on your phone, so the two sides don’t echo.
             </p>
             <a href={link} target="_blank" rel="noreferrer" className={secondary}>
               Open their side

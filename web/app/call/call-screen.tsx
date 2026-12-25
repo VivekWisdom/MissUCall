@@ -3,21 +3,14 @@
 import type { Room } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
+import type { CallLanguage } from "@/lib/call-languages";
+import { CALL_PAGE } from "@/lib/to-them";
 
 type Phase = "ready" | "connecting" | "live" | "ended" | "blocked" | "failed" | "stopped" | "busy";
 
-const MESSAGE: Record<Phase, string> = {
-  ready: "आपके लिए एक कॉल है",
-  connecting: "जोड़ रहे हैं…",
-  live: "बात कीजिए, हम सुन रहे हैं",
-  ended: "कॉल पूरी हुई। धन्यवाद।",
-  blocked: "माइक्रोफ़ोन चालू कीजिए, फिर दोबारा दबाइए",
-  failed: "कॉल नहीं जुड़ी। दोबारा कोशिश कीजिए।",
-  stopped: "अब इस लिंक से कॉल नहीं आएगी।",
-  busy: "अभी लाइन व्यस्त है। थोड़ी देर बाद कोशिश कीजिए।",
-};
-
-export function CallScreen() {
+/** The page has no data about the person, so the link says which language to use. */
+export function CallScreen({ language }: { language: CallLanguage }) {
+  const words = CALL_PAGE[language];
   const [phase, setPhase] = useState<Phase>("ready");
   const [status, setStatus] = useState<CallStatus | null>(null);
   const [aiHere, setAiHere] = useState(true);
@@ -59,28 +52,31 @@ export function CallScreen() {
     "flex min-h-20 w-full items-center justify-center rounded-full px-8 text-3xl font-semibold text-white focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground";
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-between gap-8 px-6 py-14 text-center">
+    <main
+      lang={language}
+      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-between gap-8 px-6 py-14 text-center"
+    >
       <div className="flex flex-1 flex-col justify-center gap-4">
         <h1 aria-live="polite" className="text-4xl leading-snug font-semibold text-balance">
           {emergency
-            ? "अभी 112 पर फ़ोन कीजिए"
+            ? words.callNow112
             : connected
-              ? "आप दोनों अब लाइन पर हैं"
-              : MESSAGE[phase]}
+              ? words.bothOnLine
+              : words[phase]}
         </h1>
         {!emergency && (phase === "ready" || inCall) && (
           <p className="text-2xl text-muted">
             {!connected
-              ? "इस कॉल में एक AI आपसे बात करेगा"
+              ? words.aiWillTalk
               : aiHere
-                ? "AI अब जा रहा है"
-                : "AI अब इस कॉल में नहीं है"}
+                ? words.aiIsLeaving
+                : words.aiHasLeft}
           </p>
         )}
       </div>
       {emergency ? (
         <a href="tel:112" className={`${button} bg-danger`}>
-          112 पर फ़ोन करें
+          {words.call112}
         </a>
       ) : (
         !stopped && (
@@ -89,7 +85,7 @@ export function CallScreen() {
             onClick={inCall ? () => void roomRef.current?.disconnect() : answer}
             className={`${button} ${inCall ? "bg-danger" : "bg-accent"}`}
           >
-            {inCall ? "फ़ोन रखें" : phase === "ready" ? "बात करें" : "फिर से बात करें"}
+            {inCall ? words.hangUp : phase === "ready" ? words.talk : words.talkAgain}
           </button>
         )
       )}
