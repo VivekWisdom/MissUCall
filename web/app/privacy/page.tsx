@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 // Check the code before changing a line here: each one describes what it does.
 
 const KEPT: [string, string][] = [
-  ["About you", "The name you type, and how far you got in setup."],
+  ["About you", "The name you type, the language of your screens, and how far you got in setup."],
   [
     "About the people you add",
-    "Name, relation, time zone, whether they’re an adult, how often you’d like to talk, the days, times and dates that suit them or that you want to avoid, when you last talked, and when they agreed to calls.",
+    "Name, relation, time zone, the language of their calls, whether they’re an adult, how often you’d like to talk, the days, times and dates that suit them or that you want to avoid, when you last talked, and when they agreed to calls.",
   ],
   [
     "What they decided",
