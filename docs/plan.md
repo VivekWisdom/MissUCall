@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8, M10 (English and Bengali), M11 and M12 built, 25 December 2026. Online at https://missucall.vercel.app. M6, M9, M13 to M15 and further languages are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app, except the eight newest languages and the Hindi screens. M6, M9 and M13 to M16 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -186,11 +186,11 @@ The brief ruled out login. The user has since asked for it, so that people can c
 
 **Checks:** nobody can open another person's space, a signed-in visitor still has limits, signing out closes the space on that device, and deleting leaves nothing behind.
 
-## M10: more languages (Hindi, English and Bengali calls built, with English and Bengali screens)
+## M10: more languages (built, 11 languages for calls and screens)
 
-**Calls:** Hindi, English and Bengali work. The language is chosen for each person, and for a practice call just before it. The messages and the page for the person called follow it.
+**Calls:** 11 languages work. The language is chosen for each person, and for a practice call just before it. The messages and the page for the person called follow it.
 
-**The user's screens:** English or Bengali, chosen by the user. The landing and privacy pages, and the notes and questions from chats, are in English.
+**The user's screens:** the same 11, chosen by the user in setup, on Settings or by "Try it". The landing and privacy pages, and the notes and questions from chats, are in English.
 
 Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 
@@ -206,7 +206,7 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 - **Prism is tested in each language** before that language is switched on. A missed "stop calling me" or emergency blocks it.
 - English comes first. Judges who don't speak Hindi can then try a call.
 
-### The other eight (scoped 25 December, not started)
+### The other eight (built 26 December)
 
 Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia, for calls and for screens. Hindi screens too. That makes 11 languages everywhere.
 
@@ -227,6 +227,13 @@ Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia, for call
 - **Marked as new** until a fluent speaker has checked them. Nobody has yet.
 - **Stay in English:** the landing and privacy pages.
 - **Not included:** Spanish, and the 12 languages Bulbul can't speak.
+
+**How it turned out:**
+
+- Prism gets 256 to 261 of 266 made-up replies right in each new language, with no missed stop request or emergency. The usual mistake is the safe one: a story such as "I told him not to keep phoning" counts as "stop calling me".
+- A plain Telugu stop once got only 0.42, so the bar for a stop is 0.35 in all eight.
+- Sarvam 105B's drafts of the screens had wrong meanings and mixed scripts, so every text was written by hand.
+- The safety lines were translated back with Sarvam Translate. That caught unclear wording, not every mistake: it is no fluent speaker.
 
 **Decision for the user:** Spanish calls need another company's models, which breaks the Sarvam-only rule. The plan is Spanish screens at most, after the hackathon.
 
@@ -340,7 +347,7 @@ They speak Bengali, and the user reads and hears Hindi or English.
 
 **Asked for on 25 December, in this order, one at a time with a go-ahead between them:**
 
-1. M10, the other eight languages, the language list and the Settings page.
+1. M10, the other eight languages, the language list and the Settings page. **Built.**
 2. M16 part 1, recaps in the user's language.
 3. M16 part 2, live translation.
 4. M9, Google sign-in.

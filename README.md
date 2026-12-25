@@ -94,7 +94,7 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 
 ## What doesn't work yet
 
-- Calls are in the browser only, in Hindi, English or Bengali. Your own screens are in English or Bengali, but recap notes are always in English. No fluent speaker has checked the Bengali yet. There is no phone line, so their phone doesn't ring: you send a link and they open it. Keep your page open, because that is where you join.
+- Calls are in the browser only, in 11 languages. Your own screens are in the same 11, but recap notes are always in English. No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. There is no phone line, so their phone doesn't ring: you send a link and they open it. Keep your page open, because that is where you join.
 - It hasn't been tested with many real people, noisy rooms or strong accents.
 - Nothing checks that a voice recording is really yours. You tick a box and say so.
 - Someone who is deleted and added again has lost their "stop calling me". The [plan](docs/plan.md) is to keep it with their phone number.

@@ -12,8 +12,8 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Web checks | `cd web && pnpm lint && pnpm test && pnpm build` |
 | M0 voice test | `uv run --project backend scripts/m0_voice.py record`, then `run`, then `delete` |
 | Run a call | `scripts/dev.sh` starts the API, worker and web app; Ctrl+C stops them. Then open `/ring`. Add `--visitor` to see what a new visitor sees |
-| Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py` (needs the worker; makes and deletes its own test users). Add `--language en` for English |
-| Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` (`--language en` or `bn` for the others; the same goes for the next two) |
+| Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py` (needs the worker; makes and deletes its own test users). Add `--language en` and so on for the others |
+| Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` (`--language ta` and so on for the others; the next two know Hindi, English and Bengali) |
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
 | Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
@@ -59,9 +59,13 @@ Each rule needs an automated test.
 - Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
 - Jumbo brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
 - Recap work runs in `after_call`, once the AI has left the room.
-- `core/language.py` lists the languages calls are offered in. One stays off while its Prism set misses any stop request or emergency. People switch to Hindi on English and Bengali calls, so both also ask Prism about a stop in Hindi, and "phone mat karo" lowers the bar.
+- `core/language.py` lists the 11 languages and which of them calls are offered in. One stays off while its Prism set misses any stop request or emergency. Everything said in a language is in `core/words/<language>.py`.
+- People switch to Hindi on calls in other languages, so those also ask Prism about a stop in Hindi. "Phone mat karo" in any script lowers the bar to 0.1 (`says_dont_phone`). `STOP` is 0.35 in the eight newest languages, because a plain stop once got 0.42.
+- Sarvam calls Odia `od-IN`, except for live listening (`or-IN`, `live_code()`). Browsers call it `or`. Chrome has no Odia dates, so `lib/times.ts` has its own.
 - Every fixed line exists in every language. A missing one fails a test. The Hindi wording stays as it is.
-- Words on the user's screens live in `web/lib/words`, in English and Bengali, and reach a screen through `useWords()`. Call languages are separate. A missing Bengali text fails the type check, and `pnpm test` compares names and numbers. Write whole sentences there, never joined pieces; `Marked` puts a link inside one. Outside `Screens` everything is English, as on the landing page.
+- Words on the user's screens live in `web/lib/words` and reach a screen through `useWords()`. English and Bengali are TypeScript. The other nine are flat files in `words/more`, fetched when chosen, with a text for each case of a number (`flat.ts`). `pnpm test` compares every language with the English. Write whole sentences, never joined pieces; `Marked` puts a link inside one. Outside `Screens` everything is English, as on the landing page.
+- Write screen texts by hand. Sarvam 105B's drafts had wrong meanings and mixed scripts. A user's gender is unknown, so avoid verbs that show it.
+- The user's screen language is on Settings, in setup and by "Try it". Each person's call language is separate. Before setup is done, choosing a screen language also moves the practice call to it.
 - Everything the called person reads is in `web/lib/to-them.ts`, in the language of their calls, never the language of the user's screens.
 - `core/openings.py` holds every opening. The voice and wording go together: one recording per style. All of them disclose the AI right after the greeting and end with the same question.
 - A voice is saved only after consent (ticked box and spoken sentence). Delete it at Sarvam before its row, so that a failure never hides a voice that still exists.
