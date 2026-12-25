@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M6 and M8 to M15 are planned, not started. The order is under "Order". Docs checked the same day.
+Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M8 is built, not deployed. M6 and M9 to M15 are planned, not started. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -143,7 +143,7 @@ Why the added steps:
 - The practice call and voice count towards the visitor's daily limits.
 - Tests: skipping everything still leaves a working app, setup resumes where it stopped, a voice still needs both consents, and a person still needs consent.
 
-## M8: landing page (planned)
+## M8: landing page (built)
 
 What someone sees at `/` before they have a space. Anyone with a space still goes straight to Today, and can reach this page from a link.
 
@@ -157,6 +157,8 @@ What someone sees at `/` before they have a space. Anyone with a space still goe
 8. **Privacy page:** what is kept, for how long, who handles it and how to delete it. M9 needs this too, because Google's sign-in screen links to it.
 
 Also a title, description and picture for when the link is shared. The page must load fast and work without a microphone.
+
+The idea behind the look: a string telephone, which works only when someone pulls it tight. The page is static. `next.config.ts` shows it at `/` when the browser has no `space` cookie.
 
 **Checks:** it reads well on a phone, "Try it" starts setup, someone with a space skips it, and it claims nothing the app can't do.
 

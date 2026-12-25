@@ -2,7 +2,7 @@
 
 **Now:** the app is online at https://missucall.vercel.app, and M7, first-time setup, is built. Next needs a go-ahead.
 
-**Planned, not started** (see `docs/plan.md`, with the order): M6 contacts, M8 landing page, M9 sign-in, M10 languages, M11 real calling times, M12 age groups, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls. Family messages and Sarvam Translate are under "Later".
+**Planned, not started** (see `docs/plan.md`, with the order): M6 contacts, M9 sign-in, M10 languages, M11 real calling times, M12 age groups, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls. Family messages and Sarvam Translate are under "Later".
 
 ## 25 December
 - Repo, web app, Python package and Supabase config set up. Vercel project created, with nothing deployed.
@@ -26,6 +26,7 @@
 - **Bug found while checking M7, and fixed:** if someone hung up before saying anything to Meera, the page said "Writing your recap…" for a minute.
 - **M7 is online,** and the user has tried the app on their phone.
 - The relation is now a dropdown, with wife, husband, daughter, son and more.
+- **M8 built, not deployed.** Anyone without a space sees the landing page at `/`, with an example opening and recap that are labelled as made up. `/privacy` says what is kept. The privacy page still needs a contact address.
 
 ## Measured with synthetic callers in a quiet setting
 - 20 live scenarios pass (`scripts/live_calls.py`), including two calls in a row where the second uses the first.
