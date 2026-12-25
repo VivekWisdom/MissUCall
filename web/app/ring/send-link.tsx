@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useWords } from "@/components/screens";
 import type { CallLanguage } from "@/lib/call-languages";
 import { messageWithLink } from "@/lib/to-them";
 import { hint, primary, secondary } from "@/lib/ui";
@@ -17,6 +18,8 @@ type Props = {
 
 /** Nothing makes their phone ring, so the user sends the link. */
 export function SendLink({ person, language, link, cloned, onSent }: Props) {
+  const words = useWords();
+  const t = words.linkMessage;
   const [copied, setCopied] = useState(false);
   const [menuFailed, setMenuFailed] = useState(false);
   const text = `${messageWithLink(language, person, cloned)}\n${link}`;
@@ -35,14 +38,14 @@ export function SendLink({ person, language, link, cloned, onSent }: Props) {
   return (
     <>
       <details>
-        <summary className="cursor-pointer text-lg font-semibold">Read the message</summary>
+        <summary className="cursor-pointer text-lg font-semibold">{t.read}</summary>
         <p lang={language} className="mt-3 border-l-4 border-accent py-1 pl-4 text-xl wrap-anywhere">
           {text}
         </p>
       </details>
       {hasMenu ? (
         <button type="button" onClick={share} className={primary}>
-          Send the link
+          {t.send}
         </button>
       ) : (
         <a
@@ -52,7 +55,7 @@ export function SendLink({ person, language, link, cloned, onSent }: Props) {
           onClick={onSent}
           className={primary}
         >
-          Send on WhatsApp
+          {t.sendWhatsApp}
         </a>
       )}
       <button
@@ -64,9 +67,9 @@ export function SendLink({ person, language, link, cloned, onSent }: Props) {
           onSent();
         }}
       >
-        {copied ? "Copied" : "Copy link"}
+        {copied ? words.copied : words.copyLink}
       </button>
-      <p className={hint}>The link works for an hour. They have nothing to install.</p>
+      <p className={hint}>{t.hint}</p>
     </>
   );
 }

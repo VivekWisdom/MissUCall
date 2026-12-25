@@ -6,20 +6,16 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnswerHint, PracticeLanguage, usePracticeLanguage } from "@/components/call-language";
 import { LoadFailed } from "@/components/load-failed";
+import { Loading } from "@/components/loading";
+import { Marked } from "@/components/marked";
+import { useWords } from "@/components/screens";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 import type { CallLanguage } from "@/lib/call-languages";
-import {
-  type Me,
-  openingFor,
-  type Person,
-  type Refusal,
-  STYLE,
-  type Style,
-  WHY_NOT,
-} from "@/lib/people";
+import { type Me, openingFor, type Person, type Refusal, type Style } from "@/lib/people";
 import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
-import { chip, danger, hint, label, primary, quiet, secondary } from "@/lib/ui";
+import { chip, danger, label, primary, quiet, secondary } from "@/lib/ui";
+import type { Words } from "@/lib/words";
 import { RecapView } from "./recap";
 import { SendLink } from "./send-link";
 
@@ -31,68 +27,72 @@ const LAST_WORDS_MS = 20_000;
 const WAITING: CallStatus = { state: "waiting" };
 const OUTSIDE_THEIR_TIMES = "outside_their_times";
 
-/** `voice` ends a sentence: " in an AI voice". */
+/** `introducing` says which voice the AI opens in. */
 function describe(
   { state, outcome, note }: CallStatus,
   person: string,
-  voice: string,
+  introducing: string,
+  t: Words["ring"],
 ): [string, string?] {
   if (state === "ended") {
     switch (outcome) {
       case "emergency":
-        return [
-          `${person} may need help now`,
-          "The AI told them to call 112 and ended the call. Call them right away.",
-        ];
+        return [t.emergency(person), t.emergencyText];
       case "stopped":
-        return [`${person} asked us to stop calling`, "You can't call them from here again."];
+        return [t.stopped(person), t.stoppedText];
       case "busy":
-        return [`${person} is busy`, note ? `A better time: “${note}”` : undefined];
+        return [t.busy(person), note ? t.betterTime(note) : undefined];
       case "wrong_person":
-        return [`That wasn't ${person}`, "Check who has the link before you send another."];
+        return [t.wrongPerson(person), t.wrongPersonText];
       case "no_answer":
-        return [`${person} didn't say anything`];
+        return [t.saidNothing(person)];
       case "failed":
-        return ["The call broke", "The AI apologised and hung up."];
+        return [t.broke, t.brokeText];
       case "connected":
-        return [`You talked to ${person}`];
+        return [t.youTalked(person)];
       case "companion":
-        return [`${person} talked to Meera`];
+        return [t.talkedToMeera(person)];
       default:
-        return ["The call has ended"];
+        return [t.ended];
     }
   }
   const text: Partial<Record<CallStatus["state"], [string, string?]>> = {
-    waiting: [`Waiting for ${person} to answer`],
-    opening: [`${person} answered`, `The AI is introducing itself${voice}.`],
-    checking_them: [`${person} answered`, "The AI is asking if they're free."],
-    companion: [`Meera is keeping ${person} company`, "You can still join."],
-    sharing: [`${person} is saying goodbye`, "Meera is asking what she may tell you."],
-    wrap_up: [`${person} is busy`, "The AI is asking for a better time."],
-    connected: [`You're talking to ${person}`],
+    waiting: [t.waiting(person)],
+    opening: [t.answered(person), introducing],
+    checking_them: [t.answered(person), t.askingIfFree],
+    companion: [t.withMeera(person), t.stillJoin],
+    sharing: [t.goodbye(person), t.askingWhatToTell],
+    wrap_up: [t.busy(person), t.askingForTime],
+    connected: [t.talking(person)],
   };
   return text[state] ?? [""];
 }
 
 /** Why the app asks before calling outside the times that suit them. */
-function notNow({ timezone: zone, availability, next_good }: Person) {
+function notNow({ timezone: zone, availability, next_good }: Person, words: Words) {
+  const t = words.ring;
   const today = dateIn(zone);
+  const clock = clockIn(zone, undefined, words);
   const now = availability.away.some(({ from, to }) => from <= today && today <= to)
-    ? "You noted today as a date to avoid."
-    : `It’s ${clockIn(zone)}${sameClock(zone) ? "" : " where they live"}, which isn’t one of the times that suit them.`;
+    ? t.awayToday
+    : sameClock(zone)
+      ? t.notNow(clock)
+      : t.notNowThere(clock);
   if (!next_good) return now;
   const start = new Date(next_good.start);
   const mine = ownZone();
-  const [theirs, yours] = [dayIn(zone, start), dayIn(mine, start)];
-  const forYou = sameClock(zone, start)
-    ? ""
-    : ` That’s ${yours === theirs ? "" : `${yours}, `}${slotIn(mine, next_good)} for you.`;
-  return `${now} The next good time is ${theirs}, ${slotIn(zone, next_good)}.${forYou}`;
+  const [theirs, yours] = [dayIn(zone, start, words), dayIn(mine, start, words)];
+  const next = t.nextGood(theirs, slotIn(zone, next_good, words));
+  if (sameClock(zone, start)) return `${now} ${next}`;
+  const times = slotIn(mine, next_good, words);
+  return `${now} ${next} ${yours === theirs ? t.nextGoodForYou(times) : t.nextGoodDayForYou(yours, times)}`;
 }
 
 /** With nobody named, it calls the practice person. */
 export function RingScreen({ personId, inSetup }: { personId: string | null; inSetup: boolean }) {
   const router = useRouter();
+  const words = useWords();
+  const t = words.ring;
   const { data: people, failed, reload } = useLoad<Person[]>("/api/people");
   const { data: me, reload: reloadMe } = useLoad<Me>("/api/me");
   const person = people?.find((one) =>
@@ -156,19 +156,20 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   }, [ended]);
 
   const asking = status.state === "checking_me";
+  const tab = asking && call ? t.freeTab(call.person) : null;
   useEffect(() => {
-    if (!asking || !call) return;
+    if (!tab) return;
     const title = document.title;
-    document.title = `${call.person} is free. Join?`;
+    document.title = tab;
     return () => {
       document.title = title;
     };
-  }, [asking, call]);
+  }, [tab]);
 
   const recorded = me?.styles.filter((one) => one.recorded) ?? [];
   const style =
     recorded.find((one) => one.style === (picked ?? person?.opening_style)) ?? recorded[0];
-  const voice = !me ? "" : style ? " in a copy of your voice" : " in an AI voice";
+  const introducing = !me ? t.introducing : style ? t.introducingInYours : t.introducingInAi;
 
   async function ring(confirmed = false) {
     if (!person) return;
@@ -207,8 +208,8 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       }
       setError(
         isMicrophoneDenied(reason)
-          ? "Allow the microphone first, so you can join when they're free."
-          : (limitReached(reason) ?? "The call didn't start. Try again in a moment."),
+          ? t.allowMicrophone
+          : (limitReached(reason, words) ?? t.didntStart),
       );
     } finally {
       setBusy(false);
@@ -244,58 +245,53 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       });
       setStatus({ state: "connected" });
     } catch {
-      setError(join ? "Couldn't join. They may have hung up." : "That didn't go through.");
+      setError(join ? t.couldntJoin : t.didntGoThrough);
     } finally {
       setBusy(false);
     }
   }
-
-  const cannot = refused ?? person?.cannot_ring ?? null;
-  const [title, detail] = confirming && !cannot && person
-    ? [`Call ${person.name} anyway?`, notNow(person)]
-    : !call
-      ? [
-          cannot ? `Can’t call ${person?.name ?? "them"} now` : `Call ${person?.name ?? "someone"}`,
-          cannot
-            ? WHY_NOT[cannot]
-            : person?.is_practice
-              ? "This is a practice person. You play both sides of the call."
-              : "Their phone won’t ring by itself. You get a link to send them, and they tap it to talk.",
-        ]
-      : asking
-        ? [`${call.person} is free now. Join?`]
-        : status.state === "waiting" && !person?.is_practice
-          ? [
-              sent
-                ? `Waiting for ${call.person} to open the link`
-                : `Now send ${call.person} the link`,
-              `${sent ? "Keep" : "Then come back and keep"} this page open. Once they answer and say they’re free, you get 25 seconds to join.`,
-            ]
-          : describe(status, call.person, voice);
-  const opening = person && me && style && openingFor(style, me, person);
-  const talking = status.state === "connected";
-  const note = talking ? (aiHere ? "The AI is leaving." : "The AI has left the call.") : detail;
-  const urgent = status.outcome === "emergency";
-  const link = call ? new URL(`/call?in=${call.language}#${call.id}`, window.location.href).href : "";
 
   if (!people || !person) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-14">
         {people ? (
           <>
-            <p className="text-xl">This person isn’t here any more.</p>
+            <p className="text-xl">{words.personGone}</p>
             <Link href="/people" className={secondary}>
-              Back to People
+              {words.backToPeople}
             </Link>
           </>
         ) : failed ? (
           <LoadFailed error={failed} onRetry={reloadAll} />
         ) : (
-          <p className={hint}>Loading…</p>
+          <Loading />
         )}
       </main>
     );
   }
+
+  const cannot = refused ?? person.cannot_ring;
+  const name = call?.person ?? person.name;
+  const [title, detail] =
+    confirming && !cannot
+      ? [t.callAnyway(person.name), notNow(person, words)]
+      : !call
+        ? [
+            cannot ? t.cannotCall(name) : t.call(name),
+            cannot ? words.whyNot[cannot] : person.is_practice ? t.practice : t.byLink,
+          ]
+        : asking
+          ? [t.free(name)]
+          : status.state === "waiting" && !person.is_practice
+            ? sent
+              ? [t.waitingToOpen(name), t.keepOpen]
+              : [t.nowSend(name), t.comeBack]
+            : describe(status, name, introducing, t);
+  const opening = me && style && openingFor(style, me, person);
+  const talking = status.state === "connected";
+  const note = talking ? (aiHere ? t.aiLeaving : t.aiLeft) : detail;
+  const urgent = status.outcome === "emergency";
+  const link = call ? new URL(`/call?in=${call.language}#${call.id}`, window.location.href).href : "";
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between gap-8 px-6 py-14">
@@ -307,7 +303,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
         </h1>
         {asking && (
           <p className="text-6xl font-semibold text-accent tabular-nums" aria-hidden>
-            {Math.ceil(status.seconds_left ?? 0)}
+            {Math.ceil(status.seconds_left ?? 0).toLocaleString(words.locale)}
           </p>
         )}
         {note && <p className="text-xl text-muted">{note}</p>}
@@ -318,25 +314,25 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       )}
 
       {!call && !cannot && !person.is_practice && person.suits_now === null && (
-        <p className="text-xl">
-          You haven’t said what times suit them, so the app doesn’t know if now is good.
-        </p>
+        <p className="text-xl">{t.timesUnknown}</p>
       )}
       {(!call || ended) && person.is_practice && !person.stopped && me && (
         <PracticeLanguage practice={practice} offered={me.call_languages} disabled={busy} />
       )}
       {!call && !cannot && !confirming && me && !style && (
         <p className="text-xl">
-          It opens in an AI voice for now.{" "}
-          <Link href="/voice" className="font-semibold underline underline-offset-4">
-            Record yours
-          </Link>{" "}
-          to hear it open in your own.
+          <Marked text={t.aiVoice}>
+            {(record) => (
+              <Link href="/voice" className="font-semibold underline underline-offset-4">
+                {record}
+              </Link>
+            )}
+          </Marked>
         </p>
       )}
       {!call && !cannot && !confirming && opening && (
         <fieldset className="flex flex-col gap-3">
-          <legend className={`${label} mb-3`}>How should it open?</legend>
+          <legend className={`${label} mb-3`}>{t.howToOpen}</legend>
           <div className="flex flex-wrap gap-2">
             {recorded.map((one) => (
               <label key={one.style} className={chip}>
@@ -347,7 +343,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
                   checked={one === style}
                   onChange={() => setPicked(one.style)}
                 />
-                {STYLE[one.style]}
+                {words.styles[one.style]}
               </label>
             ))}
           </div>
@@ -360,7 +356,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       <div className="flex flex-col gap-3">
         {confirming && !cannot && (
           <button type="button" onClick={() => ring(true)} disabled={busy} className={secondary}>
-            Yes, make the link
+            {t.confirm}
           </button>
         )}
         {(!call || ended) && !cannot && !confirming && (
@@ -372,13 +368,13 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           >
             {!person.is_practice
               ? call
-                ? "Make a new call link"
-                : "Make a call link"
+                ? t.makeNewLink
+                : t.makeLink
               : status.outcome === "companion"
-                ? "Call now"
+                ? t.callNow
                 : call
-                  ? "Ring again"
-                  : "Ring them"}
+                  ? t.ringAgain
+                  : t.ring}
           </button>
         )}
         {call && status.state === "waiting" && !person.is_practice && (
@@ -394,11 +390,11 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
         {call && status.state === "waiting" && person.is_practice && (
           <>
             <p className="text-lg text-muted">
-              Open their side. <AnswerHint person={call.person} language={call.language} /> Use
-              headphones, or open the link on your phone, so the two sides don’t echo.
+              {t.openTheirSideFirst} <AnswerHint person={name} language={call.language} />{" "}
+              {t.headphones}
             </p>
             <a href={link} target="_blank" rel="noreferrer" className={secondary}>
-              Open their side
+              {t.openTheirSide}
             </a>
             <button
               type="button"
@@ -408,7 +404,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
                 setCopied(true);
               }}
             >
-              {copied ? "Copied" : "Copy link"}
+              {copied ? words.copied : words.copyLink}
             </button>
           </>
         )}
@@ -419,7 +415,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
             disabled={busy}
             className={primary}
           >
-            Join
+            {t.join}
           </button>
         )}
         {asking && (
@@ -429,7 +425,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
             disabled={busy}
             className={secondary}
           >
-            Not now
+            {t.notNowButton}
           </button>
         )}
         {talking && (
@@ -438,17 +434,17 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
             onClick={() => void roomRef.current?.disconnect()}
             className={danger}
           >
-            Leave
+            {t.leave}
           </button>
         )}
         {(!call || ended) &&
           (inSetup ? (
             <button type="button" onClick={backToSetup} className={call ? secondary : quiet}>
-              {call ? "Finish setting up" : "Back to setup"}
+              {call ? words.today.finishSetup : t.backToSetup}
             </button>
           ) : (
             <Link href="/" className={`${quiet} flex items-center justify-center`}>
-              Back to Today
+              {t.backToToday}
             </Link>
           ))}
       </div>

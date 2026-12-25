@@ -73,7 +73,7 @@ export function Record({ seconds, start, save, saving, onSave, onCancel }: Props
     return (
       <div className="flex flex-col gap-3">
         <p className="text-5xl font-semibold text-danger tabular-nums" aria-live="off">
-          {left}
+          {left.toLocaleString(t.locale)}
         </p>
         <button type="button" onClick={() => recording.current?.stop()} className={danger}>
           {t.record.stop}

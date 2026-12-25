@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type Recap, RecapBody } from "@/components/recap-body";
+import { useWords } from "@/components/screens";
 
 const POLL_MS = 1000;
 const GIVE_UP_MS = 60_000;
@@ -9,6 +10,7 @@ type Props = { callId: string; hostKey: string; person: string };
 
 /** What the user is told after the companion's chat. */
 export function RecapView({ callId, hostKey, person }: Props) {
+  const t = useWords().ring;
   const [recap, setRecap] = useState<Recap | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
 
@@ -39,12 +41,12 @@ export function RecapView({ callId, hostKey, person }: Props) {
   }, [callId, hostKey]);
 
   if (gaveUp || recap?.state === "failed") {
-    return <p className="text-xl text-muted">The recap couldn’t be written this time.</p>;
+    return <p className="text-xl text-muted">{t.recapFailed}</p>;
   }
   if (recap?.state === "none") {
-    return <p className="text-xl">{person} hung up before saying anything, so there’s no recap.</p>;
+    return <p className="text-xl">{t.recapNone(person)}</p>;
   }
-  if (!recap) return <p className="text-xl text-muted">Writing your recap…</p>;
+  if (!recap) return <p className="text-xl text-muted">{t.recapWriting}</p>;
 
   return <RecapBody recap={recap} person={person} />;
 }

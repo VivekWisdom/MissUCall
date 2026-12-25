@@ -5,6 +5,8 @@ import { api } from "@/lib/api";
 import { CALL_LANGUAGE, type CallLanguage } from "@/lib/call-languages";
 import type { Person } from "@/lib/people";
 import { chip, hint, label } from "@/lib/ui";
+import { Marked } from "./marked";
+import { useWords } from "./screens";
 
 type Props = {
   title: string;
@@ -16,6 +18,7 @@ type Props = {
 };
 
 export function CallLanguagePicker({ title, value, offered, disabled, onChange }: Props) {
+  const { callLanguage: t, callLanguages: names } = useWords();
   const group = useId(); // pages left open but hidden have pickers of their own
   return (
     <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-3">
@@ -31,15 +34,12 @@ export function CallLanguagePicker({ title, value, offered, disabled, onChange }
               checked={one === value}
               onChange={() => onChange(one)}
             />
-            {CALL_LANGUAGE[one].name}
-            {CALL_LANGUAGE[one].isNew && " (new)"}
+            {CALL_LANGUAGE[one].isNew ? t.newName(names[one]) : names[one]}
           </label>
         ))}
       </div>
       {offered.includes(value) && CALL_LANGUAGE[value].isNew && (
-        <p className={hint}>
-          {CALL_LANGUAGE[value].name} is new. No fluent speaker has checked it yet.
-        </p>
+        <p className={hint}>{t.isNew(names[value])}</p>
       )}
     </fieldset>
   );
@@ -75,10 +75,11 @@ export function PracticeLanguage({
   offered,
   disabled,
 }: Pick<Props, "offered" | "disabled"> & { practice: ReturnType<typeof usePracticeLanguage> }) {
+  const t = useWords();
   return (
     <>
       <CallLanguagePicker
-        title="Which language would you like to try?"
+        title={t.callLanguage.tryWhich}
         value={language}
         offered={offered}
         disabled={disabled}
@@ -86,7 +87,7 @@ export function PracticeLanguage({
       />
       {failed && (
         <p role="alert" className="text-xl text-danger">
-          That didn’t save. Try again.
+          {t.didntSave}
         </p>
       )}
     </>
@@ -95,10 +96,10 @@ export function PracticeLanguage({
 
 /** What to say on their side of a practice call. */
 export function AnswerHint({ person, language }: { person: string; language: CallLanguage }) {
-  const { name, yes } = CALL_LANGUAGE[language];
+  const { callLanguage: t, callLanguages: names } = useWords();
   return (
-    <>
-      Answer as {person}, in {name}. If it asks whether you’re free, say “<span lang={language}>{yes}</span>”.
-    </>
+    <Marked text={t.answerAs(person, names[language], CALL_LANGUAGE[language].yes)}>
+      {(yes) => <span lang={language}>{yes}</span>}
+    </Marked>
   );
 }
