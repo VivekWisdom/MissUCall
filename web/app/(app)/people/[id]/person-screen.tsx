@@ -91,7 +91,7 @@ export function PersonScreen({ id }: { id: string }) {
           )
         ) : (
           <Link href={`/ring?person=${person.id}`} className={primary}>
-            Have the app ring them
+            {person.is_practice ? "Start a practice call" : "Send them a call link"}
           </Link>
         )}
         {person.days_since !== 0 && (
@@ -181,7 +181,7 @@ export function PersonScreen({ id }: { id: string }) {
         {!person.is_practice && person.consent_at && !person.stopped && (
           <Confirm
             ask="They no longer agree to calls"
-            warning={`The app will stop ringing ${person.name} until they say yes again.`}
+            warning={`You can’t call ${person.name} from this app until they say yes again.`}
             confirm="Take back their yes"
             busy={busy}
             onConfirm={() => send(() => api(`${path}/consent`, { method: "DELETE" }))}

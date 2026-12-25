@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import app from "../../../app.config.json";
 import { hint, primary, title } from "@/lib/ui";
 import type { StepProps } from "./setup-screen";
 
 const SCREENS = [
   {
-    title: "It rings them for you",
-    text: `${app.name} calls the people you love. It can open in a copy of your voice, and it always says it’s an AI.`,
+    title: "You send them a call link",
+    text: "Their phone doesn’t ring by itself. They tap your link, with nothing to install. An AI speaks first, in a copy of your voice if you record one, and always says it’s an AI.",
   },
   {
     title: "If you’re both free, you talk",

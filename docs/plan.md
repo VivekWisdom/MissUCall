@@ -118,7 +118,7 @@ Shown the first time someone opens their space. It uses the private space from M
 
 | Step | What happens | Asked for or added |
 |---|---|---|
-| 1. How it works | Three short screens: it rings them, you join or Meera keeps them company, you get a recap | Asked for |
+| 1. How it works | Three short screens: you send them a call link, you join, or Meera keeps them company and you get a recap | Asked for |
 | 2. What is kept | One screen before anything is typed: what is saved, for how long, how to delete it, adults only | **Added** |
 | 3. Your name | Typed, then played back as the call will say it | Asked for; hearing it is **added** |
 | 4. Microphone and sound | Says a few words and hears a sound, with help if the browser blocked the microphone | **Added** |
@@ -271,7 +271,7 @@ This suits M15, a line they can call, better than M14.
 
 **Before the deadline (29 December):**
 
-1. Share button for the call link, and wording that doesn't suggest a phone will ring.
+1. Share button for the call link, and wording that doesn't suggest a phone will ring. **Built.**
 2. M11, real times. It corrects a wrong assumption.
 3. M8, landing page.
 4. M10, English.
@@ -286,7 +286,7 @@ Today the user sends the call link themselves, and the person opens it in a brow
 
 | Option | What it takes | Drawback |
 |---|---|---|
-| Share the link by WhatsApp or SMS from the phone's own share menu | A button | They still have to tap it |
+| Share the link by WhatsApp or SMS from the phone's own share menu | A button (built) | They still have to tap it |
 | Notifications from the website | The person sets it up once. An iPhone needs the site on its Home Screen | Hard for older relatives |
 | A real phone call (M14) | A paid number from Sarvam or a provider such as Plivo, and keeping Indian calls inside India. LiveKit's own numbers are US only | Costs money, and phone sound is harder to understand |
 

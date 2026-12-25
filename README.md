@@ -2,7 +2,7 @@
 
 Never miss a call home.
 
-It rings the people you love for you. If you're both free, it connects you and the AI leaves. If you're busy, an AI companion keeps them company, takes a message, and sends you a recap so that your next call is easy. The aim is more real conversations between people, not more minutes with an AI.
+You send someone you love a call link. When they open it, an AI says hello first, in a copy of your voice. If you're both free, it connects you and the AI leaves. If you're busy, an AI companion keeps them company, takes a message, and sends you a recap so that your next call is easy. The aim is more real conversations between people, not more minutes with an AI.
 
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
@@ -10,7 +10,7 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
 ## A call, step by step
 
-1. The person opens a link and hears an opening **in a copy of your voice**. It says straight away that it's an AI.
+1. You send the person a link, by WhatsApp or any other app. They open it in a browser, with nothing to install, and hear an opening **in a copy of your voice**. It says straight away that it's an AI.
 2. It checks that they're free. If not, it asks for a better time and says goodbye.
 3. You get 25 seconds to join.
 4. **You join:** the AI says one line and leaves the room. It hears nothing after that.
@@ -92,7 +92,7 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 
 ## What doesn't work yet
 
-- Calls are in Hindi only, and in the browser only. There is no phone line, so the person has to open a link.
+- Calls are in Hindi only, and in the browser only. There is no phone line, so their phone doesn't ring: you send a link and they open it. Keep your page open, because that is where you join.
 - It hasn't been tested with many real people, noisy rooms or strong accents.
 - Nothing checks that a voice recording is really yours. You tick a box and say so.
 - Someone who is deleted and added again has lost their "stop calling me". The [plan](docs/plan.md) is to keep it with their phone number.

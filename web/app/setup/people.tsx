@@ -91,7 +91,7 @@ export function People({ me, next }: StepProps) {
           </ul>
         ) : (
           <p className="text-xl">
-            Add one person to start with. The app won’t ring them until they’ve agreed.
+            Add one person to start with. You can’t call them from here until they’ve agreed.
           </p>
         )}
         {me.is_visitor && !real.length && (

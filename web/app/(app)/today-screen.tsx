@@ -172,7 +172,7 @@ export function TodayScreen() {
               </p>
             ) : (
               <Link href={`/ring?person=${person.id}`} className={secondary}>
-                Have the app ring them
+                {person.is_practice ? "Start a practice call" : "Send them a call link"}
               </Link>
             ))}
           {person.is_practice ? (

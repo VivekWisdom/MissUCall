@@ -26,6 +26,7 @@
 - **Bug found while checking M7, and fixed:** if someone hung up before saying anything to Meera, the page said "Writing your recap…" for a minute.
 - **M7 is online,** and the user has tried the app on their phone.
 - The relation is now a dropdown, with wife, husband, daughter, son and more.
+- **Sharing the call link.** For a real person the main button opens the phone's share menu, or WhatsApp where there is none, with a short Hindi message. The app no longer suggests that a phone will ring by itself.
 
 ## Measured with synthetic callers in a quiet setting
 - 20 live scenarios pass (`scripts/live_calls.py`), including two calls in a row where the second uses the first.
@@ -48,7 +49,7 @@
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
 - The daily clean-up works when called, but hasn't been seen running on its schedule yet.
 - "What time suits them" is only a hint. It starts at "Any time", and nothing checks it before a call (M11).
-- A real person's phone doesn't ring. The user has to send them the call link, which works for an hour. Some wording in the app suggests otherwise.
+- A real person's phone doesn't ring. The user has to send them the call link, which works for an hour, and keep the page open to join.
 - Calls are in Hindi only.
 - Deleting a real person and adding them again also clears their "stop calling me". Nothing identifies them until there is a phone number (planned in M6).
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.

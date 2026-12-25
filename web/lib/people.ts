@@ -79,9 +79,9 @@ export const STYLE: Record<Style, string> = {
 };
 
 export const WHY_NOT: Record<Refusal, string> = {
-  stopped: "They asked the app to stop calling, so it won’t ring them.",
-  no_consent: "The app can ring them once they’ve said yes to it.",
-  outside_hours: "The app rings only between 9 AM and 8 PM where they live.",
+  stopped: "They asked for no more calls from this app, so you can’t call them here.",
+  no_consent: "You can call them from here once they’ve said yes to it.",
+  outside_hours: "Calls from here are only between 9 AM and 8 PM where they live.",
 };
 
 export function lastTalked(days: number | null) {
