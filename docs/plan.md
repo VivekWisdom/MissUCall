@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8 and M11 built, 25 December 2026, and online at https://missucall.vercel.app. M6, M9, M10 and M12 to M15 are planned or under way. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7, M8, M10 (English and Bengali) and M11 built, 25 December 2026, and online at https://missucall.vercel.app. M6, M9, M12 to M15 and further languages are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -275,7 +275,7 @@ This suits M15, a line they can call, better than M14.
 
 1. Share button for the call link, and wording that doesn't suggest a phone will ring. **Built.**
 2. M11, real times. It corrects a wrong assumption. **Built.**
-3. M8, landing page.
+3. M8, landing page. **Built.**
 4. M10, English. **Built.**
 5. M10, Bengali. **Built,** and marked as new until a fluent speaker has checked it.
 6. 28 December: demo video, final checks and submission text. No new features after this.
