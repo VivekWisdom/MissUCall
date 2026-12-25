@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
-import { api, useLoad } from "@/lib/api";
+import { ApiError, api, explain, useLoad } from "@/lib/api";
 import { type Me, type Person, STYLE, type Style } from "@/lib/people";
 import { field, heading, hint, label, quiet, secondary, title } from "@/lib/ui";
 import { Record } from "./record";
@@ -31,15 +31,15 @@ export function VoiceScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!me) return failed ? <LoadFailed onRetry={reload} /> : <p className={hint}>Loading…</p>;
+  if (!me) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
 
   async function send(change: () => Promise<void>, otherwise: string) {
     setBusy(true);
     setError(null);
     try {
       await change();
-    } catch {
-      setError(otherwise);
+    } catch (reason) {
+      setError(explain(reason, otherwise));
     } finally {
       setBusy(false);
     }
@@ -60,7 +60,9 @@ export function VoiceScreen() {
     if (!person) return;
     void send(async () => {
       const response = await fetch(`/api/me/voices/${style}/opening?person_id=${person.id}`);
-      if (!response.ok) throw new Error("no clip");
+      if (!response.ok) {
+        throw new ApiError(response.status, (await response.json().catch(() => null))?.detail);
+      }
       if (heard) URL.revokeObjectURL(heard.url);
       setHeard({ style, url: URL.createObjectURL(await response.blob()) });
     }, "The opening couldn’t be made just now. Try again in a moment.");
@@ -74,6 +76,12 @@ export function VoiceScreen() {
           The app opens each call in a copy of your voice, and says it’s an AI. The copy says
           nothing else.
         </p>
+        {me.is_visitor && (
+          <p className={hint}>
+            Your voice is copied by Sarvam. The copy is deleted with your space after three days, or
+            sooner if you delete it here.
+          </p>
+        )}
       </header>
 
       <form key={me.name} onSubmit={rename} className="flex flex-col gap-2">

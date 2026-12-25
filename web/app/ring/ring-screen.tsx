@@ -2,8 +2,9 @@
 
 import type { Room } from "livekit-client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ApiError, api, useLoad } from "@/lib/api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LoadFailed } from "@/components/load-failed";
+import { ApiError, api, limitReached, useLoad } from "@/lib/api";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 import { type Me, type Person, type Refusal, STYLE, type Style, WHY_NOT } from "@/lib/people";
 import { danger, hint, label, primary, quiet, secondary } from "@/lib/ui";
@@ -57,11 +58,15 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
 /** With nobody named, it rings the practice person. */
 export function RingScreen({ personId }: { personId: string | null }) {
   const { data: people, failed, reload } = useLoad<Person[]>("/api/people");
-  const { data: me } = useLoad<Me>("/api/me");
+  const { data: me, reload: reloadMe } = useLoad<Me>("/api/me");
   const person = people?.find((one) =>
     personId ? String(one.id) === personId : one.is_practice,
   );
   const [picked, setPicked] = useState<Style | null>(null);
+  const reloadAll = useCallback(() => {
+    reload();
+    reloadMe();
+  }, [reload, reloadMe]);
   const [call, setCall] = useState<Call | null>(null);
   const [status, setStatus] = useState<CallStatus>(WAITING);
   const [busy, setBusy] = useState(false);
@@ -150,7 +155,7 @@ export function RingScreen({ personId }: { personId: string | null }) {
       setError(
         isMicrophoneDenied(reason)
           ? "Allow the microphone first, so you can join when they're free."
-          : "The call didn't start. Check that the API is running, then try again.",
+          : (limitReached(reason) ?? "The call didn't start. Try again in a moment."),
       );
     } finally {
       setBusy(false);
@@ -205,21 +210,15 @@ export function RingScreen({ personId }: { personId: string | null }) {
   if (!people || !person) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-14">
-        {failed || people ? (
+        {people ? (
           <>
-            <p className="text-xl">
-              {people ? "This person isn’t here any more." : "This page couldn’t load."}
-            </p>
-            {people ? (
-              <Link href="/people" className={secondary}>
-                Back to People
-              </Link>
-            ) : (
-              <button type="button" onClick={reload} className={secondary}>
-                Try again
-              </button>
-            )}
+            <p className="text-xl">This person isn’t here any more.</p>
+            <Link href="/people" className={secondary}>
+              Back to People
+            </Link>
           </>
+        ) : failed ? (
+          <LoadFailed error={failed} onRetry={reloadAll} />
         ) : (
           <p className={hint}>Loading…</p>
         )}
@@ -247,6 +246,15 @@ export function RingScreen({ personId }: { personId: string | null }) {
         <RecapView key={call.id} callId={call.id} hostKey={call.host_key} person={call.person} />
       )}
 
+      {!call && !cannot && me && !style && (
+        <p className="text-xl">
+          It opens in an AI voice for now.{" "}
+          <Link href="/voice" className="font-semibold underline underline-offset-4">
+            Record yours
+          </Link>{" "}
+          to hear it open in your own.
+        </p>
+      )}
       {!call && !cannot && style && (
         <fieldset className="flex flex-col gap-3">
           <legend className={`${label} mb-3`}>How should it open?</legend>
@@ -283,7 +291,7 @@ export function RingScreen({ personId }: { personId: string | null }) {
           <>
             <p className="text-lg text-muted">
               {person.is_practice
-                ? "Open their side in another window, or on your phone."
+                ? "Open their side and answer as them, in Hindi. Use headphones, or open the link on your phone, so the two sides don’t echo."
                 : `Send ${person.name} this link. It works for an hour.`}
             </p>
             {person.is_practice && (

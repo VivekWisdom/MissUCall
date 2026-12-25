@@ -11,7 +11,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Web app | `cd web && pnpm install && pnpm dev` |
 | Web checks | `cd web && pnpm lint && pnpm build` |
 | M0 voice test | `uv run --project backend scripts/m0_voice.py record`, then `run`, then `delete` |
-| Run a call | `scripts/dev.sh` starts the API, worker and web app; Ctrl+C stops them. Then open `/ring` |
+| Run a call | `scripts/dev.sh` starts the API, worker and web app; Ctrl+C stops them. Then open `/ring`. Add `--visitor` to see what a new visitor sees |
 | Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py` (needs the worker; makes and deletes its own test users) |
 | Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` |
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
@@ -55,6 +55,7 @@ Each rule needs an automated test.
 - Transcripts stay in memory and are dropped once the recap is written. Private things are never saved, not even marked as private.
 - `core/recap.py` drops private notes first. The mood reason and the question are built only from what is left. 105B and Prism must both agree that a note may be shared, and a failed check keeps it out.
 - Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
+- Meera brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
 - Recap work runs in `after_call`, once the AI has left the room.
 - `core/openings.py` holds every opening. The voice and wording go together: one recording per style. All of them disclose the AI right after the greeting and end with the same question.
 - A voice is saved only after consent (ticked box and spoken sentence). Delete it at Sarvam before its row, so that a failure never hides a voice that still exists.
@@ -62,5 +63,9 @@ Each rule needs an automated test.
 - `core/today.py` picks who to call. The practice person is suggested only while there is no real one.
 - Next.js keeps visited pages mounted but hidden. Wrap each page in `Fresh`, and in browser tests look only at visible elements.
 - `avoid` notes (people they don't know, subjects they don't want) are for the companion only. The API never returns them.
+- `user_key()` decides whose space a browser sees. Never set `LOCAL_OWNER` on a server: it makes every visitor the owner.
+- Anything that costs money for a visitor goes through `allow()` in the API, with its limit in `core/limits.py`. Usage rows outlive the visitor, so deleting a space doesn't reset the shared limit.
+- Sample chats (`core/samples.py`) are made up, and the app must always label them.
+- Relations are stored in lower case, because sentences and Meera's prompt use them. Capitalise only for display.
 - The product name lives only in `app.config.json`.
 - Never backdate or pad commits.

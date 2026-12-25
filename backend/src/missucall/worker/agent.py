@@ -24,7 +24,7 @@ from livekit.plugins import sarvam
 
 from .. import store
 from ..config import agent_name
-from ..core import companion, lines
+from ..core import companion, limits, lines
 from ..core.flow import Event, Flow, Line, Move, Outcome, State
 from ..core.rules import why_not_call
 from ..logs import protect_logs
@@ -37,6 +37,7 @@ logger = logging.getLogger("missucall.worker")
 JOIN_SECONDS = 25
 STILL_HOLDING_AFTER = 13
 CHAT_LIMIT_SECONDS = 10 * 60
+VISITOR_CHAT_LIMIT_SECONDS = limits.CHAT_MINUTES * 60
 SILENCE_SECONDS = 9
 MAX_SILENCE_PROMPTS = 2
 PATIENCE_SECONDS = 1.2  # extra silence allowed when they pause in the middle of a sentence
@@ -248,7 +249,9 @@ class Call:
             else:
                 await self.publish(CallStatus(move.state, move.outcome, self.note))
             if move.state is State.COMPANION:
-                self.after(CHAT_LIMIT_SECONDS, Event.TIME_LIMIT)
+                visiting = self.user.is_visitor
+                limit = VISITOR_CHAT_LIMIT_SECONDS if visiting else CHAT_LIMIT_SECONDS
+                self.after(limit, Event.TIME_LIMIT)
             if move.line and RELATIVE in self.ctx.room.remote_participants:
                 await self.play(move.line)
                 if move.line is Line.COMPANION_INTRO:

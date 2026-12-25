@@ -2,12 +2,13 @@
 
 import os
 from dataclasses import dataclass, fields
-from datetime import UTC, datetime
-from uuid import UUID
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
 import httpx
 
-from .config import demo_names
+from .config import VISITOR_NAMES, demo_names
+from .core import limits, samples
 from .core.companion import Memory
 from .core.openings import Style, Voice
 from .core.recap import Kind, Mood, Recap
@@ -28,6 +29,15 @@ class User:
     name: str
     voices: tuple[Voice, ...] = ()
     voice_consent_at: str | None = None
+    expires_at: str | None = None  # only a visitor's space expires
+
+    @property
+    def is_visitor(self) -> bool:
+        return self.expires_at is not None
+
+    @property
+    def expired(self) -> bool:
+        return self.is_visitor and datetime.fromisoformat(self.expires_at) <= datetime.now(UTC)
 
 
 @dataclass(frozen=True)
@@ -36,6 +46,7 @@ class Call:
     created_at: datetime
     person: Person
     user: User
+    answers: int = 0
 
 
 def _now() -> str:
@@ -48,7 +59,7 @@ def _pick(kind, row: dict):
 
 def _user(row: dict) -> User:
     voices = tuple(Voice(Style(v["style"]), v["voice_id"]) for v in row["voices"])
-    return User(row["id"], row["name"], voices, row["voice_consent_at"])
+    return User(row["id"], row["name"], voices, row["voice_consent_at"], row["expires_at"])
 
 
 def _past_call(row: dict) -> PastCall:
@@ -84,20 +95,107 @@ async def _send(method: str, table: str, *, prefer: str = "", **request) -> list
 # --- the user
 
 
-async def find_user(user_key: str) -> User:
-    """Creates them the first time."""
-    params = {"key": f"eq.{user_key}", "select": "id,name,voice_consent_at,voices(*)"}
+USER_COLUMNS = "id,name,voice_consent_at,expires_at,voices(*)"
+
+
+async def find_user(user_key: str) -> User | None:
+    params = {"key": f"eq.{user_key}", "select": USER_COLUMNS}
     users = await _send("GET", "users", params=params)
-    if not users:
-        await _send(
-            "POST",
-            "users",
-            prefer="resolution=ignore-duplicates",
-            params={"on_conflict": "key"},
-            json={"key": user_key, "name": demo_names()[0]},
+    user = _user(users[0]) if users else None
+    return None if user and user.expired else user
+
+
+async def new_user(user_key: str, lasts: timedelta | None = None) -> User:
+    """Safe to call twice at once. A visitor's space `lasts` a while; the owner's stays."""
+    row = {"key": user_key, "name": demo_names()[0]}
+    if lasts:
+        row["name"] = VISITOR_NAMES[0]
+        row["expires_at"] = (datetime.now(UTC) + lasts).isoformat()
+    await _send(
+        "POST",
+        "users",
+        prefer="resolution=ignore-duplicates",
+        params={"on_conflict": "key"},
+        json=row,
+    )
+    user = await find_user(user_key)
+    if user is None:
+        raise StoreError("the new user is missing")
+    return user
+
+
+async def expired_users(at_most: int) -> list[User]:
+    params = {
+        "expires_at": f"lte.{_now()}",
+        "select": USER_COLUMNS,
+        "order": "expires_at",
+        "limit": at_most,
+    }
+    return [_user(row) for row in await _send("GET", "users", params=params)]
+
+
+async def add_samples(user: User) -> None:
+    """A practice person with made-up earlier chats, marked as samples."""
+    now = datetime.now(UTC)
+    person = await add_person(
+        user.id,
+        name=VISITOR_NAMES[1],
+        relation=samples.RELATION,
+        is_practice=True,
+        last_talked_at=(now - timedelta(days=samples.LAST_TALKED_DAYS_AGO)).isoformat(),
+    )
+    calls, memories = [], []
+    for chat in samples.CHATS:
+        call_id, when = str(uuid4()), (now - timedelta(days=chat.days_ago)).isoformat()
+        calls.append(
+            {
+                "id": call_id,
+                "person_id": person.id,
+                "created_at": when,
+                "ended_at": when,
+                "outcome": "companion",
+                "recap": "ready",
+                "mood": chat.mood,
+                "mood_reason": chat.mood_reason,
+                "question": chat.question,
+                "suggested_at": when,
+                "is_sample": True,
+            }
         )
-        users = await _send("GET", "users", params=params)
-    return _user(users[0])
+        memories += [
+            {
+                "person_id": person.id,
+                "call_id": call_id,
+                "created_at": when,
+                "kind": kind,
+                "text": text,
+            }
+            for kind, text in chat.notes
+        ]
+    await _send("POST", "calls", json=calls)
+    await _send("POST", "memories", json=memories)
+
+
+# --- what visitors have used
+
+
+async def use(kind: limits.Kind, user: User | None) -> limits.TooMany | None:
+    """Count one use by a visitor, or say why not. Counting first means a burst can't slip by."""
+    row = {"kind": kind, "user_id": user and user.id}
+    mine = (await _send("POST", "usage", json=row))[0]["id"]
+    since = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    params = {
+        "kind": f"eq.{kind}",
+        "created_at": f"gte.{since}",
+        "id": f"lt.{mine}",
+        "select": "user_id",
+    }
+    before = await _send("GET", "usage", params=params)
+    by_me = sum(1 for one in before if user and one["user_id"] == user.id)
+    refused = limits.too_many(kind, by_me, len(before))
+    if refused:
+        await _send("DELETE", "usage", params={"id": f"eq.{mine}"})
+    return refused
 
 
 async def rename_user(user_id: int, name: str) -> None:
@@ -152,13 +250,9 @@ async def people_of(user_id: int) -> list[tuple[Person, list[PastCall]]]:
     return [(_pick(Person, row), [_past_call(c) for c in row["calls"]]) for row in rows]
 
 
-async def find_person(user_key: str, person_id: int) -> Person | None:
+async def find_person(user_id: int, person_id: int) -> Person | None:
     """Only if they belong to this user."""
-    params = {
-        "id": f"eq.{person_id}",
-        "users.key": f"eq.{user_key}",
-        "select": "*,users!inner(key)",
-    }
+    params = {"id": f"eq.{person_id}", "user_id": f"eq.{user_id}"}
     rows = await _send("GET", "people", params=params)
     return _pick(Person, rows[0]) if rows else None
 
@@ -169,8 +263,9 @@ async def practice_person(user: User) -> Person:
     rows = await _send("GET", "people", params=params)
     if rows:
         return _pick(Person, rows[0])
+    name = (VISITOR_NAMES if user.is_visitor else demo_names())[1]
     try:
-        return await add_person(user.id, name=demo_names()[1], is_practice=True)
+        return await add_person(user.id, name=name, is_practice=True)
     except StoreError:  # another request got there first: there can be only one
         rows = await _send("GET", "people", params=params)
         if not rows:
@@ -231,7 +326,7 @@ async def new_call(person_id: int) -> UUID:
 
 
 async def find_call(call_id: UUID) -> Call | None:
-    params = {"id": f"eq.{call_id}", "select": "id,created_at,people(*,users(*,voices(*)))"}
+    params = {"id": f"eq.{call_id}", "select": "id,created_at,answers,people(*,users(*,voices(*)))"}
     rows = await _send("GET", "calls", params=params)
     if not rows:
         return None
@@ -241,7 +336,16 @@ async def find_call(call_id: UUID) -> Call | None:
         created_at=datetime.fromisoformat(rows[0]["created_at"]),
         person=_pick(Person, person),
         user=_user(person["users"]),
+        answers=rows[0]["answers"],
     )
+
+
+async def take_answer(call: Call) -> bool:
+    """Each link can be answered a few times. False if it can't, or someone just did."""
+    if call.answers >= limits.ANSWERS:
+        return False
+    params = {"id": f"eq.{call.id}", "answers": f"eq.{call.answers}"}
+    return bool(await _send("PATCH", "calls", params=params, json={"answers": call.answers + 1}))
 
 
 async def finish_call(call_id: UUID, outcome: str | None, **values) -> None:
@@ -282,7 +386,8 @@ async def recap_failed(call_id: UUID) -> None:
 
 
 RECAP_COLUMNS = (
-    "id,recap,mood,mood_reason,question,suggested_at,person_id,created_at,memories(kind,text)"
+    "id,recap,mood,mood_reason,question,suggested_at,person_id,created_at,is_sample,"
+    "memories(kind,text)"
 )
 VISIBLE_NOTES = {"memories.kind": f"neq.{Kind.AVOID}", "memories.order": "id"}
 

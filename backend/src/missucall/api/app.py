@@ -2,7 +2,9 @@
 
 import hashlib
 import hmac
+import logging
 import os
+import secrets
 import time
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock
@@ -11,15 +13,24 @@ from uuid import UUID
 from zoneinfo import ZoneInfo, available_timezones
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import (
+    BackgroundTasks,
+    Cookie,
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+)
 from fastapi.responses import FileResponse, JSONResponse
 from livekit import api
 from pydantic import AfterValidator, BaseModel, Field
 from sarvamai.core.api_error import ApiError
 
 from .. import store
-from ..config import agent_name
-from ..core import openings, recap, today
+from ..config import agent_name, local_owner, owner_code
+from ..core import limits, openings, recap, today
 from ..core.flow import State
 from ..core.lines import clean_name
 from ..core.openings import Style, Voice
@@ -27,10 +38,14 @@ from ..core.rules import Person, Refusal, why_not_call
 from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, room_name
 from ..sarvam import voice
 
+logger = logging.getLogger("missucall.api")
+
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
+OWNER = "demo"
+COOKIE = "space"
 LARGEST_RECORDING = 5_000_000  # bytes; 30 seconds of 24 kHz mono is 1.4 MB
 
 
@@ -128,6 +143,7 @@ class PersonView(BaseModel):
 class PastRecap(RecapView):
     id: UUID
     created_at: datetime
+    is_sample: bool
 
 
 class PersonDetail(PersonView):
@@ -159,9 +175,14 @@ class StyleView(BaseModel):
 
 
 class Me(BaseModel):
+    is_visitor: bool
     name: str
     consented: bool
     styles: list[StyleView]
+
+
+class Visit(BaseModel):
+    code: str | None = None  # only the owner has one
 
 
 class NewName(BaseModel):
@@ -174,23 +195,42 @@ async def database_down(_request: Request, _error: store.StoreError) -> JSONResp
     return JSONResponse({"detail": "The database didn't answer"}, status_code=503)
 
 
-def user_key() -> str:
-    """One demo user, until there is a login."""
-    return "demo"
+def user_key(space: Annotated[str | None, Cookie()] = None) -> str:
+    """Whose space this browser may see. The cookie is the only way in, besides being local."""
+    if local_owner():
+        return OWNER
+    if not space:
+        raise HTTPException(401, "No space yet")
+    code = owner_code()
+    if code and hmac.compare_digest(space.encode(), code.encode()):
+        return OWNER
+    # Only a fingerprint is stored, so reading the database doesn't let anyone in.
+    return hashlib.sha256(space.encode()).hexdigest()
 
 
 Key = Annotated[str, Depends(user_key)]
 
 
 async def my_user(key: Key) -> store.User:
-    return await store.find_user(key)
+    user = await store.find_user(key)
+    if user is None and key == OWNER:
+        return await store.new_user(OWNER)
+    if user is None:
+        raise HTTPException(401, "This space has expired")
+    return user
 
 
-async def my_person(person_id: int, key: Key) -> Person:
-    person = await store.find_person(key, person_id)
+async def my_person(person_id: int, user: Annotated[store.User, Depends(my_user)]) -> Person:
+    person = await store.find_person(user.id, person_id)
     if person is None:
         raise HTTPException(404, "No such person")
     return person
+
+
+async def allow(kind: limits.Kind, user: store.User) -> None:
+    """Counts what a visitor uses, and stops them at the daily limits. Never limits the owner."""
+    if user.is_visitor and (reason := await store.use(kind, user)):
+        raise HTTPException(429, reason)
 
 
 MyUser = Annotated[store.User, Depends(my_user)]
@@ -241,12 +281,17 @@ async def read_status(livekit: api.LiveKitAPI, call_id: UUID) -> CallStatus | No
     return CallStatus.load(found.rooms[0].metadata) if found.rooms else None
 
 
+async def active_calls(livekit: api.LiveKitAPI) -> int:
+    rooms = (await livekit.room.list_rooms(api.ListRoomsRequest())).rooms
+    return sum(room.num_participants > 0 for room in rooms)
+
+
 @app.post("/api/calls")
-async def start_call(key: Key, ring: Ring | None = None) -> NewCall:
+async def start_call(user: MyUser, ring: Ring | None = None) -> NewCall:
     if ring and ring.person_id is not None:
-        person = await my_person(ring.person_id, key)
+        person = await my_person(ring.person_id, user)
     else:
-        person = await store.practice_person(await store.find_user(key))
+        person = await store.practice_person(user)
     refuse_if_not_allowed(person)
     call_id = await store.new_call(person.id)
     return NewCall(id=call_id, host_key=host_key(call_id), person=person.name)
@@ -256,9 +301,20 @@ async def start_call(key: Key, ring: Ring | None = None) -> NewCall:
 async def answer(call_id: UUID) -> Access:
     """The relative picks up. This is what brings the AI into the room."""
     call = await store.find_call(call_id)
-    if call is None or datetime.now(UTC) - call.created_at > LINK_LASTS:
+    if (
+        call is None
+        or call.user.expired
+        or datetime.now(UTC) - call.created_at > LINK_LASTS
+        or call.answers >= limits.ANSWERS
+    ):
         raise HTTPException(404, "This link has expired")
     refuse_if_not_allowed(call.person)
+    async with api.LiveKitAPI() as livekit:
+        if await active_calls(livekit) >= limits.ACTIVE_CALLS:
+            raise HTTPException(429, limits.TooMany.BUSY)
+    await allow(limits.Kind.CALL, call.user)
+    if not await store.take_answer(call):
+        raise HTTPException(404, "This link has just been answered")
     room = api.RoomConfiguration(
         max_participants=3,  # the relative, the user and the AI
         empty_timeout=60,
@@ -355,6 +411,8 @@ async def people(user: MyUser) -> list[PersonView]:
 
 @app.post("/api/people", status_code=201)
 async def add_person(user: MyUser, new: NewPerson) -> PersonView:
+    if user.is_visitor and len(await store.people_of(user.id)) >= limits.PEOPLE:
+        raise HTTPException(429, limits.TooMany.YOURS)
     values = changes(new, "Asia/Kolkata")
     return PersonView(**view(await store.add_person(user.id, **values)))
 
@@ -364,7 +422,10 @@ async def read_person(person: MyPerson) -> PersonDetail:
     rows = await store.past_recaps(person.id)
     moods = [recap.Mood(row["mood"]) for row in rows if row["mood"]]
     recaps = [
-        PastRecap(id=row["id"], created_at=row["created_at"], **recap_fields(row)) for row in rows
+        PastRecap(
+            **{key: row[key] for key in ("id", "created_at", "is_sample")}, **recap_fields(row)
+        )
+        for row in rows
     ]
     return PersonDetail(**view(person), recaps=recaps, trend=recap.trend(moods))
 
@@ -468,7 +529,12 @@ async def me(user: MyUser) -> Me:
         )
         for style in Style
     ]
-    return Me(name=user.name, consented=user.voice_consent_at is not None, styles=styles)
+    return Me(
+        is_visitor=user.is_visitor,
+        name=user.name,
+        consented=user.voice_consent_at is not None,
+        styles=styles,
+    )
 
 
 @app.patch("/api/me", status_code=204)
@@ -476,9 +542,8 @@ async def rename(user: MyUser, new: NewName) -> None:
     await store.rename_user(user.id, new.name)
 
 
-@app.delete("/api/me", status_code=204)
-async def forget_me(user: MyUser) -> None:
-    """Everything about the user goes. Their cloned voices go first, at Sarvam."""
+async def forget_everything(user: store.User) -> None:
+    """Their cloned voices go first, at Sarvam."""
     sarvam = voice.client()
     for saved in user.voices:
         await voice.forget(sarvam, saved.voice_id)
@@ -486,9 +551,18 @@ async def forget_me(user: MyUser) -> None:
     await store.forget_user(user.id)
 
 
+@app.delete("/api/me", status_code=204)
+async def forget_me(user: MyUser, response: Response) -> None:
+    """Everything about the user goes."""
+    await forget_everything(user)
+    if user.is_visitor:
+        response.delete_cookie(COOKIE)
+
+
 @app.post("/api/me/voice-consent", status_code=204)
 async def consent_to_clone(user: MyUser, clip: Recording, agreed: Literal["true"]) -> None:
     """Needs both the ticked box and the spoken sentence."""
+    await allow(limits.Kind.LISTEN, user)
     if not await voice.heard_consent(voice.client(), clip):
         raise HTTPException(422, ["We couldn't hear the full sentence. Please say it again."])
     await store.set_voice_consent(user.id, True)
@@ -498,6 +572,7 @@ async def consent_to_clone(user: MyUser, clip: Recording, agreed: Literal["true"
 async def save_voice(user: MyUser, style: Style, clip: Recording) -> None:
     if not user.voice_consent_at:
         raise HTTPException(403, "Record your consent first")
+    await allow(limits.Kind.CLONE, user)
     sarvam = voice.client()
     try:
         voice_id = await voice.clone(sarvam, clip, style)
@@ -517,12 +592,13 @@ async def save_voice(user: MyUser, style: Style, clip: Recording) -> None:
 
 
 @app.get("/api/me/voices/{style}/opening")
-async def hear_opening(user: MyUser, style: Style, person_id: int, key: Key) -> FileResponse:
+async def hear_opening(user: MyUser, style: Style, person_id: int) -> FileResponse:
     """Exactly what the person will hear. The same clip is used in the call."""
     saved = next((saved for saved in user.voices if saved.style == style), None)
     if saved is None:
         raise HTTPException(404, "Not recorded yet")
-    person = await my_person(person_id, key)
+    person = await my_person(person_id, user)
+    await allow(limits.Kind.LISTEN, user)
     clip = await voice.cloned_opening(voice.client(), user.name, person.name, saved)
     return FileResponse(clip.path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
@@ -536,3 +612,61 @@ async def delete_voice(user: MyUser, style: Style) -> None:
     await store.forget_voice(saved.voice_id)
     if len(user.voices) == 1:  # the last one, so a new voice needs consent again
         await store.set_voice_consent(user.id, False)
+
+
+# --- visitors
+
+
+@app.post("/api/visit", status_code=204)
+async def visit(
+    request: Request,
+    response: Response,
+    tasks: BackgroundTasks,
+    wanted: Visit | None = None,
+    space: Annotated[str | None, Cookie()] = None,
+) -> None:
+    """Opens a private space for this browser, or the owner's own with their code."""
+    if wanted and wanted.code:
+        code = owner_code()
+        if not code or not hmac.compare_digest(wanted.code.encode(), code.encode()):
+            raise HTTPException(403, "That link doesn't work")
+        token, lasts = code, timedelta(days=30)
+    else:
+        if space and await store.find_user(hashlib.sha256(space.encode()).hexdigest()):
+            return  # pressed twice: keep the space they have
+        if reason := await store.use(limits.Kind.VISIT, None):
+            raise HTTPException(429, reason)
+        token, lasts = secrets.token_urlsafe(32), limits.SPACE_LASTS
+        user = await store.new_user(hashlib.sha256(token.encode()).hexdigest(), lasts)
+        await store.add_samples(user)
+        tasks.add_task(forget_expired, 3)
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=int(lasts.total_seconds()),
+        httponly=True,
+        samesite="lax",
+        secure=host.split(":")[0] not in ("localhost", "127.0.0.1"),
+    )
+
+
+async def forget_expired(at_most: int) -> int:
+    """Deletes spaces whose time is up, with their cloned voices. One failure waits its turn."""
+    gone = 0
+    for user in await store.expired_users(at_most):
+        try:
+            await forget_everything(user)
+            gone += 1
+        except (ApiError, httpx.HTTPError, store.StoreError) as error:
+            logger.warning("an expired space is still here (%s)", type(error).__name__)
+    return gone
+
+
+@app.get("/api/clean-up")
+async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, int]:
+    """For a daily timer, so that spaces go even when nobody new arrives."""
+    secret = os.environ.get("CRON_SECRET") or ""
+    if not secret or not hmac.compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
+        raise HTTPException(403, "Not allowed")
+    return {"deleted": await forget_expired(50)}

@@ -2,19 +2,96 @@
 
 Never miss a call home.
 
-An app that gets people to actually talk to the family and friends they care about. It rings them for you. If you are both free, it connects you and the AI leaves. If you are not, an AI companion keeps them company, takes a message, and sends you a recap so your next call is easy.
+It rings the people you love for you. If you're both free, it connects you and the AI leaves. If you're busy, an AI companion keeps them company, takes a message, and sends you a recap so that your next call is easy. The aim is more real conversations between people, not more minutes with an AI.
 
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
-**Status:** early setup. There is nothing to try yet. See [PROGRESS.md](PROGRESS.md) and the [plan](docs/plan.md).
+## A call, step by step
 
-## Setup
+1. The person opens a link and hears an opening **in a copy of your voice**. It says straight away that it's an AI.
+2. It checks that they're free. If not, it asks for a better time and says goodbye.
+3. You get 25 seconds to join.
+4. **You join:** the AI says one line and leaves the room. It hears nothing after that.
+5. **You don't:** Meera takes over. She's an AI with her own voice and says so. She chats, takes messages, and remembers earlier calls.
+6. You get a recap: mood and the reason for it, what they shared, what to ask next, and a good time to call.
 
-Needs Node 24+, pnpm, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+The Today screen then suggests one person to call, and says why.
+
+## What each Sarvam model does
+
+| Model | Job |
+|---|---|
+| Instant Voice Cloning (beta) | The opening, and nothing else. One saved voice for each style: warm, neutral, happy, expressive, sad. |
+| Saaras v4 | Live speech to text, Hindi mixed with English. Also checks the spoken consent before a voice is cloned. |
+| Prism | Reads every reply for "stop calling me", an emergency, "I'm busy" and more. Checks each note for privacy and truth. Scores mood. |
+| Sarvam 105B | Meera's side of the chat, and the notes for the recap. |
+| Bulbul v4 Flash | Meera's voice. |
+
+No other AI models run in the app.
+
+## How it's built
+
+```
+web (Next.js) --> api (FastAPI) --> Supabase
+      |                                ^
+      +--> LiveKit room <-- worker (LiveKit Agents) --> Sarvam
+```
+
+The call is a plain Python state machine (`backend/src/missucall/core/flow.py`). Models supply answers. Code decides every move. More in the [plan](docs/plan.md).
+
+## Rules held in code
+
+Each of these has automated tests.
+
+- Every call opens with a fixed line that says it's an AI. No model writes or skips it.
+- Nobody real is called without recorded consent, or outside 9 AM to 8 PM where they live.
+- "Stop calling me" blocks later calls. The user can't undo it.
+- Private things are dropped before anything is saved. Mood reasons and suggested questions are built only from what is left.
+- Mood comes from words, never tone, and only for adults. When unsure, it says "not sure". The person is told, and can refuse.
+- You can clone a voice only after ticking a box and saying a consent sentence. Deleting a voice deletes it at Sarvam too.
+
+## Run it
+
+You need Node 24+, pnpm, Python 3.12+, [uv](https://docs.astral.sh/uv/), the Supabase CLI, and accounts with Sarvam, LiveKit Cloud and Supabase. Calls use Sarvam credits.
 
 ```bash
-cp .env.example .env          # then add your keys
-
-cd web && pnpm install && pnpm dev
-cd backend && uv sync && uv run pytest
+cp .env.example .env            # then add your keys
+(cd web && pnpm install)
+(cd backend && uv sync)
+supabase link && supabase db push
+scripts/dev.sh                  # then open http://localhost:3000
 ```
+
+`scripts/dev.sh --visitor` shows what a new visitor sees on a public link: a private space with sample chats and daily limits, deleted after three days.
+
+## Tests
+
+```bash
+cd backend && uv run pytest                               # rules, no network
+uv run --project backend scripts/live_calls.py            # 20 real calls with synthetic people
+uv run --project backend scripts/eval_prism.py            # Prism on labelled replies
+uv run --project backend scripts/eval_recap.py            # recaps: privacy, mood, notes
+```
+
+Last results, 25 December 2026, all with made-up conversations and synthetic voices:
+
+| Check | Result |
+|---|---|
+| Live call scenarios | 20 of 20 |
+| Replies read correctly by Prism | 149 of 153, with no missed stop request or emergency |
+| Clean recaps | 51 of 57, with nothing private let through |
+| Delay before a reply | about 1.5 s |
+
+The wording and thresholds were tuned on these same sets, so expect lower numbers with real speech.
+
+## What doesn't work yet
+
+- Calls are in Hindi only, and in the browser only. There is no phone line, so the person has to open a link.
+- It hasn't been tested with many real people, noisy rooms or strong accents.
+- Nothing checks that a voice recording is really yours. You tick a box and say so.
+- Someone who is deleted and added again has lost their "stop calling me". The [plan](docs/plan.md) is to keep it with their phone number.
+- An emergency shows only while you have the app open. It is not a safety service.
+- About one recap in ten has a mistake, usually a missed note. When someone keeps one worry private, a harmless one may be held back too.
+- What someone asks to keep private is forgotten by Meera too.
+
+See [PROGRESS.md](PROGRESS.md) for the full list.

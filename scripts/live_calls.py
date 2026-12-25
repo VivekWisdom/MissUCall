@@ -187,13 +187,17 @@ class Scenario:
         self.entered = 0.0
 
     async def start(self) -> None:
+        await store.new_user(self.user_key)
         response = await self.http.post("/api/calls", headers={"X-Test-User": self.user_key})
         self.call = response.raise_for_status().json()
         self.headers = {"X-Host-Key": self.call["host_key"]}
         self.path = f"/api/calls/{self.call['id']}"
-        await self.relative.join(
-            (await self.http.post(f"{self.path}/answer")).raise_for_status().json()
-        )
+        for _ in range(10):  # an earlier call may still be closing, so every line can be in use
+            response = await self.http.post(f"{self.path}/answer")
+            if response.status_code != 429:
+                break
+            await asyncio.sleep(2)
+        await self.relative.join(response.raise_for_status().json())
 
     async def state(self, wanted: str, seconds: float = 30) -> dict:
         deadline = time.perf_counter() + seconds
@@ -576,7 +580,10 @@ async def main(names: list[str], verbose: bool) -> None:
             name, scenario, problem = await finished
             failures += problem is not None
             delays += scenario.delays
-            print(f"{'FAIL' if problem else 'pass'} {name} {problem or '; '.join(scenario.notes)}")
+            print(
+                f"{'FAIL' if problem else 'pass'} {name} {problem or '; '.join(scenario.notes)}",
+                flush=True,
+            )
             if verbose or problem:
                 print(
                     "".join(f"       {line}\n" for line in scenario.relative.words),

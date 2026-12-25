@@ -1,0 +1,49 @@
+"""How much visitors may use, so that a public link can't run up the bill. No network here."""
+
+import os
+from datetime import timedelta
+from enum import StrEnum
+
+SPACE_LASTS = timedelta(days=3)
+CHAT_MINUTES = 5  # a visitor's chat with the companion; the owner gets the full ten
+PEOPLE = 20  # in one space
+ANSWERS = 3  # to one link, in case the microphone was blocked or the line dropped
+ACTIVE_CALLS = 4  # LiveKit's free plan runs five at once
+
+
+class Kind(StrEnum):
+    VISIT = "visit"  # opening a space
+    CALL = "call"  # a call being answered, which is when the AI starts
+    CLONE = "clone"
+    LISTEN = "listen"  # checking the consent sentence, or making an opening to hear
+
+
+class TooMany(StrEnum):
+    YOURS = "visitor_limit"
+    EVERYONE = "everyone_limit"
+    BUSY = "busy"
+
+
+# A day's worth: for one visitor, and for all of them together.
+_A_DAY = {
+    Kind.VISIT: (1, 200),
+    Kind.CALL: (5, 30),
+    Kind.CLONE: (5, 20),
+    Kind.LISTEN: (20, 200),
+}
+
+
+def a_day(kind: Kind) -> tuple[int, int]:
+    """The shared call limit can be changed without a code change, as it decides the cost."""
+    each, everyone = _A_DAY[kind]
+    if kind is Kind.CALL:
+        everyone = int(os.environ.get("VISITOR_CALLS_A_DAY") or everyone)
+    return each, everyone
+
+
+def too_many(kind: Kind, mine: int, everyones: int) -> TooMany | None:
+    """`mine` and `everyones` are already used today."""
+    each, everyone = a_day(kind)
+    if mine >= each:
+        return TooMany.YOURS
+    return TooMany.EVERYONE if everyones >= everyone else None

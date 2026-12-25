@@ -12,7 +12,7 @@ import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../person-form";
 
 type Detail = Person & {
-  recaps: (Recap & { id: string; created_at: string })[];
+  recaps: (Recap & { id: string; created_at: string; is_sample: boolean })[];
   trend: Mood[];
 };
 
@@ -30,7 +30,7 @@ export function PersonScreen({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
 
   if (!person) {
-    if (failed instanceof ApiError && failed.status < 500) {
+    if (failed instanceof ApiError && [404, 422].includes(failed.status)) {
       return (
         <div className="flex flex-1 flex-col justify-center gap-4">
           <p className="text-xl">This person isn’t here any more.</p>
@@ -40,7 +40,7 @@ export function PersonScreen({ id }: { id: string }) {
         </div>
       );
     }
-    return failed ? <LoadFailed onRetry={reload} /> : <p className={hint}>Loading…</p>;
+    return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
   }
 
   async function send(change: () => Promise<void>, then: () => void = reload) {
@@ -155,10 +155,16 @@ export function PersonScreen({ id }: { id: string }) {
       {person.recaps.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className={heading}>Chats with Meera</h2>
+          {person.recaps.some((recap) => recap.is_sample) && (
+            <p className={hint}>
+              The samples are made up, so you can see how this looks. Your own chats appear here too.
+            </p>
+          )}
           {person.recaps.map((recap, index) => (
             <details key={recap.id} open={index === 0} className="border-t border-foreground/10 py-3">
               <summary className="min-h-12 cursor-pointer text-xl font-semibold">
                 {day(recap.created_at)}
+                {recap.is_sample && <span className={`${hint} font-normal`}> · Sample</span>}
               </summary>
               <div className="pt-3 pb-2">
                 <RecapBody recap={recap} person={person.name} past />

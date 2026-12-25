@@ -30,11 +30,25 @@ export async function api<T = void>(
 
 /** What to tell the user. Recordings come back with a list of plain reasons. */
 export function explain(error: unknown, otherwise: string) {
+  const limit = limitReached(error);
+  if (limit) return limit;
   if (error instanceof ApiError && Array.isArray(error.detail)) {
     const reasons = error.detail.filter((reason) => typeof reason === "string");
     if (reasons.length) return reasons.join(" ");
   }
   return otherwise;
+}
+
+const LIMITS: Record<string, string> = {
+  visitor_limit: "You’ve reached today’s limit for this demo. Try again tomorrow.",
+  everyone_limit: "This demo has reached its limit for today. Try again tomorrow.",
+  busy: "All lines are busy right now. Try again in a few minutes.",
+};
+
+/** The message when a limit was reached, or null for any other problem. */
+export function limitReached(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 429) return null;
+  return LIMITS[String(error.detail)] ?? LIMITS.busy;
 }
 
 export function useLoad<T>(path: string) {

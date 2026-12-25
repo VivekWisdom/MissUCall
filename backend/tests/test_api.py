@@ -11,6 +11,7 @@ from sarvamai.core.api_error import ApiError
 from missucall import store
 from missucall.api import app as module
 from missucall.config import agent_name
+from missucall.core import limits
 from missucall.core.openings import Style, Voice
 from missucall.core.recap import Mood
 from missucall.rooms import CallStatus
@@ -22,7 +23,13 @@ from .test_voice import wav
 @pytest.fixture
 def database(monkeypatch):
     """An in-memory stand-in for Supabase."""
-    data = {"person": person(is_practice=True), "calls": {}, "user": store.User(1, "रोहन")}
+    data = {
+        "person": person(is_practice=True),
+        "calls": {},
+        "answers": 0,
+        "active": 0,
+        "user": store.User(1, "रोहन"),
+    }
 
     async def find_user(_key):
         return data["user"]
@@ -30,7 +37,7 @@ def database(monkeypatch):
     async def practice_person(_user):
         return data["person"]
 
-    async def find_person(_key, person_id):
+    async def find_person(_user_id, person_id):
         return data["person"] if person_id == data["person"].id else None
 
     async def new_call(_person_id):
@@ -41,15 +48,26 @@ def database(monkeypatch):
     async def find_call(call_id):
         if call_id not in data["calls"]:
             return None
-        return store.Call(call_id, data["calls"][call_id], data["person"], data["user"])
+        return store.Call(
+            call_id, data["calls"][call_id], data["person"], data["user"], data["answers"]
+        )
 
-    for fake in (find_user, practice_person, find_person, new_call, find_call):
+    async def take_answer(_call):
+        data["answers"] += 1
+        return True
+
+    async def active_calls(_livekit):
+        return data["active"]
+
+    monkeypatch.setattr(module, "active_calls", active_calls)
+    for fake in (take_answer, find_user, practice_person, find_person, new_call, find_call):
         monkeypatch.setattr(store, fake.__name__, fake)
     return data
 
 
 @pytest.fixture
 def client(monkeypatch, database):
+    monkeypatch.setenv("LOCAL_OWNER", "1")
     monkeypatch.setenv("LIVEKIT_URL", "wss://example.test")
     monkeypatch.setenv("LIVEKIT_API_KEY", "key")
     monkeypatch.setenv("LIVEKIT_API_SECRET", "s" * 32)
@@ -117,6 +135,7 @@ def test_a_recap_needs_the_host_key_and_shows_a_trend_only_after_three(client, m
     moods = [Mood.LOW, Mood.LOW]
     row = {
         "id": str(uuid4()),
+        "is_sample": False,
         "recap": "ready",
         "mood": "low",
         "mood_reason": "Not sleeping well.",
@@ -344,3 +363,129 @@ def test_deleting_the_last_voice_asks_for_consent_again(client, database, sarvam
     database["user"] = with_voices(Style.WARM)
     client.delete("/api/me/voices/warm")
     assert writes[-1] == ("set_voice_consent", (1, False), {})
+
+
+# --- visitors: private spaces and limits
+
+
+@pytest.fixture
+def visitors(client, monkeypatch, writes, sarvam):
+    """The public site: nobody is the owner, and spaces are kept by key."""
+    monkeypatch.delenv("LOCAL_OWNER")
+    monkeypatch.delenv("OWNER_CODE", raising=False)
+    kept = {"spaces": {}, "used": [], "refuse": None, "expired": []}
+
+    async def find_user(key):
+        return kept["spaces"].get(key)
+
+    async def new_user(key, lasts=None):
+        ends = (datetime.now(UTC) + lasts).isoformat() if lasts else None
+        kept["spaces"][key] = store.User(len(kept["spaces"]) + 1, "रोहन", expires_at=ends)
+        return kept["spaces"][key]
+
+    async def add_samples(_user):
+        pass
+
+    async def use(kind, _user):
+        kept["used"].append(kind)
+        return kept["refuse"]
+
+    async def expired_users(_at_most):
+        return kept["expired"]
+
+    for fake in (find_user, new_user, add_samples, use, expired_users):
+        monkeypatch.setattr(store, fake.__name__, fake)
+    return kept
+
+
+def browser():
+    return TestClient(module.app, base_url="https://example.test")
+
+
+PRIVATE_PATHS = ["/api/today", "/api/people", "/api/people/1", "/api/me"]
+
+
+@pytest.mark.parametrize("path", PRIVATE_PATHS)
+def test_nothing_is_shown_without_a_space(visitors, path):
+    assert browser().get(path).status_code == 401
+    guess = browser()
+    guess.cookies.set("space", "demo")  # the owner's key is not a way in
+    assert guess.get(path).status_code == 401
+    assert visitors["spaces"] == {}
+
+
+def test_each_visitor_gets_their_own_space(visitors):
+    one, two = browser(), browser()
+    for each in (one, two):
+        response = each.post("/api/visit")
+        assert response.status_code == 204
+        cookie = response.headers["set-cookie"].lower()
+        assert "httponly" in cookie and "secure" in cookie and "samesite=lax" in cookie
+        assert each.get("/api/me").json()["is_visitor"] is True
+    assert len(visitors["spaces"]) == 2
+    assert one.cookies["space"] not in visitors["spaces"]  # only its fingerprint is stored
+    one.post("/api/visit")
+    assert len(visitors["spaces"]) == 2  # pressing twice keeps the same space
+
+
+def test_only_the_right_code_opens_the_owners_space(visitors, monkeypatch):
+    code = "c" * 32
+    assert browser().post("/api/visit", json={"code": code}).status_code == 403
+    monkeypatch.setenv("OWNER_CODE", "short")
+    assert browser().post("/api/visit", json={"code": "short"}).status_code == 403
+    monkeypatch.setenv("OWNER_CODE", code)
+    assert browser().post("/api/visit", json={"code": "wrong"}).status_code == 403
+    owner = browser()
+    assert owner.post("/api/visit", json={"code": code}).status_code == 204
+    assert owner.get("/api/me").json()["is_visitor"] is False
+
+
+def test_an_expired_space_opens_nothing(client, database):
+    past = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
+    call = client.post("/api/calls").json()
+    database["user"] = store.User(1, "रोहन", expires_at=past)
+    assert database["user"].expired
+    assert client.post(f"/api/calls/{call['id']}/answer").status_code == 404
+
+
+def test_a_visitor_over_the_limit_cannot_bring_the_ai_in(client, database, monkeypatch):
+    call = client.post("/api/calls").json()
+    answer = f"/api/calls/{call['id']}/answer"
+
+    async def use(_kind, _user):
+        return limits.TooMany.EVERYONE
+
+    monkeypatch.setattr(store, "use", use)
+    later = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+    database["user"] = store.User(1, "रोहन", expires_at=later)
+    response = client.post(answer)
+    assert (response.status_code, response.json()["detail"]) == (429, "everyone_limit")
+    database["user"] = store.User(1, "रोहन")  # the owner has no daily limit
+    assert client.post(answer).status_code == 200
+
+
+def test_a_link_can_be_answered_only_a_few_times(client):
+    call = client.post("/api/calls").json()
+    found = [client.post(f"/api/calls/{call['id']}/answer").status_code for _ in range(4)]
+    assert found == [200, 200, 200, 404]
+
+
+def test_a_call_waits_when_every_line_is_in_use(client, database):
+    call = client.post("/api/calls").json()
+    database["active"] = limits.ACTIVE_CALLS
+    response = client.post(f"/api/calls/{call['id']}/answer")
+    assert (response.status_code, response.json()["detail"]) == (429, "busy")
+    assert database["answers"] == 0
+
+
+def test_cleaning_up_deletes_expired_spaces_and_their_voices(visitors, sarvam, writes, monkeypatch):
+    visitors["expired"] = [with_voices(Style.WARM)]
+    assert browser().get("/api/clean-up").status_code == 403
+    monkeypatch.setenv("CRON_SECRET", "secret")
+    assert browser().get("/api/clean-up").status_code == 403
+    timer = {"Authorization": "Bearer secret"}
+    assert browser().get("/api/clean-up", headers=timer).json() == {"deleted": 1}
+    assert sarvam["forgotten"] == ["svc-warm"]
+    assert writes[-1] == ("forget_user", (1,), {})
+    sarvam["forget_fails"] = True  # Sarvam is down: keep the space, so its voice isn't lost
+    assert browser().get("/api/clean-up", headers=timer).json() == {"deleted": 0}

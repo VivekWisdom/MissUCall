@@ -4,7 +4,7 @@ import type { Room } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 
-type Phase = "ready" | "connecting" | "live" | "ended" | "blocked" | "failed" | "stopped";
+type Phase = "ready" | "connecting" | "live" | "ended" | "blocked" | "failed" | "stopped" | "busy";
 
 const MESSAGE: Record<Phase, string> = {
   ready: "आपके लिए एक कॉल है",
@@ -14,6 +14,7 @@ const MESSAGE: Record<Phase, string> = {
   blocked: "माइक्रोफ़ोन चालू कीजिए, फिर दोबारा दबाइए",
   failed: "कॉल नहीं जुड़ी। दोबारा कोशिश कीजिए।",
   stopped: "अब इस लिंक से कॉल नहीं आएगी।",
+  busy: "अभी लाइन व्यस्त है। थोड़ी देर बाद कोशिश कीजिए।",
 };
 
 export function CallScreen() {
@@ -34,6 +35,7 @@ export function CallScreen() {
         method: "POST",
       });
       if (response.status === 409) return setPhase("stopped");
+      if (response.status === 429) return setPhase("busy");
       if (!response.ok) throw new Error("the call could not be answered");
       roomRef.current = await joinCall(await response.json(), {
         onAudio: () => setPhase("live"),

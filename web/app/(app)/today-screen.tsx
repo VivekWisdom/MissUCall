@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
-import { api, useLoad } from "@/lib/api";
+import { ApiError, api, useLoad } from "@/lib/api";
 import { type Person, WHY_NOT } from "@/lib/people";
 import { danger, hint, primary, quiet, secondary, title } from "@/lib/ui";
 
@@ -59,7 +59,9 @@ export function TodayScreen() {
     };
   }, [reload]);
 
-  if (!data) return failed ? <LoadFailed onRetry={reload} /> : <p className={hint}>Loading…</p>;
+  // A space can also expire while the page is open.
+  const expired = failed instanceof ApiError && failed.status === 401;
+  if (!data || expired) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
 
   const { suggestion, next_up } = data;
   if (!suggestion) {
@@ -113,6 +115,9 @@ export function TodayScreen() {
         )}
         {!calling && !urgent && person.good_time !== "any" && (
           <p className={hint}>The {person.good_time} usually suits them.</p>
+        )}
+        {person.is_practice && suggestion.reason !== "never" && !calling && (
+          <p className={hint}>This is a practice person. You play both sides.</p>
         )}
         {error && <p className="text-xl text-danger">That didn’t save. Try again.</p>}
       </div>
