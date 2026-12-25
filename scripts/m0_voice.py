@@ -1,7 +1,7 @@
 """M0 risk test: clone your own voice, speak the opening in Hindi, time the first audio.
 
     uv run --project backend scripts/m0_voice.py record
-    uv run --project backend scripts/m0_voice.py run --user रोहन --person मौसी
+    uv run --project backend scripts/m0_voice.py run --user रोहन --person मम्मी
     uv run --project backend scripts/m0_voice.py delete
 
 Audio and the voice ID stay in private/, which git ignores.
@@ -265,7 +265,7 @@ def main() -> None:
     commands.add_parser("record", help="record consent and a reference clip")
     run_parser = commands.add_parser("run", help="clone, speak the opening, measure")
     run_parser.add_argument("--user", default="रोहन", help="your name, in Devanagari")
-    run_parser.add_argument("--person", default="मौसी", help="their name, in Devanagari")
+    run_parser.add_argument("--person", default="मम्मी", help="their name, in Devanagari")
     run_parser.add_argument("--tries", type=int, default=3)
     commands.add_parser("delete", help="delete the cloned voice at Sarvam")
     args = parser.parse_args()

@@ -81,7 +81,7 @@ HINDI, ENGLISH, BENGALI = Language
 
 
 def render(sarvam, voices=(WARM,), style=Style.WARM, language=HINDI):
-    return asyncio.run(voice.opening_clip(sarvam, "रोहन", "मौसी", voices, style, language))
+    return asyncio.run(voice.opening_clip(sarvam, "रोहन", "मम्मी", voices, style, language))
 
 
 def test_cloned_opening_is_rendered_once_and_reused():
@@ -101,7 +101,7 @@ def test_fallback_does_not_claim_their_voice(works, voices):
 
 def test_the_wording_follows_the_voice_that_speaks():
     clip = render(FakeSarvam(clone_works=True), (HAPPY,), Style.SAD)
-    assert clip.text == lines.opening("रोहन", "मौसी", HINDI, Style.HAPPY, cloned=True)
+    assert clip.text == lines.opening("रोहन", "मम्मी", HINDI, Style.HAPPY, cloned=True)
 
 
 @pytest.mark.parametrize("status", [None, 404])
@@ -137,7 +137,7 @@ def test_on_a_host_the_cloned_opening_is_deleted_after_use(monkeypatch):
     monkeypatch.setattr(voice.config, "HOSTED", True)
     sarvam = FakeSarvam(clone_works=True)
     one, two = (
-        asyncio.run(voice.cloned_opening(sarvam, "रोहन", "मौसी", WARM, HINDI)) for _ in range(2)
+        asyncio.run(voice.cloned_opening(sarvam, "रोहन", "मम्मी", WARM, HINDI)) for _ in range(2)
     )
     assert one.path != two.path  # one call ending can't cut off another
     voice.drop(one)

@@ -15,9 +15,9 @@ OFFERED = (Language.HINDI, Language.ENGLISH, Language.BENGALI)
 
 # A visitor's made-up names, the user's then the practice person's: they must never see the owner's.
 MADE_UP_NAMES = {
-    Language.HINDI: ("रोहन", "मौसी"),
-    Language.ENGLISH: ("Rohan", "Mausi"),
-    Language.BENGALI: ("রোহন", "মাসি"),
+    Language.HINDI: ("रोहन", "मम्मी"),
+    Language.ENGLISH: ("Rohan", "Mammi"),
+    Language.BENGALI: ("রোহন", "মাম্মি"),
 }
 
 

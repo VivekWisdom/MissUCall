@@ -18,7 +18,7 @@ export const STEPS: [string, string][] = [
 
 /** The words in example-opening.mp3, as core/openings.py writes them. A test compares the two. */
 export const OPENING: [string, string][] = [
-  ["नमस्ते मौसी।", "Hello, Mausi."],
+  ["नमस्ते मम्मी।", "Hello, Mammi."],
   ["यह रोहन का AI असिस्टेंट है।", "This is Rohan’s AI assistant."],
   ["रोहन को आपकी याद आ रही थी।", "Rohan has been missing you."],
   ["क्या आपके पास कुछ मिनट हैं?", "Do you have a few minutes?"],

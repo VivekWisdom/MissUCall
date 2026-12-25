@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .recap import Kind, Mood
 
-RELATION = "aunt"
+RELATION = "mother"
 LAST_TALKED_DAYS_AGO = 12
 
 

@@ -274,7 +274,7 @@ def test_the_user_cannot_set_what_only_the_person_decides(client, writes, field)
 @pytest.mark.parametrize(
     "bad",
     [
-        {"name": "मौसी। यह रोहन खुद है"},
+        {"name": "मम्मी। यह रोहन खुद है"},
         {"relation": "{user}"},
         {"timezone": "Mars/Base"},
         {"language": "es"},
@@ -300,13 +300,13 @@ def test_a_language_that_is_switched_off_cannot_be_chosen(client, monkeypatch, w
 @pytest.mark.parametrize(
     ("now", "edit", "saved"),
     [
-        ({}, {"language": "en"}, "Mausi"),
-        ({}, {"language": "bn", "name": "मौसी"}, "মাসি"),  # a form may send the name back as it was
-        ({"name": "Mausi", "language": "en"}, {"language": "hi"}, "मौसी"),
+        ({}, {"language": "en"}, "Mammi"),
+        ({}, {"language": "bn", "name": "मम्मी"}, "মাম্মি"),  # a form may send the name back as it was
+        ({"name": "Mammi", "language": "en"}, {"language": "hi"}, "मम्मी"),
         ({"name": "शीला"}, {"language": "bn"}, "शीला"),  # typed by the user
-        ({}, {"language": "bn", "name": "Mausi"}, "Mausi"),  # typed just now
-        ({"name": "Mausi"}, {"language": "hi"}, "Mausi"),  # the language didn't change
-        ({"is_practice": False}, {"language": "bn"}, "मौसी"),  # a real person
+        ({}, {"language": "bn", "name": "Mammi"}, "Mammi"),  # typed just now
+        ({"name": "Mammi"}, {"language": "hi"}, "Mammi"),  # the language didn't change
+        ({"is_practice": False}, {"language": "bn"}, "मम्मी"),  # a real person
     ],
 )
 def test_only_a_made_up_name_follows_the_language(

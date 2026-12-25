@@ -62,7 +62,7 @@ def write(monkeypatch, *, private=0.9, asked=0.95, subjects=("money",), flagged=
     monkeypatch.setattr(writer, "_write", _write)
     monkeypatch.setattr(writer.prism, "ask_safely", ask_safely)
     turns = [writer.Turn(True, line) for line in options.get("said", TALK)]
-    talk = writer.Talk("रोहन", "मौसी", turns, NOW, Language.HINDI, mood=options.get("mood", True))
+    talk = writer.Talk("रोहन", "मम्मी", turns, NOW, Language.HINDI, mood=options.get("mood", True))
     return asyncio.run(writer.write(None, talk)), " ".join(seen)
 
 

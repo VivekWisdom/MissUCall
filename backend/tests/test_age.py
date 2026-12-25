@@ -20,9 +20,9 @@ def test_only_adults_have_a_way_of_chatting():
 
 @pytest.mark.parametrize("language", list(Language))
 def test_each_group_gets_its_own_instructions(language):
-    without = companion.instructions("Rohan", "Mausi", language)
+    without = companion.instructions("Rohan", "Mammi", language)
     texts = {
-        group: companion.instructions("Rohan", "Mausi", language, age=group) for group in MANNER
+        group: companion.instructions("Rohan", "Mammi", language, age=group) for group in MANNER
     }
     assert len({without, *texts.values()}) == len(MANNER) + 1
     for group, text in texts.items():
@@ -32,8 +32,8 @@ def test_each_group_gets_its_own_instructions(language):
 
 
 def test_people_added_before_there_were_groups_sound_as_before():
-    usual = companion.instructions("Rohan", "Mausi", Language.HINDI)
-    assert companion.instructions("Rohan", "Mausi", Language.HINDI, age=None) == usual
+    usual = companion.instructions("Rohan", "Mammi", Language.HINDI)
+    assert companion.instructions("Rohan", "Mammi", Language.HINDI, age=None) == usual
 
 
 def test_a_slower_clip_never_replaces_the_usual_one():

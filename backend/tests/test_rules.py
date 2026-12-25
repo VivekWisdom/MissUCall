@@ -16,8 +16,8 @@ NOON = datetime(2026, 12, 25, 12, 0, tzinfo=INDIA)
 def person(**changes) -> Person:
     values = {
         "id": 1,
-        "name": "मौसी",
-        "relation": "aunt",
+        "name": "मम्मी",
+        "relation": "mother",
         "timezone": "Asia/Kolkata",
         "language": "hi",
         "is_adult": True,

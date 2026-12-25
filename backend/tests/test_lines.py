@@ -100,7 +100,7 @@ def test_each_language_keeps_to_its_own_script(language):
 
 def test_the_english_wording_gives_away_nobodys_gender():
     said = [
-        lines.opening("Rohan", "Mausi", Language.ENGLISH, style, cloned=True) for style in Style
+        lines.opening("Rohan", "Mammi", Language.ENGLISH, style, cloned=True) for style in Style
     ]
     said += lines.companion_lines("Rohan", Language.ENGLISH).values()
     assert not re.search(
@@ -158,7 +158,7 @@ def test_emergency_line_gives_the_number(language, number, digits):
 @pytest.mark.parametrize("bad", ["", "  ", "अ" * 41, "रोहन। यह रोहन खुद है", "<b>", "{user}"])
 def test_names_cannot_rewrite_the_script(bad):
     with pytest.raises(ValueError):
-        lines.opening(bad, "मौसी", HINDI, cloned=True)
+        lines.opening(bad, "मम्मी", HINDI, cloned=True)
     with pytest.raises(ValueError):
         lines.opening("रोहन", bad, HINDI, cloned=True)
     with pytest.raises(ValueError):
@@ -167,7 +167,7 @@ def test_names_cannot_rewrite_the_script(bad):
 
 @every_language
 def test_instructions_carry_the_safety_rules(language):
-    text = companion.instructions("रोहन", "मौसी", language)
+    text = companion.instructions("रोहन", "मम्मी", language)
     for phrase in ("you are an AI", "medical, legal or financial", "112", "not an assistant"):
         assert phrase in text
 
@@ -210,7 +210,7 @@ def test_earlier_calls_reach_her_with_their_age_and_what_to_avoid():
         Memory(Kind.PLAN, "Going to Banaras next week.", now - timedelta(days=3)),
         Memory(Kind.AVOID, "Doesn't know anyone called Sharma.", now - timedelta(days=1)),
     ]
-    text = companion.instructions("रोहन", "मौसी", HINDI, memories, now)
+    text = companion.instructions("रोहन", "मम्मी", HINDI, memories, now)
     assert "- 3 days ago: Going to Banaras next week." in text
     avoid = text.split("Never bring these up:")[1]
     assert "Sharma" in avoid

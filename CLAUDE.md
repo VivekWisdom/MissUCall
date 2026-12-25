@@ -83,4 +83,5 @@ Each rule needs an automated test.
 - `core/age.py` holds the age groups. They only set where a call starts: speaking slower and waiting longer are saved for each person. The groups in `web/lib/people.ts` must match.
 - Under 18, the companion never chats and no mood is noted. `Flow(may_chat=...)` decides it. An edit that crosses 18 clears their consent, because they agreed to something else.
 - On the landing page `--drop` moves the string and Jumbo together, so Jumbo is always gone once the string is tight. Don't animate one without the other.
+- Commits here use the private GitHub address set in this repo's git config. Never commit with another email.
 - Never backdate or pad commits.

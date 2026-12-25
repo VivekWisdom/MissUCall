@@ -14,18 +14,18 @@ type About = {
 export const CALL_LANGUAGE: Record<CallLanguage, About> = {
   hi: {
     you: "रोहन",
-    them: "मौसी",
+    them: "मम्मी",
     yes: "हाँ, बोलो",
   },
   en: {
     you: "Rohan",
-    them: "Mausi",
+    them: "Mammi",
     yes: "Yes, go ahead",
   },
   bn: {
     isNew: true,
     you: "রোহন",
-    them: "মাসি",
+    them: "মাম্মি",
     yes: "হ্যাঁ, বলো",
   },
 };
