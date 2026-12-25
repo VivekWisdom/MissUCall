@@ -10,6 +10,7 @@ import { type Mood, type Recap, RecapBody } from "@/components/recap-body";
 import { Loading } from "@/components/loading";
 import { useWords } from "@/components/screens";
 import { ApiError, api, useLoad } from "@/lib/api";
+import { langOf } from "@/lib/languages";
 import { lastTalked, type Person, relationInside } from "@/lib/people";
 import { dayAndMonth } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
@@ -148,7 +149,7 @@ export function PersonScreen({ id }: { id: string }) {
           <ul className="flex flex-col gap-3 text-xl">
             {stories.map(({ text, when }) => (
               <li key={text}>
-                <span lang="en">{text}</span> <span className={hint}>{day(when)}</span>
+                <span lang={langOf(text)}>{text}</span> <span className={hint}>{day(when)}</span>
               </li>
             ))}
           </ul>

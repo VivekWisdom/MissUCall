@@ -43,7 +43,7 @@ function mentioned(sentence: (...values: string[]) => unknown, values: string[])
 
 const NOT_WORDS = ["language", "locale"];
 // Said only where it is needed: the language is new, and notes are written in English.
-const NOT_IN_ENGLISH = ["choice.isNew", "writtenInEnglish"];
+const NOT_IN_ENGLISH = ["choice.isNew", "translated"];
 
 test("a language file has every text and no other", () => {
   for (const language of FLAT) {

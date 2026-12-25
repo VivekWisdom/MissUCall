@@ -33,8 +33,8 @@ export const en = {
   or: ", or ",
   /** `hour` is from 0 to 23, and `time` is what a 12-hour clock shows, such as "6:30". */
   clock: (hour: number, time: string) => `${time} ${hour < 12 ? "AM" : "PM"}`,
-  /** Shown above text a model wrote in English. Empty when that needs no saying. */
-  writtenInEnglish: "",
+  /** Shown with text that a model translated. Empty in English, which is what notes are kept in. */
+  translated: "",
 
   choice: {
     label: "Language of the app",
@@ -532,7 +532,7 @@ export const en = {
   keepIt: "Keep it",
 
   settings: {
-    appHint: "For the words on your screens. Calls have their own language, for each person.",
+    appHint: "For your screens, and the notes after a call. Calls have their own language, for each person.",
     calls: "Languages of calls",
     callsHint: "What the AI speaks on their next call.",
     callsWith: (name: string) => `Calls with ${name}`,

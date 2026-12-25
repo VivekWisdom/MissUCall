@@ -53,7 +53,7 @@ const NEVER: string[] = [
 const HANDLERS: [string, string, string][] = [
   [
     "Sarvam",
-    "Its AI models hear the call, speak, chat and write the notes, so it receives the sound, the words, the names and earlier notes. It also makes and holds the copy of your voice.",
+    "Its AI models hear the call, speak, chat, write the notes and translate them, so it receives the sound, the words, the names and earlier notes. It also makes and holds the copy of your voice.",
     "https://www.sarvam.ai/privacy-policy",
   ],
   [

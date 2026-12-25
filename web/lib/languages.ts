@@ -23,6 +23,11 @@ export function isLanguage(value: unknown): value is Language {
   return typeof value === "string" && Object.hasOwn(LANGUAGES, value);
 }
 
+/** For text from a call: a line that couldn't be translated is still in English. */
+export function langOf(text: string) {
+  return /[\u0900-\u0d7f]/.test(text) ? undefined : "en";
+}
+
 /** What browsers call it. Sarvam's code for Odia is its own. */
 export function htmlLang(language: Language) {
   return language === "od" ? "or" : language;

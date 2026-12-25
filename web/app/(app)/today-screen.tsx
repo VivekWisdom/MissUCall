@@ -8,6 +8,7 @@ import { GoodToday } from "@/components/good-today";
 import { Loading } from "@/components/loading";
 import { useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
+import { langOf } from "@/lib/languages";
 import type { Person } from "@/lib/people";
 import { danger, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import type { Words } from "@/lib/words";
@@ -128,10 +129,10 @@ export function TodayScreen() {
         </p>
         {question && !urgent && (
           <div className="border-l-4 border-accent pl-4">
-            <p lang="en" className="text-2xl font-semibold">
+            <p lang={langOf(question)} className="text-2xl font-semibold">
               {question}
             </p>
-            {words.writtenInEnglish && <p className={hint}>{words.writtenInEnglish}</p>}
+            {words.translated && <p className={hint}>{words.translated}</p>}
           </div>
         )}
         {!calling && !urgent && !person.is_practice && <GoodToday person={person} />}

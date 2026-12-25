@@ -63,7 +63,7 @@ export const NOT_YET: [string, string][] = [
   ],
   [
     "Most of the languages are new.",
-    "No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. Recap notes are always in English.",
+    "No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. An AI translates the recap notes, so expect mistakes.",
   ],
   ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
   [
@@ -93,6 +93,7 @@ export const SARVAM: [string, string][] = [
     "Prism",
     "Reads every reply for “stop calling me”, an emergency or “I’m busy”. Checks each note for anything private, and works out the mood.",
   ],
-  ["Sarvam 105B", "Holds Jumbo’s side of the chat, then writes the notes for your recap."],
+  ["Sarvam 105B", "Holds Jumbo’s side of the chat, then writes the notes for your recap and puts them in your language."],
+  ["Sarvam Translate", "Puts “call me at seven” into your language."],
   ["Bulbul v4 Flash", "Jumbo’s voice."],
 ];

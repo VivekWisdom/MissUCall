@@ -1,4 +1,5 @@
 import { hint } from "@/lib/ui";
+import { langOf } from "@/lib/languages";
 import { clockIn, dateIn, dateText, ownZone } from "@/lib/times";
 import type { Words } from "@/lib/words";
 import { useWords } from "./screens";
@@ -50,7 +51,7 @@ export function RecapBody({ recap, person, past }: Props) {
   return (
     <div className="flex flex-col gap-7">
       {empty && <p className="text-xl">{t.recap.empty}</p>}
-      {written && t.writtenInEnglish && <p className={hint}>{t.writtenInEnglish}</p>}
+      {written && t.translated && <p className={hint}>{t.translated}</p>}
       {recap.call_today && (
         <p className="text-xl font-semibold text-accent">
           {t.recap.callToday(person)}
@@ -61,7 +62,7 @@ export function RecapBody({ recap, person, past }: Props) {
           <h2 className={heading}>{t.recap.mood}</h2>
           <p className="text-3xl font-semibold">{t.moods[recap.mood]}</p>
           <p className="text-xl">
-            {reason ? t.recap.reasons[reason] : <span lang="en">{recap.mood_reason}</span>}
+            {reason ? t.recap.reasons[reason] : <span lang={langOf(recap.mood_reason ?? "")}>{recap.mood_reason}</span>}
           </p>
           {recap.trend.length > 0 && (
             <p className="mt-1 text-lg text-muted">
@@ -76,7 +77,7 @@ export function RecapBody({ recap, person, past }: Props) {
         <section>
           <h2 className={heading}>{t.recap.message}</h2>
           {messages.map((note) => (
-            <p key={note.text} lang="en" className="text-xl">
+            <p key={note.text} lang={langOf(note.text)} className="text-xl">
               {note.text}
             </p>
           ))}
@@ -87,7 +88,7 @@ export function RecapBody({ recap, person, past }: Props) {
           <h2 className={heading}>{t.recap.shared}</h2>
           <ul className="flex flex-col gap-2 text-xl">
             {others.map((note) => (
-              <li key={note.text} lang="en">{note.text}</li>
+              <li key={note.text} lang={langOf(note.text)}>{note.text}</li>
             ))}
           </ul>
         </section>
@@ -95,7 +96,7 @@ export function RecapBody({ recap, person, past }: Props) {
       {recap.question && (
         <section>
           <h2 className={heading}>{t.recap.nextTime}</h2>
-          <p lang="en" className="text-xl">
+          <p lang={langOf(recap.question)} className="text-xl">
             {recap.question}
           </p>
         </section>
