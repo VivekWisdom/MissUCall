@@ -8,6 +8,7 @@ from datetime import datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+import aiohttp
 from livekit import api, rtc
 from livekit.agents import (
     Agent,
@@ -46,6 +47,8 @@ AFTER_LINE_SECONDS = 0.3  # gap before answering something said over a fixed lin
 OVERLAPPED_ANSWER_SECONDS = 1.0  # a "हाँ" this close to the end of our question answers it
 LAST_WORDS_SECONDS = 8  # how long our goodbye waits for them to finish a sentence
 SAVE_TRIES = 5
+PUBLISH_SECONDS = 1.5  # speech waits for this, so a slow answer is given up on
+PUBLISH_TRIES = 2
 SAMPLE_RATE = 24000
 # Silence that ends a turn. Saaras waits 1000 ms by default, which was over half the delay the
 # caller heard. Lower is faster still, but cuts off people who pause mid-sentence.
@@ -252,8 +255,14 @@ class Call:
 
     async def open(self) -> None:
         await self.publish(CallStatus(State.OPENING))
-        await self.play(Line.OPENING)  # can't be talked over or skipped
-        self.dispatch(Event.OPENING_DONE)
+        try:
+            await self.play(Line.OPENING)  # can't be talked over or skipped
+        except (RuntimeError, TimeoutError) as error:
+            # Nobody may be asked anything before the disclosure, so say sorry and hang up.
+            logger.warning("the opening hit %s", type(error).__name__)
+            self.dispatch(Event.SERVICE_ERROR)
+        else:
+            self.dispatch(Event.OPENING_DONE)
         self.disclosed.set()
 
     async def perform(self, move: Move) -> None:
@@ -319,9 +328,16 @@ class Call:
         await asyncio.wait_for(speech.wait_for_playout(), timeout=25)
 
     async def publish(self, status: CallStatus) -> None:
-        await self.ctx.api.room.update_room_metadata(
-            api.UpdateRoomMetadataRequest(room=self.ctx.room.name, metadata=status.dump())
-        )
+        """Tell the user's page. Never raises: the person on the line comes first."""
+        wanted = api.UpdateRoomMetadataRequest(room=self.ctx.room.name, metadata=status.dump())
+        for attempt in range(PUBLISH_TRIES):
+            try:
+                update = self.ctx.api.room.update_room_metadata(wanted)
+                await asyncio.wait_for(update, timeout=PUBLISH_SECONDS)
+                return
+            except (TimeoutError, aiohttp.ClientError, api.ServerError) as error:
+                name = type(error).__name__
+                logger.warning("status %s, attempt %d hit %s", status.state, attempt + 1, name)
 
     async def leave(self, *, hang_up: bool = True) -> None:
         """The AI goes. When connecting two people, their call carries on without it."""

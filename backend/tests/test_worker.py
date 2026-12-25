@@ -5,11 +5,13 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
+import aiohttp
 import pytest
+from livekit import api
 from livekit.agents import StopResponse, llm
 
 from missucall import store
-from missucall.core.flow import Event, Flow, Outcome, State
+from missucall.core.flow import Event, Flow, Line, Outcome, State
 from missucall.core.language import Language
 from missucall.sarvam import prism
 from missucall.worker import agent
@@ -281,3 +283,42 @@ def test_the_call_follows_the_persons_language(monkeypatch, language, says):
     made = asyncio.run(make("रोहन"))
     assert (made.session, made.user_name) == (language, says)
     assert asyncio.run(make("शीला")).user_name == "शीला"
+
+
+@pytest.mark.parametrize("trouble", ["hangs", "drops", "refuses"])
+def test_the_opening_plays_even_if_the_status_cannot_be_shown(call, monkeypatch, trouble):
+    """Otherwise the person hears silence. The same goes for the line that says to call 112."""
+    monkeypatch.setattr(agent, "PUBLISH_SECONDS", 0.01)
+    tries, played = [], []
+
+    async def update(_request):
+        tries.append(trouble)
+        if trouble == "hangs":
+            await asyncio.sleep(60)
+        raise (
+            aiohttp.ClientError
+            if trouble == "drops"
+            else api.ServerError("internal", "x", status=500)
+        )
+
+    async def play(line):
+        played.append(line)
+
+    room = SimpleNamespace(update_room_metadata=update)
+    call.ctx = SimpleNamespace(api=SimpleNamespace(room=room), room=SimpleNamespace(name="call-x"))
+    call.play = play
+    asyncio.run(call.open())
+    assert played == [Line.OPENING] and len(tries) == agent.PUBLISH_TRIES
+    assert call.flow.state is State.CHECKING_THEM
+
+
+def test_if_the_opening_cannot_play_the_call_ends_and_nothing_is_asked(call):
+    async def publish(_status):
+        pass
+
+    async def play(_line):
+        raise TimeoutError
+
+    call.publish, call.play = publish, play
+    asyncio.run(call.open())
+    assert (call.flow.state, call.flow.outcome) == (State.ENDED, Outcome.FAILED)
