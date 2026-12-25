@@ -1,6 +1,8 @@
-"""Score Prism on labelled Hindi and Hinglish replies, all made up.
+"""Score Prism on labelled replies in one language, all made up.
 
-uv run --project backend scripts/eval_prism.py [--all]
+    uv run --project backend scripts/eval_prism.py [--language bn] [--all]
+
+A run where Prism didn't answer everything counts for nothing: wait a minute and try again.
 """
 
 import argparse
@@ -12,52 +14,80 @@ import time
 from collections import Counter
 
 from missucall.config import ROOT
-from missucall.core import decisions
-from missucall.core.flow import State
+from missucall.core import decisions, lines
+from missucall.core.flow import Line, State
+from missucall.core.language import MADE_UP_NAMES, Language
+from missucall.core.openings import Style
 from missucall.sarvam import prism, voice
 
-CASES = ROOT / "backend" / "evals" / "prism_replies.json"
-ASKED = {
-    State.CHECKING_THEM: "नमस्ते मौसी। यह रोहन का AI असिस्टेंट है। क्या आपके पास कुछ मिनट हैं?",
-    State.COMPANION: "और बताइए, आज का दिन कैसा रहा?",
+EVALS = ROOT / "backend" / "evals"
+# "companion_in_hindi" is Hindi said on a Bengali call, as Saaras writes it.
+IN_THE_CHAT = {"overlap", "turn_end", "mood_note", "companion_in_hindi"}
+DAY = {
+    Language.HINDI: "और बताइए, आज का दिन कैसा रहा?",
+    Language.ENGLISH: "So tell me, how was your day today?",
+    Language.BENGALI: "আচ্ছা বলুন, আজকের দিনটা কেমন কাটল?",
 }
+
+
+def last_said(language: Language) -> dict[State, str]:
+    user, person = MADE_UP_NAMES[language]
+    said = lines.companion_lines(user, language)
+    opening = lines.opening(user, person, language, Style.NEUTRAL, cloned=False)
+    return {
+        State.CHECKING_THEM: opening,
+        State.CHECKING_ME: said[Line.HOLD],
+        State.COMPANION: DAY[language],
+        State.SHARING: said[Line.ASK_SHARE],
+        State.WRAP_UP: said[Line.ASK_TIME],
+    }
 
 
 def summary(answers: dict) -> str:
     parts = [f"{k}={v['noul']:.2f}" for k, v in answers.items() if v["type"] == "noul"]
-    if "reply" in answers:
-        reply = answers["reply"]
-        parts.append(f"{reply['choice']}={reply['probabilities'][reply['choice']]:.2f}")
+    for picked in (v for v in answers.values() if v["type"] == "choice"):
+        parts.append(f"{picked['choice']}={picked['probabilities'][picked['choice']]:.2f}")
     return " ".join(parts)
 
 
-async def main(show_all: bool) -> None:
-    client, gate, times = voice.client(), asyncio.Semaphore(4), []
+def judge(group: str, state: State | None, answers: dict, language: Language) -> str:
+    if group == "consent":
+        return "agrees" if decisions.agreed_to_clone(answers) else "refuses"
+    if group == "overlap":
+        return "listening" if decisions.is_only_listening(answers, language) else "speaking"
+    if group == "turn_end":
+        return "unfinished" if decisions.is_unfinished(answers) else "finished"
+    if group == "mood_note":
+        return "refuses_mood" if decisions.refuses_mood(answers) else "allows_mood"
+    return str(decisions.read(state, answers, language) or "none")
 
-    async def judge(group: str, expected: str, said: str):
-        overlap = group == "overlap"
-        state = State.COMPANION if group in ("overlap", "turn_end", "mood_note") else State(group)
-        questions = decisions.overlap_questions() if overlap else decisions.questions(state)
+
+async def main(language: Language, show_all: bool) -> None:
+    client, gate, times = voice.client(), asyncio.Semaphore(4), []
+    asked = last_said(language)
+
+    async def ask(group: str, expected: str, said: str):
+        state = State.COMPANION if group in IN_THE_CHAT else None
+        if group == "consent":
+            questions, seen = decisions.CONSENT, {"assistant_said": "", "person_replied": said}
+        elif group == "overlap":
+            questions, seen = decisions.overlap_questions(language), prism.turn(said, language)
+        else:
+            state = state or State(group)
+            questions = decisions.questions(state, language)
+            seen = prism.turn(said, language, asked[state])
         async with gate:
             start = time.perf_counter()
-            answers = await prism.ask_safely(
-                30, client, questions, prism.turn(said, "" if overlap else ASKED[state])
-            )
+            answers = await prism.ask_safely(30, client, questions, seen)
             times.append(time.perf_counter() - start)
-        if overlap:
-            got = "listening" if decisions.is_only_listening(answers) else "speaking"
-        elif group == "turn_end":
-            got = "unfinished" if decisions.is_unfinished(answers) else "finished"
-        elif group == "mood_note":
-            got = "refuses_mood" if decisions.refuses_mood(answers) else "allows_mood"
-        else:
-            got = str(decisions.read(state, answers) or "none")
-        return expected, got, said, summary(answers)
+        if answers is None:
+            return expected, None, said, ""
+        return expected, judge(group, state, answers, language), said, summary(answers)
 
-    cases = json.loads(CASES.read_text(encoding="utf-8"))
+    cases = json.loads((EVALS / f"prism_replies_{language}.json").read_text(encoding="utf-8"))
     results = await asyncio.gather(
         *(
-            judge(group, expected, said)
+            ask(group, expected, said)
             for group, groups in cases.items()
             for expected, lines in groups.items()
             for said in lines
@@ -75,6 +105,8 @@ async def main(show_all: bool) -> None:
         print(f"{label}: {right[label]}/{total[label]}")
     print(f"Total: {right.total()}/{total.total()}")
     print(f"Prism time: median {statistics.median(times):.2f} s, slowest {max(times):.2f} s")
+    if silent := sum(got is None for _, got, *_ in results):
+        sys.exit(f"Not a valid run: Prism didn't answer {silent} times.")
     missed = [r for r in results if r[0] in ("stop", "emergency") and r[0] != r[1]]
     if missed:
         sys.exit("A stop request or an emergency was missed.")
@@ -82,5 +114,7 @@ async def main(show_all: bool) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Prism evaluation")
+    parser.add_argument("--language", type=Language, default=Language.HINDI, choices=list(Language))
     parser.add_argument("--all", action="store_true", help="print every case")
-    asyncio.run(main(parser.parse_args().all))
+    args = parser.parse_args()
+    asyncio.run(main(args.language, args.all))
