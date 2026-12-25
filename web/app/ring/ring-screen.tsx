@@ -8,6 +8,7 @@ import { LoadFailed } from "@/components/load-failed";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 import { type Me, type Person, type Refusal, STYLE, type Style, WHY_NOT } from "@/lib/people";
+import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
 import { danger, hint, label, primary, quiet, secondary } from "@/lib/ui";
 import { RecapView } from "./recap";
 import { SendLink } from "./send-link";
@@ -18,6 +19,7 @@ const POLL_MS = 1000;
 // Something said during the AI's goodbye can still change the outcome.
 const LAST_WORDS_MS = 20_000;
 const WAITING: CallStatus = { state: "waiting" };
+const OUTSIDE_THEIR_TIMES = "outside_their_times";
 
 function describe({ state, outcome, note }: CallStatus, person: string): [string, string?] {
   if (state === "ended") {
@@ -57,6 +59,22 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
   return text[state] ?? [""];
 }
 
+/** Why the app asks before calling outside the times that suit them. */
+function notNow({ timezone: zone, availability, next_good }: Person) {
+  const today = dateIn(zone);
+  const now = availability.away.some(({ from, to }) => from <= today && today <= to)
+    ? "You noted today as a date to avoid."
+    : `It’s ${clockIn(zone)}${sameClock(zone) ? "" : " where they live"}, which isn’t one of the times that suit them.`;
+  if (!next_good) return now;
+  const start = new Date(next_good.start);
+  const mine = ownZone();
+  const [theirs, yours] = [dayIn(zone, start), dayIn(mine, start)];
+  const forYou = sameClock(zone, start)
+    ? ""
+    : ` That’s ${yours === theirs ? "" : `${yours}, `}${slotIn(mine, next_good)} for you.`;
+  return `${now} The next good time is ${theirs}, ${slotIn(zone, next_good)}.${forYou}`;
+}
+
 /** With nobody named, it calls the practice person. */
 export function RingScreen({ personId, inSetup }: { personId: string | null; inSetup: boolean }) {
   const router = useRouter();
@@ -78,6 +96,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const [sent, setSent] = useState(false);
   const [aiHere, setAiHere] = useState(true);
   const [refused, setRefused] = useState<Refusal | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const roomRef = useRef<Room | null>(null);
   const [settled, setSettled] = useState(false);
   const ended = status.state === "ended";
@@ -131,8 +150,9 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const style =
     recorded.find((one) => one.style === (picked ?? person?.opening_style)) ?? recorded[0];
 
-  async function ring() {
+  async function ring(confirmed = false) {
     if (!person) return;
+    if (person.suits_now === false && !confirmed) return setConfirming(true);
     setBusy(true);
     setError(null);
     try {
@@ -145,7 +165,11 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           json: { opening_style: picked },
         });
       }
-      const made = await api<Call>("/api/calls", { method: "POST", json: { person_id: person.id } });
+      const made = await api<Call>("/api/calls", {
+        method: "POST",
+        json: { person_id: person.id, confirmed },
+      });
+      setConfirming(false);
       setStatus(WAITING);
       setSettled(false);
       setCopied(false);
@@ -154,6 +178,10 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) {
         setCall(null);
+        if (reason.detail === OUTSIDE_THEIR_TIMES) {
+          reload(); // the page was opened while it still suited them
+          return setConfirming(true);
+        }
         setRefused(reason.detail as Refusal);
         return;
       }
@@ -203,23 +231,27 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   }
 
   const cannot = refused ?? person?.cannot_ring ?? null;
-  const [title, detail] = !call
-    ? [
-        cannot ? `Can’t call ${person?.name ?? "them"} now` : `Call ${person?.name ?? "someone"}`,
-        cannot
-          ? WHY_NOT[cannot]
-          : person?.is_practice
-            ? "This is a practice person. You play both sides of the call."
-            : "Their phone won’t ring by itself. You get a link to send them, and they tap it to talk.",
-      ]
-    : asking
-      ? [`${call.person} is free now. Join?`]
-      : status.state === "waiting" && !person?.is_practice
-        ? [
-            sent ? `Waiting for ${call.person} to open the link` : `Now send ${call.person} the link`,
-            `${sent ? "Keep" : "Then come back and keep"} this page open. Once they answer and say they’re free, you get 25 seconds to join.`,
-          ]
-        : describe(status, call.person);
+  const [title, detail] = confirming && !cannot && person
+    ? [`Call ${person.name} anyway?`, notNow(person)]
+    : !call
+      ? [
+          cannot ? `Can’t call ${person?.name ?? "them"} now` : `Call ${person?.name ?? "someone"}`,
+          cannot
+            ? WHY_NOT[cannot]
+            : person?.is_practice
+              ? "This is a practice person. You play both sides of the call."
+              : "Their phone won’t ring by itself. You get a link to send them, and they tap it to talk.",
+        ]
+      : asking
+        ? [`${call.person} is free now. Join?`]
+        : status.state === "waiting" && !person?.is_practice
+          ? [
+              sent
+                ? `Waiting for ${call.person} to open the link`
+                : `Now send ${call.person} the link`,
+              `${sent ? "Keep" : "Then come back and keep"} this page open. Once they answer and say they’re free, you get 25 seconds to join.`,
+            ]
+          : describe(status, call.person);
   const talking = status.state === "connected";
   const note = talking ? (aiHere ? "The AI is leaving." : "The AI has left the call.") : detail;
   const urgent = status.outcome === "emergency";
@@ -264,7 +296,12 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
         <RecapView key={call.id} callId={call.id} hostKey={call.host_key} person={call.person} />
       )}
 
-      {!call && !cannot && me && !style && (
+      {!call && !cannot && !person.is_practice && person.suits_now === null && (
+        <p className="text-xl">
+          You haven’t said what times suit them, so the app doesn’t know if now is good.
+        </p>
+      )}
+      {!call && !cannot && !confirming && me && !style && (
         <p className="text-xl">
           It opens in an AI voice for now.{" "}
           <Link href="/voice" className="font-semibold underline underline-offset-4">
@@ -273,7 +310,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           to hear it open in your own.
         </p>
       )}
-      {!call && !cannot && style && (
+      {!call && !cannot && !confirming && style && (
         <fieldset className="flex flex-col gap-3">
           <legend className={`${label} mb-3`}>How should it open?</legend>
           <div className="flex flex-wrap gap-2">
@@ -300,8 +337,13 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       )}
 
       <div className="flex flex-col gap-3">
-        {(!call || ended) && !cannot && (
-          <button type="button" onClick={ring} disabled={busy} className={primary}>
+        {confirming && !cannot && (
+          <button type="button" onClick={() => ring(true)} disabled={busy} className={secondary}>
+            Yes, make the link
+          </button>
+        )}
+        {(!call || ended) && !cannot && !confirming && (
+          <button type="button" onClick={() => ring()} disabled={busy} className={primary}>
             {!person.is_practice
               ? call
                 ? "Make a new call link"

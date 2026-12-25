@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
 import { ApiError, api, useLoad } from "@/lib/api";
+import { GoodToday } from "@/components/good-today";
 import { type Person, WHY_NOT } from "@/lib/people";
 import { danger, hint, primary, quiet, secondary, title } from "@/lib/ui";
 
@@ -133,9 +134,7 @@ export function TodayScreen() {
         {question && !urgent && (
           <p className="border-l-4 border-accent pl-4 text-2xl font-semibold">{question}</p>
         )}
-        {!calling && !urgent && person.good_time !== "any" && (
-          <p className={hint}>The {person.good_time} usually suits them.</p>
-        )}
+        {!calling && !urgent && !person.is_practice && <GoodToday person={person} />}
         {person.is_practice && suggestion.reason !== "never" && !calling && (
           <p className={hint}>This is a practice person. You play both sides.</p>
         )}

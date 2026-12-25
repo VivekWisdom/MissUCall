@@ -1,3 +1,5 @@
+import type { Slot, Times } from "./times";
+
 export type Style = "warm" | "neutral" | "happy" | "expressive" | "sad";
 export type Refusal = "stopped" | "no_consent" | "outside_hours";
 
@@ -9,7 +11,11 @@ export type Person = {
   is_adult: boolean;
   is_practice: boolean;
   every_days: number;
-  good_time: "any" | "morning" | "afternoon" | "evening";
+  availability: Times;
+  /** null when the user hasn't said, or for the practice person. */
+  suits_now: boolean | null;
+  good_today: Slot[] | null;
+  next_good: Slot | null;
   opening_style: Style;
   mood_enabled: boolean;
   mood_refused: boolean;

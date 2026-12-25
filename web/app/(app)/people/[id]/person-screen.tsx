@@ -11,10 +11,12 @@ import { ApiError, api, useLoad } from "@/lib/api";
 import { lastTalked, type Person, WHY_NOT } from "@/lib/people";
 import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../person-form";
+import { type BetterTime, TheirTimes } from "./their-times";
 
 type Detail = Person & {
   recaps: (Recap & { id: string; created_at: string; is_sample: boolean })[];
   trend: Mood[];
+  better_time: BetterTime | null;
 };
 
 function day(iso: string) {
@@ -105,6 +107,23 @@ export function PersonScreen({ id }: { id: string }) {
           </button>
         )}
       </div>
+
+      {!person.is_practice && !person.stopped && (
+        <TheirTimes
+          person={person}
+          better={person.better_time}
+          busy={busy}
+          onSave={(availability, then) =>
+            send(
+              () => api(path, { method: "PATCH", json: { availability } }),
+              () => {
+                then?.();
+                reload();
+              },
+            )
+          }
+        />
+      )}
 
       {person.trend.length > 0 && (
         <section className="flex flex-col gap-1">

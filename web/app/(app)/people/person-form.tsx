@@ -1,8 +1,19 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useSyncExternalStore } from "react";
+import { TimesEditor } from "@/components/times-editor";
 import { useLoad } from "@/lib/api";
 import { capitalise, type Me, type Person, RELATIONS, STYLE, type Style } from "@/lib/people";
+import {
+  clockIn,
+  INDIA,
+  NO_TIMES,
+  ownZone,
+  problemWith,
+  sameClock,
+  type Times,
+  zoneName,
+} from "@/lib/times";
 import { field, hint, label, primary } from "@/lib/ui";
 
 const OTHER = "other";
@@ -22,6 +33,14 @@ type Props = {
   short?: boolean;
   onSubmit: (values: Record<string, unknown>) => void;
 };
+
+const never = () => () => {};
+
+function zoneText(zone: string, mine: string | null) {
+  const place = zone === INDIA ? "India" : "Where you are";
+  const both = zone === INDIA && zone === mine ? ", same as you" : "";
+  return `${place}${both} (${zone.replaceAll("_", " ")})`;
+}
 
 function Row({
   name,
@@ -52,7 +71,17 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
   const choices = EVERY.some(([count]) => count === every)
     ? EVERY
     : [...EVERY, [every, `Every ${every} days`] as [number, string]];
-  const zones = [...new Set(["Asia/Kolkata", ...Intl.supportedValuesOf("timeZone")])];
+  // Known only in the browser, so the page made beforehand leaves it out.
+  const mine = useSyncExternalStore(never, ownZone, () => null);
+  const [zone, setZone] = useState(person?.timezone ?? "");
+  const likely = [...new Set([mine, INDIA].filter((one) => one !== null))];
+  const zones = [
+    ...new Set([...Intl.supportedValuesOf("timeZone").map(zoneName), ...(zone ? [zone] : [])]),
+  ].sort();
+  const [times, setTimes] = useState<Times>(NO_TIMES);
+  const [problem, setProblem] = useState<string | null>(null);
+  // Once they're added, their page has a place for these.
+  const asksTimes = !short && !person;
   const chosen = me?.styles.find((one) => one.style === style);
 
   function send(event: FormEvent<HTMLFormElement>) {
@@ -62,12 +91,17 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
       name: form.get("name"),
       relation: relation === OTHER ? form.get("relation") : relation,
       is_adult: adult === "true",
-      timezone: form.get("timezone"),
+      timezone: zone,
     };
     if (!short) {
       values.every_days = Number(form.get("every_days"));
-      values.good_time = form.get("good_time");
       values.opening_style = style;
+    }
+    if (asksTimes) {
+      const found = problemWith(times);
+      setProblem(found);
+      if (found) return;
+      values.availability = times;
     }
     if (form.get("last_talked_on")) values.last_talked_on = form.get("last_talked_on");
     if (adult === "true" && !person?.mood_refused) {
@@ -149,29 +183,56 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
               ))}
             </select>
           </Row>
-          <Row name="What time suits them?">
-            <select name="good_time" defaultValue={person?.good_time ?? "any"} className={field}>
-              <option value="any">Any time</option>
-              <option value="morning">Morning</option>
-              <option value="afternoon">Afternoon</option>
-              <option value="evening">Evening</option>
-            </select>
-          </Row>
         </>
       )}
-      <Row name="Their time zone">
+      <Row
+        name="Their time zone"
+        note={zone && mine && !sameClock(zone) ? `It’s ${clockIn(zone)} there now.` : undefined}
+      >
         <select
-          name="timezone"
-          defaultValue={person?.timezone ?? "Asia/Kolkata"}
+          required
+          value={zone}
+          onChange={(event) => setZone(event.target.value)}
           className={field}
         >
-          {zones.map((zone) => (
-            <option key={zone} value={zone}>
-              {zone.replaceAll("_", " ")}
-            </option>
-          ))}
+          <option value="" disabled>
+            Choose where they live
+          </option>
+          <optgroup label="Likely">
+            {likely.map((one) => (
+              <option key={one} value={one}>
+                {zoneText(one, mine)}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="All">
+            {zones
+              .filter((one) => !likely.includes(one))
+              .map((one) => (
+                <option key={one} value={one}>
+                  {one.replaceAll("_", " ")}
+                </option>
+              ))}
+          </optgroup>
         </select>
       </Row>
+      {short && (
+        <p className={hint}>You can add the times that suit them later, on their page.</p>
+      )}
+      {asksTimes && (
+        <fieldset className="flex min-w-0 flex-col gap-4">
+          <legend className={`${label} mb-2`}>When suits them?</legend>
+          <TimesEditor
+            value={times}
+            onChange={(changed) => {
+              setTimes(changed);
+              setProblem(null);
+            }}
+            zone={zone}
+          />
+          <p className={hint}>Not sure yet? Leave this empty and add their times later.</p>
+        </fieldset>
+      )}
       {!short && (
         <>
           <Row
@@ -213,6 +274,11 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
             </span>
           </label>
         ))}
+      {problem && (
+        <p role="alert" className="text-xl text-danger">
+          {problem}
+        </p>
+      )}
       <button type="submit" disabled={busy} className={primary}>
         {submit}
       </button>
