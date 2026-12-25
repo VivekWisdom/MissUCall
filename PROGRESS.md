@@ -31,6 +31,7 @@
 - 20 live scenarios pass (`scripts/live_calls.py`), including two calls in a row where the second uses the first.
 - Replies take about 1.5 s as heard. The recap is ready 1 to 2 s after a call, or about 7 s after hanging up suddenly.
 - Prism gets 149 of 153 made-up replies right, with no missed stop request or emergency.
+- In English it gets 216 of 222, again with none missed, and nine live scenarios pass. In Bengali it gets 272 of 281, with one stop request missed.
 - Recaps: 51 of 57 made-up conversations came out clean, and nothing private got through. The misses were a dropped note, or a note meant only for Meera shown to the user.
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
 - When someone cuts in, she stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
@@ -49,7 +50,7 @@
 - The daily clean-up works when called, but hasn't been seen running on its schedule yet.
 - "What time suits them" is only a hint. It starts at "Any time", and nothing checks it before a call (M11).
 - A real person's phone doesn't ring. The user has to send them the call link, which works for an hour. Some wording in the app suggests otherwise.
-- Calls are in Hindi only.
+- Calls are in Hindi or English. Bengali is built but switched off (`OFFERED` in `core/language.py`): Bengali stop requests are caught, but one of 22 said in Hindi on a Bengali call was missed. No fluent speaker has checked the Bengali lines.
 - Deleting a real person and adding them again also clears their "stop calling me". Nothing identifies them until there is a phone number (planned in M6).
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.
 - Sarvam limits requests per minute. Several calls at once can slow the checks down.

@@ -12,8 +12,8 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Web checks | `cd web && pnpm lint && pnpm build` |
 | M0 voice test | `uv run --project backend scripts/m0_voice.py record`, then `run`, then `delete` |
 | Run a call | `scripts/dev.sh` starts the API, worker and web app; Ctrl+C stops them. Then open `/ring`. Add `--visitor` to see what a new visitor sees |
-| Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py` (needs the worker; makes and deletes its own test users) |
-| Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` |
+| Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py` (needs the worker; makes and deletes its own test users). Add `--language en` for English |
+| Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` (`--language en` or `bn` for the others; the same goes for the next two) |
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
 | Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
@@ -45,7 +45,7 @@ Each rule needs an automated test.
 - Sarvam's latest TTS model is confidential. Its ID lives only in `.env` as `SARVAM_EXPRESSIVE_TTS_MODEL`. Never write its name, ID or docs link in code, docs, commits, logs or the demo. Call it "Sarvam's latest TTS model".
 - The repo stays private until the user says otherwise.
 - LiveKit sessions must start with `record=False`, and interruptions must stay in `vad` mode. The defaults upload recordings and use a non-Sarvam model.
-- `core/flow.py` decides every move in a call. Models only supply answers. Thresholds live in `core/decisions.py`; after changing a question or threshold, rerun the Prism score.
+- `core/flow.py` decides every move in a call. Models only supply answers. Thresholds live in `core/decisions.py`; after changing a question or threshold, rerun the Prism score in every language it touches.
 - Put a yes/no question's full definition in `instructions`. Prism ignored `criteria` for them when tested.
 - Keep `discard_audio_if_uninterruptible=False` and `aec_warmup_duration=None`. The defaults mute the caller, so a stop request or an emergency would be lost.
 - The companion is company, not an assistant: no recipes, how-tos or suggestions. The user asked to keep it that way. She never asks again what they have already said, or about someone they don't know.
@@ -58,6 +58,8 @@ Each rule needs an automated test.
 - Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
 - Meera brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
 - Recap work runs in `after_call`, once the AI has left the room.
+- `core/language.py` lists the languages calls are offered in. One stays off while its Prism set misses any stop request or emergency. Bengali is off: a stop said in Hindi on a Bengali call can be missed.
+- Every fixed line exists in every language. A missing one fails a test. The Hindi wording stays as it is.
 - `core/openings.py` holds every opening. The voice and wording go together: one recording per style. All of them disclose the AI right after the greeting and end with the same question.
 - A voice is saved only after consent (ticked box and spoken sentence). Delete it at Sarvam before its row, so that a failure never hides a voice that still exists.
 - The person's own decisions (consent, stop, `mood_refused_at`) can't be set through `PersonEdit`. Consent is refused after a stop.

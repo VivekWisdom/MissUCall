@@ -177,7 +177,9 @@ The brief ruled out login. The user has since asked for it, so that people can c
 
 **Checks:** nobody can open another person's space, a signed-in visitor still has limits, signing out closes the space on that device, and deleting leaves nothing behind.
 
-## M10: more languages (planned)
+## M10: more languages (calls built, screens next)
+
+**Calls:** Hindi and English are on. Bengali works in live tests but is switched off, because a "stop calling me" said in Hindi on a Bengali call can be missed.
 
 Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 
