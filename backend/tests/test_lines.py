@@ -5,13 +5,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from missucall.core import companion, decisions, lines, openings
+from missucall.core import companion, lines
 from missucall.core.companion import Memory
 from missucall.core.flow import Line
 from missucall.core.language import MADE_UP_NAMES, Language
 from missucall.core.openings import Style, Voice, pick_voice
 from missucall.core.recap import Kind
-from missucall.sarvam import recap as recap_writer
+from missucall.core.words import CALL_WORDS
 from missucall.sarvam import voice
 
 HINDI = Language.HINDI
@@ -42,6 +42,54 @@ def test_every_opening_says_ai_right_after_the_greeting(language, style, cloned)
             "আপনার হাতে কি কয়েক মিনিট সময় আছে?",
             "রোহন-এর নিজের গলা",
         ),
+        Language.TAMIL: (
+            "வணக்கம்",
+            "இது ரோஹன் சார்பா பேசுற AI அசிஸ்டன்ட்",
+            "உங்களுக்கு சில நிமிஷம் நேரம் இருக்கா?",
+            "ரோஹன் குரல்லயே",
+        ),
+        Language.TELUGU: (
+            "నమస్కారం",
+            "ఇది రోహన్ తరఫున మాట్లాడే AI అసిస్టెంట్",
+            "మీకు కొన్ని నిమిషాలు సమయం ఉందా?",
+            "రోహన్ గొంతుతోనే",
+        ),
+        Language.KANNADA: (
+            "ನಮಸ್ಕಾರ",
+            "ಇದು ರೋಹನ್ ಅವರ AI ಅಸಿಸ್ಟೆಂಟ್",
+            "ನಿಮಗೆ ಕೆಲವು ನಿಮಿಷ ಸಮಯ ಇದೆಯಾ?",
+            "ಅವರದೇ ಧ್ವನಿಯಲ್ಲಿ",
+        ),
+        Language.MALAYALAM: (
+            "നമസ്കാരം",
+            "ഇത് രോഹൻ-ന്റെ AI അസിസ്റ്റന്റ് ആണ്",
+            "നിങ്ങൾക്ക് കുറച്ച് മിനിറ്റ് സമയമുണ്ടോ?",
+            "രോഹൻ-ന്റെ തന്നെ ശബ്ദത്തിലാണ്",
+        ),
+        Language.MARATHI: (
+            "नमस्कार",
+            "हा रोहनचा AI असिस्टंट आहे",
+            "तुमच्याकडे काही मिनिटं आहेत का?",
+            "रोहनच्याच आवाजात",
+        ),
+        Language.GUJARATI: (
+            "નમસ્તે",
+            "આ રોહનનો AI આસિસ્ટન્ટ છે",
+            "તમારી પાસે થોડી મિનિટ છે?",
+            "રોહનના જ અવાજમાં",
+        ),
+        Language.PUNJABI: (
+            "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ",
+            "ਇਹ ਰੋਹਨ ਦਾ AI ਅਸਿਸਟੈਂਟ ਹੈ",
+            "ਕੀ ਤੁਹਾਡੇ ਕੋਲ ਕੁਝ ਮਿੰਟ ਹਨ?",
+            "ਉਨ੍ਹਾਂ ਦੀ ਹੀ ਆਵਾਜ਼",
+        ),
+        Language.ODIA: (
+            "ନମସ୍କାର",
+            "ଏହା ରୋହନଙ୍କ AI ଆସିଷ୍ଟାଣ୍ଟ",
+            "ଆପଣଙ୍କ ପାଖରେ କିଛି ମିନିଟ୍ ସମୟ ଅଛି କି?",
+            "ତାଙ୍କ ନିଜ ସ୍ୱରରେ",
+        ),
     }[language]
     text = lines.opening(user, person, language, style, cloned=cloned)
     greeting, disclosure = re.split(r"(?<=[।!.])\s", text)[:2]
@@ -51,27 +99,14 @@ def test_every_opening_says_ai_right_after_the_greeting(language, style, cloned)
     assert (own_voice in text) is cloned
 
 
-@pytest.mark.parametrize(
-    "texts",
-    [
-        lines.COMPANION,
-        lines.INTRO,
-        lines.COMPANION_NAME,
-        openings.WORDING,
-        companion.SPEECH,
-        decisions.EXAMPLES,
-        recap_writer.SPEECH,
-        voice.COMPANION_VOICE,
-        MADE_UP_NAMES,
-    ],
-)
+@pytest.mark.parametrize("texts", [CALL_WORDS, voice.COMPANION_VOICE, MADE_UP_NAMES])
 def test_nothing_is_missing_in_any_language(texts):
     assert set(texts) == set(Language)
 
 
 @every_language
 def test_every_style_is_worded_in_every_language(language):
-    hindi, words = openings.WORDING[HINDI], openings.WORDING[language]
+    hindi, words = CALL_WORDS[HINDI].opening, CALL_WORDS[language].opening
     assert set(words.feeling) == set(hindi.feeling) == set(Style) - {Style.NEUTRAL}
     assert set(words.greetings) == set(hindi.greetings)
 
@@ -81,21 +116,47 @@ def test_a_line_uses_the_same_names_in_every_language(language):
     def names(text):
         return set(re.findall(r"{(\w+)}", text))
 
-    for line, text in lines.COMPANION[HINDI].items():
-        assert names(lines.COMPANION[language][line]) == names(text), line
+    hindi, words = CALL_WORDS[HINDI], CALL_WORDS[language]
+    assert set(words.lines) == set(hindi.lines)
+    for line, text in hindi.lines.items():
+        assert names(words.lines[line]) == names(text), line
+    for part in ("start", "tells", "tells_mood", "private", "question"):
+        assert names(getattr(words.intro, part)) <= {"user", "name"}, part
+
+
+SCRIPTS = {
+    (Language.HINDI, Language.MARATHI): r"[\u0900-\u0963]",
+    (Language.BENGALI,): r"[\u0980-\u09ff]",
+    (Language.PUNJABI,): r"[\u0a00-\u0a7f]",
+    (Language.GUJARATI,): r"[\u0a80-\u0aff]",
+    (Language.ODIA,): r"[\u0b00-\u0b7f]",
+    (Language.TAMIL,): r"[\u0b80-\u0bff]",
+    (Language.TELUGU,): r"[\u0c00-\u0c7f]",
+    (Language.KANNADA,): r"[\u0c80-\u0cff]",
+    (Language.MALAYALAM,): r"[\u0d00-\u0d7f]",
+}
 
 
 @every_language
 def test_each_language_keeps_to_its_own_script(language):
     """A line copied over and never translated would show here."""
-    scripts = {Language.HINDI: r"[\u0900-\u0963]", Language.BENGALI: r"[\u0980-\u09ff]"}
     user, person = MADE_UP_NAMES[language]
     said = [lines.opening(user, person, language, style, cloned=True) for style in Style]
     for tell_mood in (True, False):
         said += lines.companion_lines(user, language, tell_mood=tell_mood).values()
+    words = CALL_WORDS[language]
+    said += [words.companion, words.chat.not_an_assistant, words.chat.keeps_a_secret]
     for text in said:
-        for other, letters in scripts.items():
-            assert bool(re.search(letters, text)) is (other is language), text
+        for languages, letters in SCRIPTS.items():
+            assert bool(re.search(letters, text)) is (language in languages), text
+
+
+def test_marathi_is_not_hindi():
+    """They share a script, so the test above can't tell them apart."""
+    hindi, marathi = CALL_WORDS[HINDI], CALL_WORDS[Language.MARATHI]
+    assert not set(marathi.lines.values()) & set(hindi.lines.values())
+    said = " ".join(marathi.lines.values())
+    assert not re.search(r"(?<!\w)(है|हैं|हूँ|नहीं|आप|मैं|क्या)(?!\w)", said)
 
 
 def test_the_english_wording_gives_away_nobodys_gender():
@@ -124,7 +185,7 @@ def test_every_line_the_flow_can_ask_for_exists(language):
 @pytest.mark.parametrize("line", [Line.HOLD, Line.COMPANION_INTRO, Line.WHO_I_AM])
 def test_companion_introduces_itself_as_an_ai(language, line):
     text = lines.companion_lines("रोहन", language)[line]
-    assert lines.COMPANION_NAME[language] in text
+    assert CALL_WORDS[language].companion in text
     assert "AI" in text
 
 
@@ -134,6 +195,14 @@ def test_companion_introduces_itself_as_an_ai(language, line):
         (Language.HINDI, "मैं रोहन नहीं हूँ", "इंसान भी नहीं"),
         (Language.ENGLISH, "I'm not Rohan", "not a human either"),
         (Language.BENGALI, "আমি রোহন নই", "মানুষও নই"),
+        (Language.TAMIL, "நான் ரோஹன் இல்லை", "மனுஷரும் இல்லை"),
+        (Language.TELUGU, "నేను రోహన్ కాదు", "మనిషిని కూడా కాదు"),
+        (Language.KANNADA, "ನಾನು ರೋಹನ್ ಅಲ್ಲ", "ಮನುಷ್ಯರೂ ಅಲ್ಲ"),
+        (Language.MALAYALAM, "ഞാൻ രോഹൻ അല്ല", "മനുഷ്യനുമല്ല"),
+        (Language.MARATHI, "मी रोहन नाही", "माणूसही नाही"),
+        (Language.GUJARATI, "હું રોહન નથી", "માણસ પણ નથી"),
+        (Language.PUNJABI, "ਮੈਂ ਰੋਹਨ ਨਹੀਂ ਹਾਂ", "ਇਨਸਾਨ ਵੀ ਨਹੀਂ"),
+        (Language.ODIA, "ମୁଁ ରୋହନ ନୁହେଁ", "ମଣିଷ ବି ନୁହେଁ"),
     ],
 )
 def test_asked_who_it_is_the_ai_denies_being_the_user_or_human(language, not_the_user, not_human):
@@ -148,6 +217,14 @@ def test_asked_who_it_is_the_ai_denies_being_the_user_or_human(language, not_the
         (Language.HINDI, "एक सौ बारह", "एक, एक, दो"),
         (Language.ENGLISH, "one one two", "One, one, two"),
         (Language.BENGALI, "একশো বারো", "এক, এক, দুই"),
+        (Language.TAMIL, "நூற்றி பன்னிரண்டு", "ஒன்று, ஒன்று, இரண்டு"),
+        (Language.TELUGU, "నూట పన్నెండు", "ఒకటి, ఒకటి, రెండు"),
+        (Language.KANNADA, "ನೂರ ಹನ್ನೆರಡ", "ಒಂದು, ಒಂದು, ಎರಡು"),
+        (Language.MALAYALAM, "നൂറ്റിപ്പന്ത്രണ്ട", "ഒന്ന്, ഒന്ന്, രണ്ട്"),
+        (Language.MARATHI, "एकशे बारा", "एक, एक, दोन"),
+        (Language.GUJARATI, "એકસો બાર", "એક, એક, બે"),
+        (Language.PUNJABI, "ਇੱਕ ਸੌ ਬਾਰਾਂ", "ਇੱਕ, ਇੱਕ, ਦੋ"),
+        (Language.ODIA, "ଶହେ ବାର", "ଏକ, ଏକ, ଦୁଇ"),
     ],
 )
 def test_emergency_line_gives_the_number(language, number, digits):
@@ -189,6 +266,46 @@ def test_instructions_carry_the_safety_rules(language):
             Language.BENGALI,
             ("আমাদের কথাগুলো", "আমি রোহন-কে জানাব", "জানাতে না চাইলে, আমাকে শুধু বলে দেবেন"),
             "মন কেমন মনে হয়",
+        ),
+        (
+            Language.TAMIL,
+            ("நாம பேசுறதை", "ரோஹன் கிட்ட சொல்வேன்", "சொல்ல வேண்டாம்னா"),
+            "மனசு எப்படி இருக்குன்னு",
+        ),
+        (
+            Language.TELUGU,
+            ("మనం మాట్లాడుకునేవి", "రోహన్ కి చెప్తాను", "చెప్పొద్దనుకుంటే"),
+            "మనసు ఎలా ఉందనిపించిందో",
+        ),
+        (
+            Language.KANNADA,
+            ("ನಾವು ಮಾತಾಡುವುದನ್ನು", "ರೋಹನ್ ಅವರಿಗೆ ಹೇಳುತ್ತೇನೆ", "ಹೇಳಬಾರದು ಅಂದರೆ"),
+            "ಮನಸ್ಸು ಹೇಗಿದೆ",
+        ),
+        (
+            Language.MALAYALAM,
+            ("നമ്മൾ സംസാരിക്കുന്നത", "രോഹൻ-നോട് പറയും", "പറയേണ്ടെങ്കിൽ"),
+            "മനസ്സ് എങ്ങനെയുണ്ടെന്ന്",
+        ),
+        (
+            Language.MARATHI,
+            ("आपलं बोलणं", "रोहनला सांगेन", "काही सांगायचं नसेल"),
+            "मन कसं वाटलं",
+        ),
+        (
+            Language.GUJARATI,
+            ("આપણી વાતો", "રોહનને જણાવીશ", "જે ન જણાવવું હોય"),
+            "મન કેવું લાગ્યું",
+        ),
+        (
+            Language.PUNJABI,
+            ("ਸਾਡੀਆਂ ਗੱਲਾਂ", "ਰੋਹਨ ਨੂੰ ਦੱਸਾਂਗੀ", "ਜੋ ਨਾ ਦੱਸਣਾ ਹੋਵੇ"),
+            "ਮਨ ਕਿਹੋ ਜਿਹਾ ਲੱਗਿਆ",
+        ),
+        (
+            Language.ODIA,
+            ("ଆମ କଥାବାର୍ତ୍ତା", "ରୋହନଙ୍କୁ ଜଣାଇବି", "ଜଣାଇବାକୁ ଚାହିଁବେ ନାହିଁ"),
+            "ମନ କେମିତି ଲାଗିଲା",
         ),
     ],
 )

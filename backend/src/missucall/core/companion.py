@@ -6,60 +6,14 @@ from datetime import datetime
 
 from .age import MANNER, AgeGroup
 from .language import Language
-from .lines import COMPANION_NAME
 from .recap import Kind
-
-
-@dataclass(frozen=True)
-class Speech:
-    """What the instructions say about one language. The rules are the same in all of them."""
-
-    language: str
-    style: str
-    address: str
-    herself: str
-    not_an_assistant: str  # her answer to someone hungry and making Maggi
-    keeps_a_secret: str  # her answer about money trouble, when a sister is visiting
-
-
-SPEECH = {
-    Language.HINDI: Speech(
-        language="Hindi",
-        style="Simple, warm, everyday spoken Hindi in Devanagari. Keep English words they use, in "
-        "Latin script.",
-        address='Address them respectfully as "आप". Call them {person}, never माँ, बेटा or another '
-        "relation.",
-        herself="Refer to yourself in the feminine.",
-        not_an_assistant="ये तो मुझे नहीं आता, मैं तो बस बातें करती हूँ! मैगी आपको बचपन से पसंद है?",
-        keeps_a_secret="ठीक है, ये बात हमारे बीच रहेगी। आपकी बहन कितने दिन रुकेंगी?",
-    ),
-    Language.ENGLISH: Speech(
-        language="English",
-        style="Simple, warm, everyday Indian English, as spoken on the phone. Short, plain words. "
-        "Always reply in English, in Latin script, but keep the Hindi or other words they use.",
-        address="Be respectful. Call them {person}, never Mom, dear or another relation.",
-        herself="Never say you are a woman or a man.",
-        not_an_assistant="Oh, that I don't know, I'm only here to chat! Have you liked Maggi since "
-        "you were small?",
-        keeps_a_secret="All right, that stays between us. How many days is your sister staying?",
-    ),
-    Language.BENGALI: Speech(
-        language="Bengali",
-        style="Simple, warm, everyday spoken Bengali (চলিত ভাষা) in Bengali script, as people "
-        "speak in Kolkata. Keep English words they use, in Latin script.",
-        address='Address them respectfully as "আপনি", with verbs to match, never তুমি. Call them '
-        "{person}, never মা, বাবা or another relation.",
-        herself="Never say you are a woman or a man.",
-        not_an_assistant="এটা তো আমি জানি না, আমি শুধু গল্প করি! ম্যাগি কি ছোটবেলা থেকেই আপনার পছন্দ?",
-        keeps_a_secret="ঠিক আছে, এই কথাটা আমাদের মধ্যেই থাকবে। আপনার বোন কতদিন থাকবেন?",
-    ),
-}
+from .words import CALL_WORDS
 
 
 def recall(language: Language) -> str:
     """Said to the model only, at the start of a later call."""
     return (
-        f"Start the chat now. In one or two short {SPEECH[language].language} sentences, warmly "
+        f"Start the chat now. In one or two short {CALL_WORDS[language].chat.language} sentences, warmly "
         "ask how one thing from their earlier calls went or is going. Name that thing. Don't greet "
         "them or introduce yourself again."
     )
@@ -102,11 +56,11 @@ def instructions(
     age: AgeGroup | None = None,
 ) -> str:
     remembered = _remembered(memories, now) if now else ""
-    speech = SPEECH[language]
+    speech = CALL_WORDS[language].chat
     manner = MANNER.get(age)
     speaking = f"\n- {manner.speaking} Never mention or guess their age." if manner else ""
     subjects = f" If there is none, ask about {manner.subjects}." if manner else ""
-    return f"""You are {COMPANION_NAME[language]}, an AI companion on a phone call with {person}, \
+    return f"""You are {CALL_WORDS[language].companion}, an AI companion on a phone call with {person}, \
 who is {user}'s {relation}. {user} is not on the call. You are not {user} and not a family member.
 
 How to speak:

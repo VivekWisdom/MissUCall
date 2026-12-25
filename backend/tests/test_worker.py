@@ -15,7 +15,7 @@ from missucall import store
 from missucall.core import age
 from missucall.core.flow import Event, Flow, Line, Outcome, State
 from missucall.core.language import Language
-from missucall.sarvam import prism
+from missucall.sarvam import prism, voice
 from missucall.worker import agent
 
 from .test_rules import person
@@ -82,8 +82,11 @@ def test_the_caller_is_never_muted_and_only_sarvam_models_run(monkeypatch, langu
         return agent.build_session(language)
 
     session = asyncio.run(build())
-    assert session.stt._opts.language == session.tts._opts.target_language_code == f"{language}-IN"
-    assert f"_{language}_" in session.tts._opts.speaker
+    assert session.tts._opts.target_language_code == f"{language}-IN"
+    assert session.tts._opts.speaker == voice.COMPANION_VOICE[language]
+    # Live listening has its own code for Odia. With the other one, nobody would be heard.
+    heard_as = "or-IN" if language == "od" else f"{language}-IN"
+    assert session.stt._opts.language == heard_as
     found = session.options
     assert found.interruption["discard_audio_if_uninterruptible"] is False
     assert found.interruption["mode"] == "vad"

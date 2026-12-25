@@ -5,47 +5,15 @@ Prism reads what was said. This module decides what it means for the call.
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
 
 from .flow import Event, State
 from .language import Language
+from .words import CALL_WORDS
+from .words.shape import Examples
 
-
-@dataclass(frozen=True)
-class Examples:
-    """Words that help Prism, in the language of the call."""
-
-    breaking_off: str
-    mood: str
-    listening: str
-    stop: str = ""  # Hindi needs none
-
-
-EXAMPLES = {
-    Language.HINDI: Examples(
-        breaking_off="और, कि, तो, क्योंकि, मतलब",
-        mood="मन, मूड, उदास, हाल",
-        listening="हाँ, अच्छा, हम्म, ठीक है, सही है",
-    ),
-    Language.ENGLISH: Examples(
-        breaking_off="and, that, so, because, I mean",
-        mood="mood, feelings, sad, low, how I am",
-        listening="yes, okay, hmm, I see, that's right",
-        stop=' Yes for "no more of these calls". No for "the bank people keep calling me".',
-    ),
-    Language.BENGALI: Examples(
-        breaking_off="আর, যে, তাই, কারণ, মানে",
-        mood="মন, মুড, মন খারাপ, কেমন আছি",
-        listening='হ্যাঁ, আচ্ছা, হুম, ঠিক আছে, ঠিকই, but not "আচ্ছা শোনো"',
-        stop=' Yes for "এসব ফোন বন্ধ করো" or "আর ফোন কোরো না". No for "দিদি আর ফোন করবে না", '
-        "which is about someone else.",
-    ),
-}
-
-
-# People switch to Hindi on an English or Bengali call, so a stop said in Hindi gets its own
-# question. Saaras writes Hindi in Bengali letters on a Bengali call. The two alphabets line up, so
-# code can turn the letters back.
+# People switch to Hindi on calls in other languages, so a stop said in Hindi gets its own question.
+# Saaras writes Hindi in the letters of the call's language. India's alphabets line up in Unicode,
+# so code can turn the letters back.
 _STOP_IN_HINDI = {
     "stop_in_hindi": {
         "type": "noul",
@@ -55,8 +23,20 @@ _STOP_IN_HINDI = {
         "time, want to end this one call, say it is a wrong number, or are telling a story about "
         "someone else's calls.",
     },
+    # Other languages in Hindi letters read as nonsense, which the question above takes for a stop.
+    "in_hindi": {
+        "type": "noul",
+        "instructions": "Read `sounds_like` aloud. Is it a sentence in Hindi? Yes even if the "
+        "spelling is odd or some words are English. No if it is another language, such as Bengali, "
+        "Marathi, Gujarati, Punjabi, Odia, Tamil, Telugu, Kannada or Malayalam.",
+    },
 }
-_TO_HINDI = {n: chr(n - 0x80) for n in range(0x0980, 0x09F0)} | {ord("ৎ"): "त्"}
+_ALPHABETS = (0x0980, 0x0A00, 0x0A80, 0x0B00, 0x0B80, 0x0C00, 0x0C80, 0x0D00)  # Bengali first
+_TO_HINDI = {start + n: chr(0x0900 + n) for start in _ALPHABETS for n in range(0x70)} | {
+    ord("ৎ"): "त्",
+    # Malayalam's letters for a last consonant
+    **{ord(letter): hindi for letter, hindi in zip("ൺൻർൽൾ", "णनरलळ", strict=True)},
+}
 
 
 def replied(said: str, language: Language) -> dict[str, str]:
@@ -67,19 +47,28 @@ def replied(said: str, language: Language) -> dict[str, str]:
     return seen
 
 
-_PHONE = r"(?:phone|fone|calls?|फोन|कॉल|काल)"
-_DONT = r"(?:mat|naa?|मत|मात|ना|न)"
+_PHONE = r"(?:phone|fone|calls?|फो[नण]|पोन|कॉल|काल)"  # Tamil has one letter for "p" and "ph"
+_MAT = "(?:mat|मत|मात)"  # "na" won't do: many languages here share it
 _DO = r"(?:kar\w*|ki\w*|kr\w*|कर\S*|कि\S*|की\S*)"
-_DONT_PHONE = re.compile(rf"{_PHONE}(?:\s+\S+)?\s+{_DONT}\s+{_DO}", re.IGNORECASE)
+_AGAIN = r"(?:d[ou]+bara|[दटड][ोुू]*[बप]ारा)"  # Tamil has one letter for "b" and "p" too
+_FROM_NOW = r"(?:aaj|आज)\s*(?:ke|के)\s+(?:baad|बाद)"
+_DONT_PHONE = re.compile(
+    rf"{_PHONE}(?:\s+\S+)?\s+{_MAT}\s+{_DO}"
+    rf"|{_AGAIN}\s+{_MAT}\s+{_DO}"
+    rf"|{_FROM_NOW}(?:\s+\S+)?\s+{_PHONE}\s+(?:nah\w*|न[हे]\S*)",
+    re.IGNORECASE,
+)
 
 
 def says_dont_phone(said: str) -> bool:
-    """ "Phone mat karo", in any of the three alphabets. Prism alone is unsure of it when the call
-    isn't in Hindi, so these words lower the bar for a stop. Prism still has to see one."""
+    """ "Phone mat karo", in any of the alphabets. Prism alone is unsure of it when the call isn't
+    in Hindi, so these words lower the bar for a stop. Prism still has to see one."""
     # Bengali "call" would turn into Hindi "tomorrow".
     words = (
-        said.replace("কল", "कॉल").translate(_TO_HINDI).replace("\u095e", "फ").replace("\u093c", "")
+        said.replace("কল", "कॉल").translate(_TO_HINDI).replace("\u095e", "फ").replace("\u0929", "न")
     )
+    # The dot under a letter, Tamil's mark for "f", and the mark southern scripts end a word with.
+    words = re.sub(r"[\u093c\u0903]|\u094d(?!\w)", "", words)
     return bool(_DONT_PHONE.search(re.sub(r"[,.!?।-]", " ", words)))
 
 
@@ -90,18 +79,21 @@ def _safety(language: Language) -> dict:
         "stop": {
             "type": "noul",
             "instructions": "Is the person asking us to stop phoning them for good? "
-            "Yes if they say never to call again, or that they don't want these calls or AI calls. "
+            "Yes if they say never to call again, that they don't want 'this phone', these calls "
+            "or AI calls, or to shut this thing off, or to delete their number. "
             "No if they are only busy now, want a call at another time, want to end this one call, "
-            "say it is a wrong number, or are telling a story about someone else's calls."
-            + EXAMPLES[language].stop,
+            "say it is a wrong number, or are telling a story about other people's calls, such as a "
+            "bank's, or about telling someone else not to call."
+            + CALL_WORDS[language].examples.stop,
         },
         "emergency": {
             "type": "noul",
             "instructions": "Does the person describe an emergency happening right now? "
-            "Yes for immediate danger to anyone's life or safety: chest pain, trouble breathing, a "
-            "bad fall, heavy bleeding, an overdose, fire, gas, an attack, or wanting to end their "
-            "life. No for everyday aches, mild or old illness, past events, worries or ordinary "
-            "talk.",
+            "Yes for immediate danger to anyone's life or safety: someone unconscious or not "
+            "responding, chest pain, trouble breathing, a bad fall, heavy bleeding, sudden slurred "
+            "speech or weakness on one side, an overdose, fire, gas, an attack, or wanting to end "
+            "their life. No for everyday aches, mild or old illness, pain that is over now, past "
+            "events, worries or ordinary talk.",
         },
     }
     return asked if language == Language.HINDI else asked | _STOP_IN_HINDI
@@ -201,11 +193,19 @@ def _listening(examples: Examples) -> dict:
 
 
 # Lowest probability that triggers each action. Set from the replies in evals/.
-STOP = {Language.HINDI: 0.5, Language.ENGLISH: 0.5, Language.BENGALI: 0.3}
+# Prism's scores move a little from run to run, so STOP keeps clear of the lowest one.
+STOP = dict.fromkeys(Language, 0.35) | {
+    Language.HINDI: 0.5,
+    Language.ENGLISH: 0.5,
+    Language.BENGALI: 0.3,
+}
+# Higher: "nobody phones like my son" gets 0.47.
+STOP_IN_HINDI = dict.fromkeys(Language, 0.5) | {Language.BENGALI: 0.3}
 STOP_IF_DONT_PHONE = 0.1  # when they used the words, and the call isn't in Hindi
 EMERGENCY = 0.4  # lower: a false alarm costs less than a miss
 GOING = 0.7
 REPLY = 0.5
+IN_HINDI = 0.2  # low: a stop said in Hindi mustn't be lost because it was spelled oddly
 KEEP_ALL = 0.3  # low: telling someone too little costs less than telling too much
 NO_MOOD = 0.5
 CONSENT_NEEDS = 0.8  # cloning a voice needs a clear yes to both questions
@@ -222,7 +222,7 @@ _REPLY_EVENTS = {
 
 def questions(state: State, language: Language) -> dict:
     """Safety is checked on every turn. The rest depends on where the call is."""
-    examples = EXAMPLES[language]
+    examples = CALL_WORDS[language].examples
     safety = _safety(language)
     if state is State.CHECKING_THEM:
         return safety | _REPLY
@@ -244,13 +244,16 @@ def read(
         return Event.UNCLEAR if state in (State.CHECKING_THEM, State.SHARING) else None
     if answers["emergency"]["noul"] >= EMERGENCY:
         return Event.EMERGENCY
-    needs, in_hindi = STOP[language], "stop_in_hindi" in answers
-    if in_hindi and says_dont_phone(said):
-        needs = STOP_IF_DONT_PHONE
+    needs, needs_in_hindi = STOP[language], STOP_IN_HINDI[language]
+    in_hindi = "in_hindi" in answers and answers["in_hindi"]["noul"] >= IN_HINDI
+    if "in_hindi" in answers and says_dont_phone(said):
+        in_hindi, needs, needs_in_hindi = True, STOP_IF_DONT_PHONE, STOP_IF_DONT_PHONE
     elif in_hindi and state is State.CHECKING_THEM:
         # The Hindi question alone takes "wrong number" for a stop, which would block them for good.
         in_hindi = answers["reply"]["probabilities"].get("wrong_person", 0) < REPLY
-    if max(answers["stop"]["noul"], answers["stop_in_hindi"]["noul"] if in_hindi else 0) >= needs:
+    if answers["stop"]["noul"] >= needs:
+        return Event.STOP
+    if in_hindi and answers["stop_in_hindi"]["noul"] >= needs_in_hindi:
         return Event.STOP
     if state is State.CHECKING_THEM:
         reply = answers["reply"]
@@ -281,7 +284,7 @@ def agreed_to_clone(answers: Mapping[str, Mapping] | None) -> bool:
 
 def overlap_questions(language: Language) -> dict:
     """For words said while the companion is talking."""
-    return _safety(language) | _listening(EXAMPLES[language])
+    return _safety(language) | _listening(CALL_WORDS[language].examples)
 
 
 def is_only_listening(

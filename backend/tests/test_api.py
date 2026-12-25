@@ -331,8 +331,30 @@ def test_the_language_of_the_screens_is_the_users_own(client, monkeypatch):
     assert client.patch("/api/me", json={"language": "bn"}).status_code == 204
     assert client.patch("/api/me", json={"name": "शीला"}).status_code == 204
     assert saved == [(1, {"language": "bn"}), (1, {"name": "शीला"})]
-    assert client.patch("/api/me", json={"language": "hi"}).status_code == 422
+    assert client.patch("/api/me", json={"language": "es"}).status_code == 422
     assert client.patch("/api/me", json={"voice_consent_at": "now"}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("step", "screens", "saved"),
+    [
+        ("name", "ta", {"language": "ta", "name": "மம்மி"}),
+        ("name", "en", None),  # says little about the language they talk to family in
+        ("done", "ta", None),  # they have chosen for each person by now
+    ],
+)
+def test_the_practice_call_follows_the_screens_while_setting_up(
+    client, database, monkeypatch, writes, step, screens, saved
+):
+    async def change_user(_user_id, **_values):
+        pass
+
+    monkeypatch.setattr(store, "change_user", change_user)
+    monkeypatch.setattr(module, "OFFERED", tuple(Language))
+    database["user"] = replace(database["user"], setup_step=store.SetupStep(step))
+    database["person"] = person(is_practice=True)
+    assert client.patch("/api/me", json={"language": screens}).status_code == 204
+    assert [values for _, _, values in writes] == ([saved] if saved else [])
 
 
 def test_someone_has_to_say_how_old_a_new_person_is(client, writes):

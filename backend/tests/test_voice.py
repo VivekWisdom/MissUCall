@@ -77,7 +77,7 @@ def clips(tmp_path, monkeypatch):
 WARM, HAPPY = Voice(Style.WARM, "svc-warm"), Voice(Style.HAPPY, "svc-happy")
 
 
-HINDI, ENGLISH, BENGALI = Language
+HINDI, ENGLISH, BENGALI = Language.HINDI, Language.ENGLISH, Language.BENGALI
 
 
 def render(sarvam, voices=(WARM,), style=Style.WARM, language=HINDI):
@@ -150,6 +150,8 @@ def test_on_a_host_the_cloned_opening_is_deleted_after_use(monkeypatch):
         (HINDI, "hi-IN", "roopa_hi_companion"),
         (ENGLISH, "en-IN", "roopa_en_conversational"),
         (BENGALI, "bn-IN", "roopa_bn_conversational"),
+        (Language.TAMIL, "ta-IN", "roopa_hi_companion"),
+        (Language.ODIA, "od-IN", "roopa_hi_companion"),
     ],
 )
 def test_every_clip_is_spoken_in_the_language_of_the_call(language, code, speaker):
@@ -164,7 +166,7 @@ def test_a_clip_is_never_reused_in_another_language():
     sarvam = FakeSarvam(clone_works=True)
     clips = [asyncio.run(voice.companion_clip(sarvam, "AI", each)) for each in Language]
     clips += [render(sarvam, language=each) for each in Language]
-    assert len({clip.path for clip in clips}) == 6
+    assert len({clip.path for clip in clips}) == 2 * len(Language)
 
 
 @pytest.mark.parametrize(

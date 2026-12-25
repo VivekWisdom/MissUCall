@@ -14,8 +14,8 @@ from sarvamai.core.api_error import ApiError
 
 from ..core import recap
 from ..core.language import Language
-from ..core.lines import COMPANION_NAME
 from ..core.recap import Kind, Note, Recap
+from ..core.words import CALL_WORDS
 from . import prism
 
 logger = logging.getLogger("missucall.recap")
@@ -52,7 +52,7 @@ class Talk:
         return [turn.text for turn in self.turns if turn.by_person]
 
     def written(self) -> str:
-        companion = COMPANION_NAME[self.language]
+        companion = CALL_WORDS[self.language].companion
         return "\n".join(
             f"{self.person if turn.by_person else companion}: {turn.text}" for turn in self.turns
         )
@@ -84,41 +84,10 @@ _NOTES = _object(
 )
 
 
-@dataclass(frozen=True)
-class Speech:
-    """What the prompts say about the language of the talk. The notes are always in English."""
-
-    translate: str
-    days: str  # words that are easy to get wrong
-    hours: str
-
-
-SPEECH = {
-    Language.HINDI: Speech(
-        translate="translated into plain English, never Hindi in Latin letters",
-        days=' "कल" with है, होगा or जाऊँगी is tomorrow. "कल" with था, थी or गई is yesterday.',
-        hours='Hours without "morning" are usually PM: "सात बजे" in the evening is 19.',
-    ),
-    Language.ENGLISH: Speech(
-        translate="in plain English, with any Hindi or other words translated",
-        days="",
-        hours='Hours without "morning" are usually PM: "around seven" in the evening is 19.',
-    ),
-    Language.BENGALI: Speech(
-        translate="translated into plain English, never Bengali in Latin letters",
-        days=' "কাল" with আসবে, যাব or হবে is tomorrow. "কাল" with গেছিলাম, এসেছিল or ছিল is '
-        "yesterday. যাচ্ছি with a later day is a plan, so write "
-        '"Going to", not "Went to".',
-        hours='বিকেল is 16, সন্ধ্যা is 18 and রাত is 19. Hours without "সকাল" are usually PM: '
-        '"সাতটা" in the evening is 19.',
-    ),
-}
-
-
 def _call_back_rule(language: Language) -> str:
     return f"""call_back: when they said a phone call would suit them. `hour` is 0 to 23: \
 evening is 18, night is 19, morning is 10, afternoon is 14, unless they gave a time. \
-{SPEECH[language].hours} Both are null unless they named a day or an hour for a call."""
+{CALL_WORDS[language].notes.hours} Both are null unless they named a day or an hour for a call."""
 
 
 async def _write(sarvam: AsyncSarvamAI, system: str, text: str, schema: dict | None = None) -> dict:
@@ -148,7 +117,8 @@ async def _write(sarvam: AsyncSarvamAI, system: str, text: str, schema: dict | N
 
 def _notes_prompt(talk: Talk) -> str:
     known = "\n".join(f"- {note}" for note in talk.known) or "- nothing"
-    companion, speech = COMPANION_NAME[talk.language], SPEECH[talk.language]
+    words = CALL_WORDS[talk.language]
+    companion, speech = words.companion, words.notes
     return f"""{talk.person} had a phone chat with {companion}, an AI companion. Write notes \
 for {talk.user}, who is close to {talk.person} and wasn't on the call. \
 Now it is {talk.now:%A %d %B %Y, %H:%M}.

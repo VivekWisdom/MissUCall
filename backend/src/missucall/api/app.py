@@ -109,7 +109,6 @@ def _offered(value: Language) -> Language:
 
 Name = Annotated[str, AfterValidator(clean_name)]
 CallLanguage = Annotated[Language, AfterValidator(_offered)]
-ScreenLanguage = Literal["en", "bn"]
 TimeZone = Annotated[str, AfterValidator(_known_timezone)]
 
 
@@ -209,7 +208,7 @@ class Me(BaseModel):
     consented: bool
     styles: list[StyleView]
     setup_step: SetupStep
-    language: ScreenLanguage
+    language: Language
     call_languages: list[Language]  # the ones a person can be called in
 
 
@@ -224,7 +223,7 @@ class Visit(BaseModel):
 
 class MeEdit(BaseModel, extra="forbid"):
     name: Name | None = None
-    language: ScreenLanguage | None = None  # of the screens
+    language: Language | None = None  # of the screens
 
 
 @app.exception_handler(store.StoreError)
@@ -648,6 +647,16 @@ async def hear_name(user: MyUser) -> Response:
 async def edit_me(user: MyUser, edit: MeEdit) -> None:
     if values := edit.model_dump(exclude_none=True):
         await store.change_user(user.id, **values)
+    # The first practice call follows the language they pick while setting up. English says little
+    # about the language they talk to family in, so it changes nothing.
+    if (
+        user.setup_step is not SetupStep.DONE
+        and edit.language in OFFERED
+        and edit.language is not Language.ENGLISH
+    ):
+        person = await store.practice_person(user)
+        name = in_language(person.name, edit.language)
+        await store.change_person(person.id, language=edit.language, name=name)
 
 
 async def forget_everything(user: store.User) -> None:

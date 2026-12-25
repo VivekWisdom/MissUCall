@@ -27,7 +27,7 @@ from .. import store
 from ..config import agent_name
 from ..core import age, companion, limits, lines
 from ..core.flow import Event, Flow, Line, Move, Outcome, State
-from ..core.language import Language, code, in_language
+from ..core.language import Language, code, in_language, live_code
 from ..core.rules import why_not_call
 from ..logs import protect_logs
 from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, call_id
@@ -83,7 +83,7 @@ def build_session(
     return AgentSession(
         stt=sarvam.STTRealtime(
             model="saaras:v4",
-            language=code(language),
+            language=live_code(language),
             mode="codemix",  # keeps the English words people mix in
             stream_type="fast",
             vad_min_silence_ms=waits.end_of_turn_ms,

@@ -28,9 +28,11 @@ from . import prism
 logger = logging.getLogger("missucall.voice")
 
 COMPANION_MODEL = "bulbul:v4-flash"
-# The same speaker in each language. Every line and the live chat use these.
-COMPANION_VOICE = {
-    Language.HINDI: "roopa_hi_companion",
+# Jumbo is one character, so the same speaker everywhere. She has a voice of her own in three
+# languages. In the others Sarvam lets the Hindi one speak: on 26 December 2026 Saaras understood it
+# as well as the local voices.
+_HINDI_VOICE = "roopa_hi_companion"
+COMPANION_VOICE = dict.fromkeys(Language, _HINDI_VOICE) | {
     Language.ENGLISH: "roopa_en_conversational",
     Language.BENGALI: "roopa_bn_conversational",
 }
