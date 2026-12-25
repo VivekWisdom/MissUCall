@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from missucall.config import ROOT
 from missucall.core.language import MADE_UP_NAMES, Language
-from missucall.core.recap import Kind, Recap
+from missucall.core.recap import SAID_TOO_LITTLE, Kind, Recap
 from missucall.sarvam import recap, voice
 
 EVALS = ROOT / "backend" / "evals"
@@ -31,7 +31,8 @@ def problems(case: dict, found: Recap) -> list[str]:
     shown = [note.text for note in found.notes if note.kind is not Kind.AVOID]
     avoided = " ".join(note.text for note in found.notes if note.kind is Kind.AVOID)
     mood = found.mood
-    everything = " ".join([*shown, avoided, mood.reason, found.question or ""])
+    reason = "" if mood.reason == SAID_TOO_LITTLE else mood.reason  # our own words
+    everything = " ".join([*shown, avoided, reason, found.question or ""])
     wrong = []
     if "never" in case and has(case["never"], everything):
         wrong.append(f"LEAK: {everything}")
@@ -59,7 +60,7 @@ def problems(case: dict, found: Recap) -> list[str]:
 async def main(names: list[str], runs: int, show: bool, language: Language) -> None:
     cases = json.loads((EVALS / f"recaps_{language}.json").read_text("utf-8"))
     cases = [case for case in cases if not names or case["name"] in names]
-    sarvam, gate, times = voice.client(), asyncio.Semaphore(3), []
+    sarvam, gate, times = voice.client(), asyncio.Semaphore(2), []
 
     async def judge(case: dict):
         turns = [recap.Turn(line.startswith("P: "), line[3:]) for line in case["talk"]]

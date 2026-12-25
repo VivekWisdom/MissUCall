@@ -41,7 +41,7 @@
 - Replies take about 1.5 s as heard. The recap is ready 1 to 2 s after a call, or about 7 s after hanging up suddenly.
 - Prism gets 149 of 153 made-up replies right, with no missed stop request or emergency.
 - In English it gets 232 of 238 and in Bengali 285 of 293, with no missed stop request or emergency in either, including ones said in Hindi.
-- Recaps: 51 of 57 made-up conversations came out clean, and nothing private got through. The misses were a dropped note, or a note meant only for Jumbo shown to the user.
+- Recaps: 48 to 51 of 57 made-up conversations came out clean in different runs, and nothing private got through. In the lower runs Sarvam refused some requests. The misses were a dropped note, or a note meant only for Jumbo shown to the user.
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
 - When someone cuts in, it stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
 
@@ -50,7 +50,7 @@
 - A roundabout request such as "why tell anyone how I seem?" does not turn off the mood note. A direct one does. The user can also turn it off on the person's page.
 - A private thing is not saved, so Jumbo forgets it too.
 - When someone keeps one worry private, the recap sometimes holds back a harmless one too.
-- Jumbo sometimes asks about a relative nobody mentioned (16 of 18 made-up chats were clean).
+- Jumbo sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
 - Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
 - If the call breaks off while the recap is being written, there is no second try.
 - An emergency shows on `/ring` and on Today. If neither is open, nobody is alerted.

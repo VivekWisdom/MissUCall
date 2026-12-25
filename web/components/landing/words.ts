@@ -67,7 +67,7 @@ export const NOT_YET: [string, string][] = [
   ],
   ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
   [
-    "About one recap in ten has a mistake,",
+    "About one recap in seven has a mistake,",
     "usually a missed note. That’s from our own tests with made-up chats, so expect more with real ones.",
   ],
   [

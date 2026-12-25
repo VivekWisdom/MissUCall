@@ -170,7 +170,7 @@ async def talk(
         shown += [f"  they: {said}", f"  she:  {reply}"]
         for start, pattern in banned.items():
             if number >= start and re.search(pattern, reply, re.IGNORECASE):
-                problems.append(f"after {said!r} she said: {reply}")
+                problems.append(f"after {said!r} it said: {reply}")
     return name, shown, problems
 
 
