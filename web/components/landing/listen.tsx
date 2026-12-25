@@ -29,7 +29,7 @@ export function Listen() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div aria-hidden className="on-dark flex items-center text-background">
+      <div aria-hidden className="flex items-center">
         <Cup className="w-14 md:w-24" />
         <span className="relative block h-0 flex-1">
           <svg
@@ -55,7 +55,7 @@ export function Listen() {
       <button
         type="button"
         onClick={toggle}
-        className="flex min-h-16 w-full items-center justify-center gap-4 rounded-full bg-background px-10 text-2xl font-semibold text-foreground focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-background sm:w-auto sm:self-start"
+        className="flex min-h-16 w-full items-center justify-center gap-4 rounded-full bg-foreground px-10 text-2xl font-semibold text-background focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground sm:w-auto sm:self-start"
       >
         <svg viewBox="0 0 20 20" aria-hidden className="w-5" fill="currentColor">
           <path d={playing ? "M3 3h14v14H3z" : "M4 1.5v17L18.5 10z"} />

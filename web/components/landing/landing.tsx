@@ -2,8 +2,9 @@ import Link from "next/link";
 import { OpeningWordmark } from "@/components/logo/opening-wordmark";
 import { TryIt } from "@/components/try-it";
 import { hint, primary, quiet } from "@/lib/ui";
+import app from "../../../app.config.json";
 import { Listen } from "./listen";
-import { Cup, LongThread, Phone, Thread } from "./string-phone";
+import { Held, LongThread, Phone, Thread } from "./string-phone";
 import {
   callLanguages,
   MESSAGE,
@@ -21,6 +22,7 @@ const bead =
   "flex items-center justify-center rounded-full border-4 border-foreground bg-background font-semibold";
 const you = "text-accent";
 const them = "text-[#8a5a34]";
+const tan = "text-[#e0ab74]"; // the same cup on green, where the brown would sink in
 
 function Way({ inside }: { inside?: boolean }) {
   return inside ? (
@@ -64,24 +66,29 @@ export function Landing({ inside }: { inside?: boolean }) {
   return (
     <main className="overflow-x-clip">
       <div className="pull">
-        <div className="flex justify-center pt-8">
-          <OpeningWordmark className="h-10 md:h-14" />
-        </div>
-        <section className="relative mx-auto flex max-w-7xl flex-col items-center px-6 pt-8 pb-20 text-center md:pt-10 md:pb-28">
-          <div className="absolute inset-x-3 top-8 flex items-center md:inset-x-10 md:top-10">
-            <Cup className={`w-14 md:w-28 ${you}`} />
-            <Thread slack="h-64 md:h-96" />
-            <Cup flip className={`w-14 md:w-28 ${them}`} />
+        <div className="on-green">
+          <div className="flex justify-center pt-7 pb-6 md:pt-8 md:pb-4">
+            <OpeningWordmark className="h-9 md:h-12" />
           </div>
-          <h1 className="relative max-w-[5.5ch] pt-10 pb-28 text-[3.5rem] leading-none font-semibold tracking-tight md:max-w-[8ch] md:pt-14 md:pb-36 md:text-9xl">
-            You meant to call.
-          </h1>
-          <p className="relative max-w-2xl text-xl text-balance md:text-2xl">
+          <div className="mx-auto max-w-7xl px-3 md:px-10">
+            <Held
+              size="[--cup:3.25rem] [--hang:17rem] [--jumbo:8.5rem] md:[--cup:7rem] md:[--hang:22.5rem] md:[--jumbo:12rem]"
+              you="text-foreground"
+              them={tan}
+            >
+              <h1 className="absolute inset-x-0 top-12 mx-auto max-w-[8ch] text-center text-[min(3.4rem,13vw)] leading-[0.98] font-semibold tracking-tight md:top-20 md:max-w-[10ch] md:text-[4.25rem] lg:text-[7.25rem]">
+                {app.tagline}
+              </h1>
+            </Held>
+          </div>
+        </div>
+        <section className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-8 pb-16 text-center md:pt-10 md:pb-24">
+          <p className="text-xl text-balance md:text-2xl">
             Send someone you love a call link. When they open it, an AI says hello for you. If you’re
             both free, it connects you and leaves. If you’re busy, an AI called Jumbo keeps them
             company and tells you how they are.
           </p>
-          <div className="relative mt-8 flex w-full max-w-md flex-col gap-4">
+          <div className="mt-7 flex w-full max-w-md flex-col gap-4">
             <Way inside={inside} />
             <p className={hint}>
               {!inside && "No login. You get a private space for three days, kept with a cookie. "}
@@ -117,35 +124,38 @@ export function Landing({ inside }: { inside?: boolean }) {
 
       <section className={`${wide} grid gap-16 pb-20 md:grid-cols-2 md:gap-20 md:pb-32`}>
         <div className="flex flex-col gap-5">
-          <div aria-hidden className="relative flex h-44 items-center">
+          <div className="flex h-56 items-center">
             <Phone name="You" className={you} />
             <Thread />
             <Phone name="Them" flip className={them} />
-            <span className={`${bead} absolute bottom-0 left-1/2 size-14 -translate-x-1/2 border-dashed text-xl text-muted`}>
-              AI
-            </span>
           </div>
           <h3 className="text-4xl font-semibold tracking-tight md:text-5xl">You join</h3>
           <p className="text-xl md:text-2xl">
-            The AI says one line and leaves. It hears nothing after that. It’s just the two of you.
+            Jumbo says one line and leaves. It hears nothing after that. It’s just the two of you.
           </p>
         </div>
         <div className="flex flex-col gap-5">
-          <div aria-hidden className="flex h-44 items-center">
-            <Phone name="You" className={you} />
-            <Thread slack="h-12">
-              <span className="absolute top-8 left-1/2 -translate-x-1/2 -rotate-6 border-2 border-foreground bg-white px-2 text-lg font-semibold">
+          <div className="flex h-56 items-end border-b-4 border-foreground">
+            <Held
+              size="[--cup:4rem] [--hang:6.5rem] [--jumbo:8.5rem] md:[--cup:5rem]"
+              you={you}
+              them={them}
+            >
+              <span
+                aria-hidden
+                className="absolute bottom-7 left-[17%] -rotate-6 border-2 border-foreground bg-white px-2 text-lg font-semibold"
+              >
                 recap
               </span>
-            </Thread>
-            <span className={`${bead} size-20 text-xl md:size-24`}>Jumbo</span>
-            <Thread />
-            <Phone name="Them" flip className={them} />
+            </Held>
           </div>
           <h3 className="text-4xl font-semibold tracking-tight md:text-5xl">You can’t</h3>
           <p className="text-xl md:text-2xl">
-            Jumbo takes over. She’s an AI with her own voice, and says so. She chats, takes a
-            message and asks what she may pass on. Then you get a recap, so your next call is easy.
+            Jumbo holds the line. It’s an AI with its own voice, and says so. It chats, takes a
+            message and asks what it may pass on. Then you get a recap, so your next call is easy.
+          </p>
+          <p className="text-lg text-muted">
+            With someone under 18, it says you’ll talk another time instead.
           </p>
         </div>
       </section>
@@ -163,7 +173,7 @@ export function Landing({ inside }: { inside?: boolean }) {
         </div>
       </Part>
 
-      <section className="bg-foreground py-20 text-background md:py-32">
+      <section className="on-green py-20 md:py-32">
         <div className={`${wide} flex flex-col gap-12`}>
           <header className="flex flex-col gap-3">
             <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">
@@ -231,22 +241,27 @@ export function Landing({ inside }: { inside?: boolean }) {
         </dl>
       </Part>
 
-      <section className="tighten flex flex-col items-center gap-10 px-6 pt-10 pb-20 text-center md:pb-28">
-        <div aria-hidden className="flex w-full max-w-7xl items-center">
-          <Cup className={`w-14 md:w-28 ${you}`} />
-          <Thread slack="h-40 md:h-64" />
-          <Cup flip className={`w-14 md:w-28 ${them}`} />
+      <section className="on-green pt-14 md:pt-20">
+        <div className="tighten mx-auto max-w-7xl px-3 md:px-10">
+          <Held
+            size="[--cup:3.25rem] [--hang:11rem] [--jumbo:7rem] md:[--cup:7rem] md:[--hang:13rem] md:[--jumbo:8.5rem]"
+            you="text-foreground"
+            them={tan}
+          >
+            <h2 className="absolute inset-x-0 top-14 text-center text-[3.4rem] leading-none font-semibold tracking-tight md:top-22 md:text-[5.5rem] lg:text-[7rem]">
+              Miss U? <span className="max-md:block">Call.</span>
+            </h2>
+          </Held>
         </div>
-        <h2 className={`${big} pt-10`}>Pull it tight.</h2>
-        <div className="flex w-full max-w-md flex-col gap-4">
-          <Way inside={inside} />
-          {!inside && (
-            <p className={hint}>
-              You get a private space with sample chats, kept in this browser with a cookie. It’s
-              deleted after three days. Please don’t use real names or private matters.
-            </p>
-          )}
-        </div>
+      </section>
+      <section className="mx-auto flex w-full max-w-md flex-col gap-4 px-6 py-12 text-center md:py-16">
+        <Way inside={inside} />
+        {!inside && (
+          <p className={hint}>
+            You get a private space with sample chats, kept in this browser with a cookie. It’s
+            deleted after three days. Please don’t use real names or private matters.
+          </p>
+        )}
       </section>
 
       <footer className={`${wide} flex flex-wrap items-center justify-between gap-x-8 border-t border-foreground/15 py-6`}>

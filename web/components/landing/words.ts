@@ -47,6 +47,10 @@ export const PROMISES: [string, string][] = [
     "What they ask to keep between them and Jumbo is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
   ],
   [
+    "Under 18, Jumbo never chats.",
+    "It only connects the two of you, notes no mood, and asks you to check with a parent first.",
+  ],
+  [
     "Mood comes from words, not tone.",
     "Adults only, and they can say no to it. When unsure, it says so. It’s never a diagnosis.",
   ],
@@ -70,6 +74,7 @@ export const NOT_YET: [string, string][] = [
     "It isn’t a safety service.",
     "If someone describes an emergency, it tells them to call 112 and ends the call. You see it only if you have the app open.",
   ],
+  ["It can’t check anyone’s age.", "You choose their age group, and it trusts you."],
   ["It can’t check whose voice you record.", "You tick a box and say that it’s yours."],
   [
     "“Stop calling me” is lost if you delete someone",

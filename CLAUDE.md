@@ -48,8 +48,8 @@ Each rule needs an automated test.
 - `core/flow.py` decides every move in a call. Models only supply answers. Thresholds live in `core/decisions.py`; after changing a question or threshold, rerun the Prism score in every language it touches.
 - Put a yes/no question's full definition in `instructions`. Prism ignored `criteria` for them when tested.
 - Keep `discard_audio_if_uninterruptible=False` and `aec_warmup_duration=None`. The defaults mute the caller, so a stop request or an emergency would be lost.
-- The companion is company, not an assistant: no recipes, how-tos or suggestions. The user asked to keep it that way. She never asks again what they have already said, or about someone they don't know.
-- Turn-taking: she talks through "हाँ" and "अच्छा", stops for real interruptions, and waits when they pause mid-sentence.
+- The companion is company, not an assistant: no recipes, how-tos or suggestions. The user asked to keep it that way. It never asks again what they have already said, or about someone they don't know.
+- Turn-taking: it talks through "हाँ" and "अच्छा", stops for real interruptions, and waits when they pause mid-sentence.
 - LiveKit drops a turn from memory when it gets no reply. `Companion.on_user_turn_completed` puts it back.
 - The database is Supabase, reached only from `store.py` with the secret key. No table has a browser policy. If it doesn't answer, no call starts.
 - `core/rules.py` decides who may be called. A practice person is played by the user, so only the stop rule applies to them. Real people always need consent and calling hours.
@@ -80,4 +80,7 @@ Each rule needs an automated test.
 - `web/public/example-opening.mp3` is the only audio in git: a stock voice and made-up names.
 - The product name lives only in `app.config.json`. The logo is drawn from outlines in `web/components/logo/shapes.ts`, so a new name needs a new drawing.
 - The elephant in the logo is Jumbo, the AI. `LogoMark` shows it only while the AI is in the call: use `aiHere`, not the call state alone. Hide the logo when someone may need help.
+- `core/age.py` holds the age groups. They only set where a call starts: speaking slower and waiting longer are saved for each person. The groups in `web/lib/people.ts` must match.
+- Under 18, the companion never chats and no mood is noted. `Flow(may_chat=...)` decides it. An edit that crosses 18 clears their consent, because they agreed to something else.
+- On the landing page `--drop` moves the string and Jumbo together, so Jumbo is always gone once the string is tight. Don't animate one without the other.
 - Never backdate or pad commits.

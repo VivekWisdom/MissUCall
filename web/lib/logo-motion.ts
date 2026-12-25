@@ -143,6 +143,9 @@ export function still(state: LogoState, left = 1): Pose {
   return draw({ up: away ? 0 : 1, line: away ? 1 : 0, left: state === "join" ? left : 1 });
 }
 
+/** The elephant with its trunk up, holding the thread on the landing page. The grip is at y = 17. */
+export const HOLDING = draw({ dy: -14 });
+
 /** Two rings spreading from the handset, one every half `period`. */
 function spreading(t: number, period: number, strength = 1): [number, number][] {
   const a = (t % period) / period;

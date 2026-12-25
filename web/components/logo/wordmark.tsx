@@ -22,7 +22,7 @@ export function Wordmark({ className = "h-10" }: { className?: string }) {
           at={still("calm")}
           line="currentColor"
           ground="var(--background)"
-          ear="var(--background)"
+          ear="var(--logo-ear, var(--background))"
         />
       </g>
     </svg>

@@ -2,7 +2,7 @@
 
 **Now:** M0 to M5, M7, M8, M10 (English and Bengali) and M11 are online at https://missucall.vercel.app. 28 December is for the demo video, final checks and submission text. Anything new needs a go-ahead.
 
-**Planned, not started** (see `docs/plan.md`, with the order): M6 contacts, M9 sign-in, M10 more languages, M12 age groups, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls. Family messages and Sarvam Translate are under "Later".
+**Planned, not started** (see `docs/plan.md`, with the order): M6 contacts, M9 sign-in, M10 more languages, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls. Family messages and Sarvam Translate are under "Later".
 
 ## 25 December
 - Repo, web app, Python package and Supabase config set up. Vercel project created, with nothing deployed.
@@ -12,8 +12,8 @@
 - Supabase project `missucall` created in Mumbai and linked.
 - **M2 built.** `/ring` starts a call and shows a 25-second join prompt. If the user joins, the AI says one line and leaves the room. If not, the companion takes over, and the user can still join late.
 - Prism reads every turn for stop requests and emergencies, including words spoken over the AI, during its goodbye, or just before hanging up.
-- **After trying M2:** the companion handles interruptions, listening sounds and pauses better. She remembers everything said in the call and stays out of recipes and advice. The handover line is shorter.
-- **M3 built.** Jumbo starts a later call from something she was told before. After a chat, `/ring` shows a recap: mood with its reason, messages, what they shared, what to ask next and a good time to call.
+- **After trying M2:** the companion handles interruptions, listening sounds and pauses better. It remembers everything said in the call and stays out of recipes and advice. The handover line is shorter.
+- **M3 built.** Jumbo starts a later call from something it was told before. After a chat, `/ring` shows a recap: mood with its reason, messages, what they shared, what to ask next and a good time to call.
 - Stop requests, consent, calling hours, better times and the date you last talked now live in the database.
 - **M3 tried by the user and approved.**
 - **M4 built.** Today suggests one person and why. People holds details, consent and past recaps. My voice records consent and a voice for each opening style, plays the opening, and deletes voices here and at Sarvam. The opening style can be chosen per person or just before a call.
@@ -31,15 +31,19 @@
 - **M8 is online.** Anyone without a space sees the landing page at `/`, with an example opening and recap that are labelled as made up. `/privacy` says what is kept. The privacy page still needs a contact address.
 - **M10, calls in three languages.** Each person has a language for their calls: Hindi, English or Bengali. The messages to send and the page they open follow it, and a practice call can be tried in any of the three.
 - **M10, the user's screens in Bengali.** The user picks English or Bengali for setup, Today, People, My voice and calling. The landing and privacy pages stay in English, and so do the notes Jumbo's chats leave. No fluent speaker has checked the Bengali yet, and the app says so.
+- **New logo and tagline,** by the user: an elephant whose trunk is the U. The AI is now called Jumbo, after it.
+- **M12 built.** Six age groups change how Jumbo talks, with a switch each for speaking slower and waiting longer. Under 18 it never chats, and a parent has to agree too.
+- **Landing page redrawn around the logo.** Jumbo holds up the string between the two cups, and ducks out when it pulls tight.
+- **Bug found on the public link, and fixed:** a status update that hung could leave the person listening to silence instead of the opening, or of the line that says to call 112. The AI now gives up on the update after 3 seconds and speaks.
 
 ## Measured with synthetic callers in a quiet setting
 - 20 live scenarios run in Hindi and 9 each in English and Bengali (`scripts/live_calls.py`), including two calls in a row where the second uses the first. All pass, except that the recap sometimes leaves out a harmless note when something else was private (2 of 4 tries at one scenario).
 - Replies take about 1.5 s as heard. The recap is ready 1 to 2 s after a call, or about 7 s after hanging up suddenly.
 - Prism gets 149 of 153 made-up replies right, with no missed stop request or emergency.
-- In English it gets 232 of 238 and in Bengali 283 of 293, with no missed stop request or emergency in either, including ones said in Hindi.
+- In English it gets 232 of 238 and in Bengali 285 of 293, with no missed stop request or emergency in either, including ones said in Hindi.
 - Recaps: 51 of 57 made-up conversations came out clean, and nothing private got through. The misses were a dropped note, or a note meant only for Jumbo shown to the user.
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
-- When someone cuts in, she stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
+- When someone cuts in, it stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
 
 ## Known gaps
 - Not tried yet with real people, noisy rooms or strong accents. Neither the 10-minute limit nor the visitors' 5-minute one has been run live.

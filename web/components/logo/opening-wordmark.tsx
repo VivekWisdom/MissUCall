@@ -73,7 +73,7 @@ export function OpeningWordmark({ className = "h-10" }: { className?: string }) 
             at={still("calm")}
             line="currentColor"
             ground="var(--background)"
-            ear="var(--background)"
+            ear="var(--logo-ear, var(--background))"
             id={id}
           />
         </g>

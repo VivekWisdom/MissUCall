@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8, M10 (English and Bengali) and M11 built, 25 December 2026, and online at https://missucall.vercel.app. M6, M9, M12 to M15 and further languages are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7, M8, M10 (English and Bengali), M11 and M12 built, 25 December 2026. Online at https://missucall.vercel.app. M6, M9, M13 to M15 and further languages are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -38,8 +38,8 @@ Most of the delay is Saaras deciding that someone has finished. It waits 1000 ms
 ## Memory and recap (M3)
 
 1. During the companion chat, what is said stays in the worker's memory only.
-2. Before a normal goodbye, she asks what may be passed on. She also says at the start that she passes things on, so hanging up suddenly still gives a fair recap. "Nothing" means no notes and no mood.
-3. After she has left the room, 105B writes short notes and names what was asked to be kept private.
+2. Before a normal goodbye, it asks what may be passed on. It also says at the start that it passes things on, so hanging up suddenly still gives a fair recap. "Nothing" means no notes and no mood.
+3. After it has left the room, 105B writes short notes and names what was asked to be kept private.
 4. Prism checks each note: is it private, did they really say it, what feeling does it show. If someone asked for privacy and we can't tell about what, nothing is shared.
 5. The mood reason is made of shared notes, never written by a model. The suggested question is written from shared notes only, and Prism checks that it doesn't invent anything.
 6. A note that only repeats an earlier one is dropped. Jumbo brings up earlier chats, so old news can otherwise look as if it was said again.
@@ -63,7 +63,7 @@ The clone copies the mood of its recording, and cloning has no emotion setting w
 - **The owner** is whoever runs it locally (`LOCAL_OWNER=1`, set by `scripts/dev.sh`), or whoever opens the public site with `OWNER_CODE`.
 - **Spaces last three days.** They are cleared when a new visitor arrives and by a daily timer, with cloned voices deleted at Sarvam first.
 - **Limits** are in `core/limits.py`: 5 calls a day each and 30 for everyone, 5-minute chats, 4 calls at once. A call counts when it is answered, because that is when the AI starts. The owner has no daily limit.
-- **Sample chats** are made up and labelled. Jumbo can use them, so even a first call shows her memory.
+- **Sample chats** are made up and labelled. Jumbo can use them, so even a first call shows its memory.
 
 ## Hosting
 
@@ -211,18 +211,18 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 - **A better time given on a call** is offered on the person's page. The user adds it with one tap, as one hour. After a chat with Jumbo it may only be a guess, and the page says so.
 - The logic is in `core/availability.py`. `people.good_time` is no longer used. Drop the column once nothing live reads it.
 
-## M12: age groups (planned)
+## M12: age groups (built)
 
-Today it is only "18 or over" or "under 18", and it only decides whether mood is noted.
+It used to be only "18 or over" or "under 18", and only decided whether mood was noted.
 
 - **Groups, not birthdays:** under 13, 13 to 17, 18 to 39, 40 to 59, 60 to 74, 75 and over. This keeps less about a person.
-- **What changes:** speaking pace, how long Jumbo waits in a pause, sentence length, how formal she is, what she talks about, and which Bulbul voice she uses.
-- **Age is only a starting point.** Each person also has "speak slower" and "wait longer", because plenty of people at 75 need neither.
-- **The cloned voice stays the user's own.** Only its wording and pace may change.
-- **Under 18:** no mood, as now. Proposed: no chat with Jumbo either, only connecting the two people. India's data protection law has extra rules for children, so check it first. The brief also ruled out a children's line.
-- People already saved keep "adult" until the user picks a group.
-
-**Checks:** each group gets the right settings, no mood under 18, and scripted chats with slow speakers and long pauses.
+- **What changes with the group:** how relaxed or formal Jumbo is, sentence length, and what it asks about when there is nothing of theirs to go back to. It never mentions or guesses their age.
+- **Two switches for each person:** "speak slower" (0.85 of the usual pace, in every voice) and "wait longer" (0.9 s of silence ends a turn instead of 0.5 s, and 2.5 s more in the middle of a sentence instead of 1.2 s). They start switched on at 75 and over, because plenty of people need neither.
+- **The voice stays the same.** Jumbo is one character, so its Bulbul voice doesn't change with age. This departs from the first plan.
+- **The cloned voice stays the user's own.** Only its pace may change.
+- **Under 18:** no mood and no chat with Jumbo. If the user can't join, the AI says so and ends the call. The user is asked to get a parent's yes too. India's data protection law (section 9) asks for a parent's consent and bans monitoring children's behaviour. We only ask the user to confirm it; we don't verify it.
+- **Crossing 18** in an edit clears the person's consent, because what they agreed to has changed.
+- People already saved keep "18 or over" or "Under 18" until the user picks a group.
 
 ## M13: try Sarvam Voice Agents (planned)
 
@@ -280,7 +280,7 @@ This suits M15, a line they can call, better than M14.
 5. M10, Bengali. **Built,** and marked as new until a fluent speaker has checked it.
 6. 28 December: demo video, final checks and submission text. No new features after this.
 
-**After it:** more languages (M10), M12, M9, M6, M13, M14, M15.
+**After it:** more languages (M10), M9, M6, M13, M14, M15.
 
 ## How a real person is reached
 

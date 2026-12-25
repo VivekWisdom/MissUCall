@@ -65,8 +65,21 @@ body {
   stroke-opacity: 0.35;
   stroke-width: 2.5;
 }
-.on-dark .cup-rib {
-  stroke: var(--foreground);
+
+/* A green band, as in the logo. The string swaps its colours, because red on green is hard to see. */
+.on-green {
+  --background: #1f6b4f;
+  --foreground: #fdf8f1;
+  --muted: #dbe8df;
+  --logo-ear: #fdf8f1;
+  background: var(--background);
+  color: var(--foreground);
+}
+.on-green .thread-core {
+  stroke: #f2b134;
+}
+.on-green .thread-twist {
+  stroke: #b8321f;
 }
 .cup-inside {
   fill: #1a1310;
@@ -88,13 +101,23 @@ body {
   --drop: 0.01;
 }
 
+/* Jumbo's grip is at 78% of the hanging string, 65 hundredths of its width above the floor. */
+.held {
+  height: calc(var(--cup) / 2 + 0.78 * var(--hang) + 0.65 * var(--jumbo));
+}
+.jumbo {
+  width: var(--jumbo);
+  left: calc(50% - 0.185 * var(--jumbo));
+  transform: translateY(calc((1 - var(--drop)) * 105%));
+}
+
 /* Reaching for "Try it" pulls the string tight. */
-.pull:has(.tug:hover, .tug:focus-visible, .tug[aria-busy="true"]) .thread {
+.pull:has(.tug:hover, .tug:focus-visible, .tug[aria-busy="true"]) .held {
   --drop: 0.01;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pull .thread {
+  .pull .held {
     transition: --drop 0.9s cubic-bezier(0.3, 1.7, 0.5, 1);
     animation: go-slack 1.4s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
   }

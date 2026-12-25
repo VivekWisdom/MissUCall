@@ -535,9 +535,14 @@ class Scenario:
         await self.http.post(f"{self.path}/decline", headers=self.headers)
         await self.ended("missed")
         self.check_said(self.lines[Line.CANT_COME], "it didn't say that you can't come")
-        found = (await self.http.get(f"{self.path}/recap", headers=self.headers)).json()
-        if found["state"] != "none":
-            raise Failed(f"there is a recap: {found['state']}")
+        for _ in range(20):  # "writing" until the worker has saved how the call ended
+            response = await self.http.get(f"{self.path}/recap", headers=self.headers)
+            found = response.raise_for_status().json()["state"]
+            if found != "writing":
+                break
+            await asyncio.sleep(0.5)
+        if found != "none":
+            raise Failed(f"there is a recap: {found}")
 
     async def under_18_join(self) -> None:
         await self.they_are_free()

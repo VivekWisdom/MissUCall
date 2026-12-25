@@ -14,7 +14,7 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 2. It checks that they're free. If not, it asks for a better time and says goodbye.
 3. You get 25 seconds to join.
 4. **You join:** the AI says one line and leaves the room. It hears nothing after that.
-5. **You don't:** Jumbo takes over. It's an AI with its own voice and says so. It chats, takes messages, and remembers earlier calls.
+5. **You don't:** Jumbo takes over. It's an AI with its own voice and says so. It chats, takes messages, and remembers earlier calls. How it talks depends on their age group, and you can have it speak slower or wait longer.
 6. You get a recap: mood and the reason for it, what they shared, what to ask next, and a good time to call.
 
 The Today screen then suggests one person to call, and says why.
@@ -50,6 +50,7 @@ Each of these has automated tests.
 - Calling outside the times that suit them needs the user to confirm first.
 - "Stop calling me" blocks later calls. The user can't undo it.
 - Private things are dropped before anything is saved. Mood reasons and suggested questions are built only from what is left.
+- Under 18, the AI companion never chats and no mood is noted. The app only connects the two people.
 - Mood comes from words, never tone, and only for adults. When unsure, it says "not sure". The person is told, and can refuse.
 - You can clone a voice only after ticking a box and saying a consent sentence. Deleting a voice deletes it at Sarvam too.
 
@@ -100,5 +101,6 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 - An emergency shows only while you have the app open. It is not a safety service.
 - About one recap in ten has a mistake, usually a missed note. When someone keeps one worry private, a harmless one may be held back too.
 - What someone asks to keep private is forgotten by Jumbo too.
+- It can't check anyone's age, or that a parent said yes. It trusts the user.
 
 See [PROGRESS.md](PROGRESS.md) for the full list.
