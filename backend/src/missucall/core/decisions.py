@@ -68,6 +68,22 @@ _NO_MOOD = {
     },
 }
 
+# Asked about the sentence recorded before a voice is cloned, not about a call.
+CONSENT = {
+    "own_voice": {
+        "type": "noul",
+        "instructions": "Does the speaker say that this voice is their own? Yes for 'this is my "
+        "own voice' or 'यह मेरी अपनी आवाज़ है'. No if it is someone else's voice, or they don't "
+        "say whose it is.",
+    },
+    "agrees": {
+        "type": "noul",
+        "instructions": "Does the speaker agree to their voice being cloned or copied? Yes for 'I "
+        "agree to clone it' or 'इसे क्लोन करने की मेरी अनुमति है'. No if they refuse, are unsure, "
+        "or don't mention cloning or copying it.",
+    },
+}
+
 _SHARING = {
     "sharing": {
         "type": "choice",
@@ -100,6 +116,7 @@ GOING = 0.7
 REPLY = 0.5
 KEEP_ALL = 0.3  # low: telling someone too little costs less than telling too much
 NO_MOOD = 0.5
+CONSENT_NEEDS = 0.8  # cloning a voice needs a clear yes to both questions
 UNFINISHED = 0.6
 LISTENING = 0.7  # high: wrongly ignoring someone is worse than stopping for a "हाँ"
 
@@ -154,6 +171,10 @@ def is_unfinished(answers: Mapping[str, Mapping] | None) -> bool:
 
 def refuses_mood(answers: Mapping[str, Mapping] | None) -> bool:
     return bool(answers) and "no_mood" in answers and answers["no_mood"]["noul"] >= NO_MOOD
+
+
+def agreed_to_clone(answers: Mapping[str, Mapping] | None) -> bool:
+    return bool(answers) and all(answers[key]["noul"] >= CONSENT_NEEDS for key in CONSENT)
 
 
 def overlap_questions() -> dict:

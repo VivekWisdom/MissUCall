@@ -1,0 +1,46 @@
+export type Style = "warm" | "neutral" | "happy" | "expressive" | "sad";
+export type Refusal = "stopped" | "no_consent" | "outside_hours";
+
+export type Person = {
+  id: number;
+  name: string;
+  relation: string;
+  timezone: string;
+  is_adult: boolean;
+  is_practice: boolean;
+  every_days: number;
+  good_time: "any" | "morning" | "afternoon" | "evening";
+  opening_style: Style;
+  mood_enabled: boolean;
+  mood_refused: boolean;
+  consent_at: string | null;
+  stopped: boolean;
+  days_since: number | null;
+  cannot_ring: Refusal | null;
+};
+
+export type Me = {
+  name: string;
+  consented: boolean;
+  styles: { style: Style; recorded: boolean; says: string }[];
+};
+
+export const STYLE: Record<Style, string> = {
+  warm: "Warm",
+  neutral: "Neutral",
+  happy: "Happy",
+  expressive: "Expressive",
+  sad: "Sad",
+};
+
+export const WHY_NOT: Record<Refusal, string> = {
+  stopped: "They asked the app to stop calling, so it won’t ring them.",
+  no_consent: "The app can ring them once they’ve said yes to it.",
+  outside_hours: "The app rings only between 9 AM and 8 PM where they live.",
+};
+
+export function lastTalked(days: number | null) {
+  if (days === null) return "No last talk noted";
+  if (days === 0) return "Talked today";
+  return days === 1 ? "Talked yesterday" : `Talked ${days} days ago`;
+}

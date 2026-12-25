@@ -1,5 +1,6 @@
 """The spoken AI disclosure is fixed and can't be altered by a name."""
 
+import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -7,17 +8,26 @@ import pytest
 from missucall.core import companion, lines
 from missucall.core.companion import Memory
 from missucall.core.flow import Line
+from missucall.core.openings import Style, Voice, pick_voice
 from missucall.core.recap import Kind
 
 
+@pytest.mark.parametrize("style", list(Style))
 @pytest.mark.parametrize("cloned", [True, False])
-def test_opening_always_says_ai(cloned):
-    assert "AI असिस्टेंट" in lines.opening("रोहन", "मौसी", cloned=cloned)
+def test_every_opening_says_ai_right_after_the_greeting(style, cloned):
+    text = lines.opening("रोहन", "मौसी", style, cloned=cloned)
+    greeting, disclosure = re.split(r"(?<=[।!])\s", text)[:2]
+    assert "मौसी" in greeting and "नमस्ते" in greeting
+    assert disclosure.startswith("यह रोहन का AI असिस्टेंट है")
+    assert text.endswith("क्या आपके पास कुछ मिनट हैं?")  # Prism reads their answer to this
+    assert ("उन्हीं की आवाज़" in text) is cloned
 
 
-def test_only_the_cloned_opening_claims_their_voice():
-    assert "उन्हीं की आवाज़" in lines.opening("रोहन", "मौसी", cloned=True)
-    assert "आवाज़" not in lines.opening("रोहन", "मौसी", cloned=False)
+def test_a_style_without_a_voice_uses_the_nearest_one():
+    sad, neutral = Voice(Style.SAD, "s"), Voice(Style.NEUTRAL, "n")
+    assert pick_voice([sad, neutral], Style.SAD) is sad
+    assert pick_voice([sad, neutral], Style.HAPPY) is neutral
+    assert pick_voice([], Style.WARM) is None
 
 
 def test_every_line_the_flow_can_ask_for_exists():

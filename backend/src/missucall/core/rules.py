@@ -5,6 +5,8 @@ from datetime import datetime
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
+from .openings import Style
+
 FIRST_HOUR, LAST_HOUR = 9, 20  # from 9 AM until 8 PM where they live
 
 
@@ -20,10 +22,17 @@ class Person:
     stopped_at: str | None
     mood_enabled: bool
     mood_told_at: str | None
+    mood_refused_at: str | None  # they said no themselves; the user can't turn it back on
+    opening_style: Style
+    every_days: int  # how often the user wants to talk
+    good_time: str
+    last_talked_at: str | None
+    snoozed_until: str | None
+    created_at: str
 
     @property
     def mood_allowed(self) -> bool:
-        return self.is_adult and self.mood_enabled
+        return self.is_adult and self.mood_enabled and not self.mood_refused_at
 
 
 class Refusal(StrEnum):

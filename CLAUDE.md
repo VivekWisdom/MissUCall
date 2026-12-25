@@ -56,6 +56,11 @@ Each rule needs an automated test.
 - `core/recap.py` drops private notes first. The mood reason and the question are built only from what is left. 105B and Prism must both agree that a note may be shared, and a failed check keeps it out.
 - Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
 - Recap work runs in `after_call`, once the AI has left the room.
+- `core/openings.py` holds every opening. The voice and wording go together: one recording per style. All of them disclose the AI right after the greeting and end with the same question.
+- A voice is saved only after consent (ticked box and spoken sentence). Delete it at Sarvam before its row, so that a failure never hides a voice that still exists.
+- The person's own decisions (consent, stop, `mood_refused_at`) can't be set through `PersonEdit`. Consent is refused after a stop.
+- `core/today.py` picks who to call. The practice person is suggested only while there is no real one.
+- Next.js keeps visited pages mounted but hidden. Wrap each page in `Fresh`, and in browser tests look only at visible elements.
 - `avoid` notes (people they don't know, subjects they don't want) are for the companion only. The API never returns them.
 - The product name lives only in `app.config.json`.
 - Never backdate or pad commits.

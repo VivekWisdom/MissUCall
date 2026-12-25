@@ -1,8 +1,12 @@
 "use client";
 
 import type { Room } from "livekit-client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ApiError, api, useLoad } from "@/lib/api";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
+import { type Me, type Person, type Refusal, STYLE, type Style, WHY_NOT } from "@/lib/people";
+import { danger, hint, label, primary, quiet, secondary } from "@/lib/ui";
 import { RecapView } from "./recap";
 
 type Call = { id: string; host_key: string; person: string };
@@ -50,15 +54,21 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
   return text[state] ?? [""];
 }
 
-export function RingScreen() {
+/** With nobody named, it rings the practice person. */
+export function RingScreen({ personId }: { personId: string | null }) {
+  const { data: people, failed, reload } = useLoad<Person[]>("/api/people");
+  const { data: me } = useLoad<Me>("/api/me");
+  const person = people?.find((one) =>
+    personId ? String(one.id) === personId : one.is_practice,
+  );
+  const [picked, setPicked] = useState<Style | null>(null);
   const [call, setCall] = useState<Call | null>(null);
   const [status, setStatus] = useState<CallStatus>(WAITING);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [aiHere, setAiHere] = useState(true);
-  const [refused, setRefused] = useState(false);
-  const [forgetting, setForgetting] = useState(false);
+  const [refused, setRefused] = useState<Refusal | null>(null);
   const roomRef = useRef<Room | null>(null);
   const [settled, setSettled] = useState(false);
   const ended = status.state === "ended";
@@ -108,46 +118,40 @@ export function RingScreen() {
     };
   }, [asking, call]);
 
+  const recorded = me?.styles.filter((one) => one.recorded) ?? [];
+  const style =
+    recorded.find((one) => one.style === (picked ?? person?.opening_style)) ?? recorded[0];
+
   async function ring() {
+    if (!person) return;
     setBusy(true);
     setError(null);
     try {
       // Ask for the microphone now, so the permission prompt doesn't eat the 25 seconds.
       const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
       microphone.getTracks().forEach((track) => track.stop());
-      const response = await fetch("/api/calls", { method: "POST" });
-      if (response.status === 409) {
-        setRefused(true);
-        return;
+      if (picked && picked !== person.opening_style) {
+        await api(`/api/people/${person.id}`, {
+          method: "PATCH",
+          json: { opening_style: picked },
+        });
       }
-      if (!response.ok) throw new Error("the call was not created");
+      const made = await api<Call>("/api/calls", { method: "POST", json: { person_id: person.id } });
       setStatus(WAITING);
       setSettled(false);
       setCopied(false);
-      setCall(await response.json());
+      setCall(made);
     } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 409) {
+        setCall(null);
+        setRefused(reason.detail as Refusal);
+        return;
+      }
       setError(
         isMicrophoneDenied(reason)
           ? "Allow the microphone first, so you can join when they're free."
           : "The call didn't start. Check that the API is running, then try again.",
       );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function forget() {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/practice", { method: "DELETE" });
-      if (!response.ok) throw new Error("nothing was deleted");
-      setCall(null);
-      setStatus(WAITING);
-      setRefused(false);
-      setForgetting(false);
-    } catch {
-      setError("That didn't go through. Nothing was deleted.");
     } finally {
       setBusy(false);
     }
@@ -180,15 +184,16 @@ export function RingScreen() {
     }
   }
 
-  const primary =
-    "min-h-16 w-full rounded-full px-8 text-2xl font-semibold text-white disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground";
-  const secondary =
-    "min-h-14 w-full rounded-full border-2 border-foreground/20 px-8 text-xl font-semibold disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground";
-
+  const cannot = refused ?? person?.cannot_ring ?? null;
   const [title, detail] = !call
-    ? refused
-      ? ["They asked us to stop calling", "The app won't ring them again."]
-      : ["Ring someone you miss", "For now, you play both sides of the call."]
+    ? [
+        cannot ? `Can’t ring ${person?.name ?? "them"} now` : `Ring ${person?.name ?? "someone"}`,
+        cannot
+          ? WHY_NOT[cannot]
+          : person?.is_practice
+            ? "This is a practice person. You play both sides of the call."
+            : "You’ll get a link to send them. They tap it to answer.",
+      ]
     : asking
       ? [`${call.person} is free now. Join?`]
       : describe(status, call.person);
@@ -196,6 +201,31 @@ export function RingScreen() {
   const note = talking ? (aiHere ? "The AI is leaving." : "The AI has left the call.") : detail;
   const urgent = status.outcome === "emergency";
   const link = call ? `/call#${call.id}` : "";
+
+  if (!people || !person) {
+    return (
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-14">
+        {failed || people ? (
+          <>
+            <p className="text-xl">
+              {people ? "This person isn’t here any more." : "This page couldn’t load."}
+            </p>
+            {people ? (
+              <Link href="/people" className={secondary}>
+                Back to People
+              </Link>
+            ) : (
+              <button type="button" onClick={reload} className={secondary}>
+                Try again
+              </button>
+            )}
+          </>
+        ) : (
+          <p className={hint}>Loading…</p>
+        )}
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between gap-8 px-6 py-14">
@@ -217,25 +247,50 @@ export function RingScreen() {
         <RecapView key={call.id} callId={call.id} hostKey={call.host_key} person={call.person} />
       )}
 
+      {!call && !cannot && style && (
+        <fieldset className="flex flex-col gap-3">
+          <legend className={`${label} mb-3`}>How should it open?</legend>
+          <div className="flex flex-wrap gap-2">
+            {recorded.map((one) => (
+              <label
+                key={one.style}
+                className="cursor-pointer rounded-full border-2 border-foreground/20 px-5 py-2 text-xl font-semibold has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-4 has-focus-visible:outline-offset-2 has-focus-visible:outline-foreground"
+              >
+                <input
+                  type="radio"
+                  name="style"
+                  className="sr-only"
+                  checked={one.style === style.style}
+                  onChange={() => setPicked(one.style)}
+                />
+                {STYLE[one.style]}
+              </label>
+            ))}
+          </div>
+          <p lang="hi" className="text-xl">
+            “{style.says.replaceAll("{person}", person.name).replaceAll("{user}", me?.name ?? "")}”
+          </p>
+        </fieldset>
+      )}
+
       <div className="flex flex-col gap-3">
-        {(!call || ended) && !refused && (
-          <button type="button" onClick={ring} disabled={busy} className={`${primary} bg-accent`}>
+        {(!call || ended) && !cannot && (
+          <button type="button" onClick={ring} disabled={busy} className={primary}>
             {status.outcome === "companion" ? "Call now" : call ? "Ring again" : "Ring them"}
           </button>
         )}
         {call && status.state === "waiting" && (
           <>
             <p className="text-lg text-muted">
-              Open their side in another window, or on your phone.
+              {person.is_practice
+                ? "Open their side in another window, or on your phone."
+                : `Send ${person.name} this link. It works for an hour.`}
             </p>
-            <a
-              href={link}
-              target="_blank"
-              rel="noreferrer"
-              className={`${secondary} flex items-center justify-center`}
-            >
-              Open their side
-            </a>
+            {person.is_practice && (
+              <a href={link} target="_blank" rel="noreferrer" className={secondary}>
+                Open their side
+              </a>
+            )}
             <button
               type="button"
               className={secondary}
@@ -253,7 +308,7 @@ export function RingScreen() {
             type="button"
             onClick={() => respond(true)}
             disabled={busy}
-            className={`${primary} bg-accent`}
+            className={primary}
           >
             Join
           </button>
@@ -272,33 +327,16 @@ export function RingScreen() {
           <button
             type="button"
             onClick={() => void roomRef.current?.disconnect()}
-            className={`${primary} bg-danger`}
+            className={danger}
           >
             Leave
           </button>
         )}
-        {(!call || ended) &&
-          (forgetting ? (
-            <>
-              <p className="text-lg text-muted">
-                This deletes every practice call, recap and memory. It can’t be undone.
-              </p>
-              <button type="button" onClick={forget} disabled={busy} className={secondary}>
-                Delete everything
-              </button>
-              <button type="button" onClick={() => setForgetting(false)} className="min-h-12 text-lg">
-                Keep it
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setForgetting(true)}
-              className="min-h-12 text-lg text-muted underline underline-offset-4"
-            >
-              Start over
-            </button>
-          ))}
+        {(!call || ended) && (
+          <Link href="/" className={`${quiet} flex items-center justify-center`}>
+            Back to Today
+          </Link>
+        )}
       </div>
     </main>
   );

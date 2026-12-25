@@ -23,6 +23,13 @@ def person(**changes) -> Person:
         "stopped_at": None,
         "mood_enabled": True,
         "mood_told_at": None,
+        "mood_refused_at": None,
+        "opening_style": "warm",
+        "every_days": 7,
+        "good_time": "any",
+        "last_talked_at": None,
+        "snoozed_until": None,
+        "created_at": "2026-12-01T10:00:00+00:00",
     }
     return Person(**(values | changes))
 
@@ -64,3 +71,8 @@ def test_no_mood_for_a_child_or_when_turned_off():
     assert person().mood_allowed
     assert not person(is_adult=False).mood_allowed
     assert not person(mood_enabled=False).mood_allowed
+
+
+def test_the_user_cannot_turn_on_a_mood_note_the_person_refused():
+    refused = person(mood_enabled=True, mood_refused_at="2026-12-02T10:00:00+00:00")
+    assert not refused.mood_allowed

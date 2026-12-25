@@ -2,8 +2,12 @@
 
 import base64
 import hashlib
+import io
 import logging
 import os
+import shutil
+import wave
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,8 +15,10 @@ import httpx
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
-from ..config import PRIVATE
-from ..core import lines
+from ..config import PRIVATE, app_name
+from ..core import decisions, lines
+from ..core.openings import Style, Voice, pick_voice
+from . import prism
 
 logger = logging.getLogger("missucall.voice")
 
@@ -20,6 +26,17 @@ LANGUAGE = "hi-IN"
 COMPANION_MODEL = "bulbul:v4-flash"
 COMPANION_VOICE = "roopa_hi_companion"
 CLIPS = PRIVATE / "clips"
+
+
+MIN_SECONDS, MAX_SECONDS = 5, 30
+
+
+class BadRecording(Exception):
+    """The clip can't be used. `reasons` are plain sentences for the user."""
+
+    def __init__(self, *reasons: str) -> None:
+        super().__init__("bad recording")
+        self.reasons = list(reasons)
 
 
 @dataclass(frozen=True)
@@ -32,20 +49,28 @@ def client() -> AsyncSarvamAI:
     return AsyncSarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"], timeout=20)
 
 
-def _path(voice: str, text: str) -> Path:
-    digest = hashlib.sha256(f"{voice}\n{text}".encode()).hexdigest()[:24]
-    return CLIPS / f"{digest}.wav"
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:24]
+
+
+def bulbul_path(speaker: str, text: str) -> Path:
+    return CLIPS / f"{_digest(speaker + chr(10) + text)}.wav"
+
+
+def _cloned_clips(voice_id: str) -> Path:
+    """A folder for each cloned voice, so that deleting the voice deletes all it ever said."""
+    return CLIPS / _digest(voice_id)
 
 
 def _save(path: Path, audio: str) -> None:
-    CLIPS.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_suffix(f".{os.getpid()}.tmp")
     partial.write_bytes(base64.b64decode(audio))
     partial.replace(path)
 
 
 async def companion_clip(sarvam: AsyncSarvamAI, text: str) -> Clip:
-    path = _path(COMPANION_VOICE, text)
+    path = bulbul_path(COMPANION_VOICE, text)
     if not path.exists():
         response = await sarvam.text_to_speech.convert(
             text=text, language_code=LANGUAGE, model=COMPANION_MODEL, speaker=COMPANION_VOICE
@@ -54,19 +79,79 @@ async def companion_clip(sarvam: AsyncSarvamAI, text: str) -> Clip:
     return Clip(text, path)
 
 
-async def opening_clip(sarvam: AsyncSarvamAI, user: str, person: str, voice_id: str | None) -> Clip:
+async def cloned_opening(sarvam: AsyncSarvamAI, user: str, person: str, chosen: Voice) -> Clip:
+    """The only thing the cloned voice can say."""
+    text = lines.opening(user, person, chosen.style, cloned=True)
+    path = _cloned_clips(chosen.voice_id) / f"{_digest(text)}.wav"
+    if not path.exists():
+        response = await sarvam.voice_cloning.convert(
+            voice_id=chosen.voice_id, text=text, language_code=LANGUAGE, enable_qc=True
+        )
+        _save(path, response.audio_b64 or response.audio)
+    return Clip(text, path)
+
+
+async def opening_clip(
+    sarvam: AsyncSarvamAI, user: str, person: str, voices: Sequence[Voice], style: Style
+) -> Clip:
     """The opening in the user's cloned voice, or in Bulbul with wording that fits."""
-    if voice_id:
-        text = lines.opening(user, person, cloned=True)
-        path = _path(voice_id, text)
-        if path.exists():
-            return Clip(text, path)
+    if chosen := pick_voice(voices, style):
         try:
-            response = await sarvam.voice_cloning.convert(
-                voice_id=voice_id, text=text, language_code=LANGUAGE, enable_qc=True
-            )
-            _save(path, response.audio_b64 or response.audio)
-            return Clip(text, path)
+            return await cloned_opening(sarvam, user, person, chosen)
         except (ApiError, httpx.HTTPError) as error:
             logger.warning("cloned opening failed (%s), using Bulbul", type(error).__name__)
-    return await companion_clip(sarvam, lines.opening(user, person, cloned=False))
+    return await companion_clip(sarvam, lines.opening(user, person, style, cloned=False))
+
+
+# --- making and deleting a cloned voice
+
+
+def check_recording(recording: bytes) -> None:
+    try:
+        with wave.open(io.BytesIO(recording)) as clip:
+            seconds = clip.getnframes() / clip.getframerate()
+    except (wave.Error, EOFError, ZeroDivisionError):
+        raise BadRecording("That recording can't be read. Please record it again.") from None
+    if not MIN_SECONDS <= seconds <= MAX_SECONDS:
+        raise BadRecording("That recording is too short or too long. Please record it again.")
+
+
+async def heard_consent(sarvam: AsyncSarvamAI, recording: bytes) -> bool:
+    """Whether they say it's their own voice and that they agree to clone it. Keeps nothing."""
+    response = await sarvam.speech_to_text.transcribe(
+        file=("consent.wav", recording, "audio/wav"), model="saaras:v4", language_code="unknown"
+    )
+    said = (response.transcript or "").strip()
+    if not said:
+        return False
+    found = await prism.ask_safely(10, sarvam, decisions.CONSENT, prism.turn(said))
+    return decisions.agreed_to_clone(found)
+
+
+async def clone(sarvam: AsyncSarvamAI, recording: bytes, style: Style) -> str:
+    """Saves the voice at Sarvam and returns its ID."""
+    try:
+        made = await sarvam.voice_cloning.create_voice(
+            file=("reference.wav", recording, "audio/wav"),
+            name=f"{app_name()} {style}",
+            language=LANGUAGE,
+            request_options={"timeout_in_seconds": 60},
+        )
+    except ApiError as error:
+        body = error.body if isinstance(error.body, dict) else {}
+        detail = body.get("error")
+        reasons = detail.get("failure_reasons") if isinstance(detail, dict) else None
+        if error.status_code == 422 and reasons:
+            raise BadRecording(*reasons) from None
+        raise
+    return made.data.voice_id
+
+
+async def forget(sarvam: AsyncSarvamAI, voice_id: str) -> None:
+    """Deletes the voice at Sarvam and everything it said here. Raises if Sarvam refuses."""
+    try:
+        await sarvam.voice_cloning.delete_voice(voice_id)
+    except ApiError as error:
+        if error.status_code != 404:  # already gone
+            raise
+    shutil.rmtree(_cloned_clips(voice_id), ignore_errors=True)

@@ -4,26 +4,38 @@ import hashlib
 import hmac
 import os
 import time
-from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from datetime import UTC, date, datetime, timedelta
+from datetime import time as clock
+from typing import Annotated, Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo, available_timezones
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from livekit import api
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel, Field
+from sarvamai.core.api_error import ApiError
 
 from .. import store
 from ..config import agent_name
-from ..core import recap
+from ..core import openings, recap, today
 from ..core.flow import State
-from ..core.rules import Person, why_not_call
+from ..core.lines import clean_name
+from ..core.openings import Style, Voice
+from ..core.rules import Person, Refusal, why_not_call
 from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, room_name
+from ..sarvam import voice
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
+LARGEST_RECORDING = 5_000_000  # bytes; 30 seconds of 24 kHz mono is 1.4 MB
+
+
+class Ring(BaseModel):
+    person_id: int | None = None  # nobody given means the practice person
 
 
 class NewCall(BaseModel):
@@ -60,6 +72,102 @@ class RecapView(BaseModel):
     call_today: bool = False
 
 
+def _known_timezone(value: str) -> str:
+    if value not in available_timezones():
+        raise ValueError("not a time zone")
+    return value
+
+
+Name = Annotated[str, AfterValidator(clean_name)]
+TimeZone = Annotated[str, AfterValidator(_known_timezone)]
+GoodTime = Literal["any", "morning", "afternoon", "evening"]
+
+
+class PersonEdit(BaseModel, extra="forbid"):
+    """What the user may set. Consent, stop and mood refusals are deliberately not here."""
+
+    name: Name | None = None  # what the user calls them; the AI says it too
+    relation: Name | None = None
+    timezone: TimeZone | None = None
+    is_adult: bool | None = None
+    every_days: Annotated[int, Field(ge=1, le=90)] | None = None
+    good_time: GoodTime | None = None
+    opening_style: Style | None = None
+    mood_enabled: bool | None = None
+    last_talked_on: date | None = None
+
+
+class NewPerson(PersonEdit):
+    name: Name
+    relation: Name
+    is_adult: bool  # no default: mood is for adults only, so someone has to say
+
+
+class Agreed(BaseModel):
+    agreed: Literal[True]
+
+
+class PersonView(BaseModel):
+    id: int
+    name: str
+    relation: str
+    timezone: str
+    is_adult: bool
+    is_practice: bool
+    every_days: int
+    good_time: str
+    opening_style: Style
+    mood_enabled: bool
+    mood_refused: bool
+    consent_at: datetime | None
+    stopped: bool
+    days_since: int | None
+    cannot_ring: Refusal | None
+
+
+class PastRecap(RecapView):
+    id: UUID
+    created_at: datetime
+
+
+class PersonDetail(PersonView):
+    recaps: list[PastRecap]  # newest first
+    trend: list[recap.Mood]
+
+
+class SuggestionView(BaseModel):
+    person: PersonView
+    reason: today.Reason
+    better_time: str | None
+    question: str | None
+
+
+class NextUp(BaseModel):
+    name: str
+    in_days: int
+
+
+class TodayView(BaseModel):
+    suggestion: SuggestionView | None = None
+    next_up: NextUp | None = None
+
+
+class StyleView(BaseModel):
+    style: Style
+    recorded: bool
+    says: str
+
+
+class Me(BaseModel):
+    name: str
+    consented: bool
+    styles: list[StyleView]
+
+
+class NewName(BaseModel):
+    name: Name
+
+
 @app.exception_handler(store.StoreError)
 async def database_down(_request: Request, _error: store.StoreError) -> JSONResponse:
     """Without the database we can't tell who asked us to stop, so nothing goes ahead."""
@@ -71,10 +179,21 @@ def user_key() -> str:
     return "demo"
 
 
-async def my_person(key: Annotated[str, Depends(user_key)]) -> Person:
-    return await store.practice_person(key)
+Key = Annotated[str, Depends(user_key)]
 
 
+async def my_user(key: Key) -> store.User:
+    return await store.find_user(key)
+
+
+async def my_person(person_id: int, key: Key) -> Person:
+    person = await store.find_person(key, person_id)
+    if person is None:
+        raise HTTPException(404, "No such person")
+    return person
+
+
+MyUser = Annotated[store.User, Depends(my_user)]
 MyPerson = Annotated[Person, Depends(my_person)]
 
 
@@ -123,16 +242,14 @@ async def read_status(livekit: api.LiveKitAPI, call_id: UUID) -> CallStatus | No
 
 
 @app.post("/api/calls")
-async def start_call(person: MyPerson) -> NewCall:
+async def start_call(key: Key, ring: Ring | None = None) -> NewCall:
+    if ring and ring.person_id is not None:
+        person = await my_person(ring.person_id, key)
+    else:
+        person = await store.practice_person(await store.find_user(key))
     refuse_if_not_allowed(person)
     call_id = await store.new_call(person.id)
     return NewCall(id=call_id, host_key=host_key(call_id), person=person.name)
-
-
-@app.delete("/api/practice", status_code=204)
-async def forget_practice(person: MyPerson) -> None:
-    """Start over: deletes the practice person with their calls, moods and memories."""
-    await store.forget_person(person.id)
 
 
 @app.post("/api/calls/{call_id}/answer")
@@ -190,9 +307,232 @@ async def read_recap(call_id: Host) -> RecapView:
         return RecapView(state=row["recap"])
     moods = await store.recent_moods(row["person_id"], until=row["created_at"])
     return RecapView(
-        state="ready",
-        notes=row["memories"],
-        **{key: row[key] for key in ("mood", "mood_reason", "question", "suggested_at")},
+        **recap_fields(row),
         trend=recap.trend(moods),
         call_today=bool(row["mood"]) and recap.should_call_today(moods),
     )
+
+
+def recap_fields(row: dict) -> dict:
+    fields = ("mood", "mood_reason", "question", "suggested_at")
+    return {"state": "ready", "notes": row["memories"]} | {key: row[key] for key in fields}
+
+
+# --- people
+
+
+def view(person: Person) -> dict:
+    now = datetime.now(UTC)
+    return {
+        **{key: getattr(person, key) for key in PersonView.model_fields if hasattr(person, key)},
+        "mood_refused": person.mood_refused_at is not None,
+        "stopped": person.stopped_at is not None,
+        "days_since": today.days_since(person, now),
+        "cannot_ring": why_not_call(person, now),
+    }
+
+
+def changes(edit: PersonEdit, timezone: str) -> dict:
+    """Database values. A day becomes noon there, or now if noon hasn't come yet."""
+    values = edit.model_dump(mode="json", exclude_none=True, exclude={"last_talked_on"})
+    if day := edit.last_talked_on:
+        now = datetime.now(UTC)
+        zone = ZoneInfo(edit.timezone or timezone)
+        if day > now.astimezone(zone).date():
+            raise HTTPException(422, "That day hasn't come yet")
+        noon = datetime.combine(day, clock(12), zone)
+        values["last_talked_at"] = min(noon, now).isoformat()
+    return values
+
+
+@app.get("/api/people")
+async def people(user: MyUser) -> list[PersonView]:
+    """Real people first, then the one the user plays."""
+    await store.practice_person(user)
+    found = [person for person, _ in await store.people_of(user.id)]
+    return [PersonView(**view(p)) for p in sorted(found, key=lambda p: p.is_practice)]
+
+
+@app.post("/api/people", status_code=201)
+async def add_person(user: MyUser, new: NewPerson) -> PersonView:
+    values = changes(new, "Asia/Kolkata")
+    return PersonView(**view(await store.add_person(user.id, **values)))
+
+
+@app.get("/api/people/{person_id}")
+async def read_person(person: MyPerson) -> PersonDetail:
+    rows = await store.past_recaps(person.id)
+    moods = [recap.Mood(row["mood"]) for row in rows if row["mood"]]
+    recaps = [
+        PastRecap(id=row["id"], created_at=row["created_at"], **recap_fields(row)) for row in rows
+    ]
+    return PersonDetail(**view(person), recaps=recaps, trend=recap.trend(moods))
+
+
+@app.patch("/api/people/{person_id}", status_code=204)
+async def edit_person(person: MyPerson, edit: PersonEdit) -> None:
+    if values := changes(edit, person.timezone):
+        await store.change_person(person.id, **values)
+
+
+@app.delete("/api/people/{person_id}", status_code=204)
+async def forget_person(person: MyPerson) -> None:
+    """Deletes them with their calls, moods and memories. The practice person starts afresh."""
+    await store.forget_person(person.id)
+
+
+@app.post("/api/people/{person_id}/consent", status_code=204)
+async def record_consent(person: MyPerson, _said_yes: Agreed) -> None:
+    if person.stopped_at:
+        raise HTTPException(409, Refusal.STOPPED)
+    await store.record_consent(person.id)
+
+
+@app.delete("/api/people/{person_id}/consent", status_code=204)
+async def withdraw_consent(person: MyPerson) -> None:
+    await store.withdraw_consent(person.id)
+
+
+@app.post("/api/people/{person_id}/talked", status_code=204)
+async def we_talked(person: MyPerson) -> None:
+    """The user called them on their own."""
+    await store.they_talked(person.id)
+
+
+@app.post("/api/people/{person_id}/not-today", status_code=204)
+async def not_today(person: MyPerson) -> None:
+    until = today.end_of_day(person, datetime.now(UTC))
+    await store.change_person(person.id, snoozed_until=until.isoformat())
+
+
+@app.get("/api/today")
+async def suggest(user: MyUser) -> TodayView:
+    await store.practice_person(user)
+    found = await store.people_of(user.id)
+    # The practice person is only there to try things with, until a real one is added.
+    found = [entry for entry in found if not entry[0].is_practice] or found
+    now = datetime.now(UTC)
+    if best := today.suggest(found, now):
+        return TodayView(
+            suggestion=SuggestionView(
+                person=PersonView(**view(best.person)),
+                reason=best.reason,
+                better_time=best.better_time,
+                question=best.question,
+            )
+        )
+    after = today.next_up(found, now)
+    return TodayView(next_up=after and NextUp(name=after[0].name, in_days=after[1]))
+
+
+# --- the user and their voice
+
+
+async def recording(request: Request) -> bytes:
+    """A WAV file as the request body. Nothing here is written to disk."""
+    if int(request.headers.get("content-length") or 0) > LARGEST_RECORDING:
+        raise HTTPException(413, "That recording is too long")
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > LARGEST_RECORDING:
+            raise HTTPException(413, "That recording is too long")
+    try:
+        voice.check_recording(bytes(body))
+    except voice.BadRecording as error:
+        raise HTTPException(422, error.reasons) from None
+    return bytes(body)
+
+
+Recording = Annotated[bytes, Depends(recording)]
+
+
+@app.exception_handler(ApiError)
+async def sarvam_failed(_request: Request, error: ApiError) -> JSONResponse:
+    return JSONResponse({"detail": f"Sarvam answered HTTP {error.status_code}"}, status_code=502)
+
+
+@app.exception_handler(httpx.HTTPError)
+async def sarvam_unreachable(_request: Request, _error: httpx.HTTPError) -> JSONResponse:
+    return JSONResponse({"detail": "Sarvam didn't answer"}, status_code=502)
+
+
+@app.get("/api/me")
+async def me(user: MyUser) -> Me:
+    recorded = {saved.style for saved in user.voices}
+    styles = [
+        StyleView(
+            style=style,
+            recorded=style in recorded,
+            says=openings.template(style, cloned=True),
+        )
+        for style in Style
+    ]
+    return Me(name=user.name, consented=user.voice_consent_at is not None, styles=styles)
+
+
+@app.patch("/api/me", status_code=204)
+async def rename(user: MyUser, new: NewName) -> None:
+    await store.rename_user(user.id, new.name)
+
+
+@app.delete("/api/me", status_code=204)
+async def forget_me(user: MyUser) -> None:
+    """Everything about the user goes. Their cloned voices go first, at Sarvam."""
+    sarvam = voice.client()
+    for saved in user.voices:
+        await voice.forget(sarvam, saved.voice_id)
+        await store.forget_voice(saved.voice_id)
+    await store.forget_user(user.id)
+
+
+@app.post("/api/me/voice-consent", status_code=204)
+async def consent_to_clone(user: MyUser, clip: Recording, agreed: Literal["true"]) -> None:
+    """Needs both the ticked box and the spoken sentence."""
+    if not await voice.heard_consent(voice.client(), clip):
+        raise HTTPException(422, ["We couldn't hear the full sentence. Please say it again."])
+    await store.set_voice_consent(user.id, True)
+
+
+@app.put("/api/me/voices/{style}", status_code=204)
+async def save_voice(user: MyUser, style: Style, clip: Recording) -> None:
+    if not user.voice_consent_at:
+        raise HTTPException(403, "Record your consent first")
+    sarvam = voice.client()
+    try:
+        voice_id = await voice.clone(sarvam, clip, style)
+    except voice.BadRecording as error:
+        raise HTTPException(422, error.reasons) from None
+    old = next((saved for saved in user.voices if saved.style == style), None)
+    try:
+        await store.save_voice(user, Voice(style, voice_id))
+        if old:
+            await voice.forget(sarvam, old.voice_id)
+    except Exception:
+        # Never leave a voice at Sarvam that the user can't see or delete here.
+        if old:
+            await store.save_voice(user, old)
+        await voice.forget(sarvam, voice_id)
+        raise
+
+
+@app.get("/api/me/voices/{style}/opening")
+async def hear_opening(user: MyUser, style: Style, person_id: int, key: Key) -> FileResponse:
+    """Exactly what the person will hear. The same clip is used in the call."""
+    saved = next((saved for saved in user.voices if saved.style == style), None)
+    if saved is None:
+        raise HTTPException(404, "Not recorded yet")
+    person = await my_person(person_id, key)
+    clip = await voice.cloned_opening(voice.client(), user.name, person.name, saved)
+    return FileResponse(clip.path, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
+@app.delete("/api/me/voices/{style}", status_code=204)
+async def delete_voice(user: MyUser, style: Style) -> None:
+    saved = next((saved for saved in user.voices if saved.style == style), None)
+    if saved is None:
+        return
+    await voice.forget(voice.client(), saved.voice_id)
+    await store.forget_voice(saved.voice_id)
+    if len(user.voices) == 1:  # the last one, so a new voice needs consent again
+        await store.set_voice_consent(user.id, False)

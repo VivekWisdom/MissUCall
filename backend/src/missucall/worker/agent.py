@@ -172,7 +172,11 @@ class Call:
             agent=Companion(
                 self,
                 companion.instructions(
-                    self.user.name, self.person.name, self.memories, self.local_time()
+                    self.user.name,
+                    self.person.name,
+                    self.memories,
+                    self.local_time(),
+                    self.person.relation,
                 ),
             ),
             room=room,
@@ -193,7 +197,13 @@ class Call:
             returning=bool(self.memories),
         )
         opening, *rest = await asyncio.gather(
-            voice.opening_clip(self.sarvam, self.user.name, self.person.name, self.user.voice_id),
+            voice.opening_clip(
+                self.sarvam,
+                self.user.name,
+                self.person.name,
+                self.user.voices,
+                self.person.opening_style,
+            ),
             *(voice.companion_clip(self.sarvam, text) for text in texts.values()),
         )
         self.clips = {Line.OPENING: opening} | dict(zip(texts, rest, strict=True))
@@ -447,7 +457,7 @@ class Call:
         logger.info("Prism %.2f s in %s: %s", time.perf_counter() - started, state, event)
         if refuses_mood and self.mood_wanted:
             self.mood_wanted = False
-            self.save(lambda: store.turn_off_mood(self.person.id))
+            self.save(lambda: store.refuse_mood(self.person.id))
         if safety_only or self.flow.state is not state:
             # Not an answer, or the call moved on while Prism was reading. Only safety matters.
             if event in (Event.STOP, Event.EMERGENCY):

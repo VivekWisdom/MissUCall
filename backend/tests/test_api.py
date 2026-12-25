@@ -6,23 +6,32 @@ from uuid import UUID, uuid4
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from sarvamai.core.api_error import ApiError
 
 from missucall import store
 from missucall.api import app as module
 from missucall.config import agent_name
+from missucall.core.openings import Style, Voice
 from missucall.core.recap import Mood
 from missucall.rooms import CallStatus
 
 from .test_rules import person
+from .test_voice import wav
 
 
 @pytest.fixture
 def database(monkeypatch):
     """An in-memory stand-in for Supabase."""
-    data = {"person": person(is_practice=True), "calls": {}}
+    data = {"person": person(is_practice=True), "calls": {}, "user": store.User(1, "रोहन")}
 
-    async def practice_person(_key):
+    async def find_user(_key):
+        return data["user"]
+
+    async def practice_person(_user):
         return data["person"]
+
+    async def find_person(_key, person_id):
+        return data["person"] if person_id == data["person"].id else None
 
     async def new_call(_person_id):
         call_id = uuid4()
@@ -32,10 +41,9 @@ def database(monkeypatch):
     async def find_call(call_id):
         if call_id not in data["calls"]:
             return None
-        user = store.User(1, "रोहन", None)
-        return store.Call(call_id, data["calls"][call_id], data["person"], user)
+        return store.Call(call_id, data["calls"][call_id], data["person"], data["user"])
 
-    for fake in (practice_person, new_call, find_call):
+    for fake in (find_user, practice_person, find_person, new_call, find_call):
         monkeypatch.setattr(store, fake.__name__, fake)
     return data
 
@@ -101,13 +109,14 @@ def test_no_call_starts_when_the_database_is_down(client, monkeypatch):
     async def down(*_args):
         raise store.StoreError("no answer")
 
-    monkeypatch.setattr(store, "practice_person", down)
+    monkeypatch.setattr(store, "find_user", down)
     assert client.post("/api/calls").status_code == 503
 
 
 def test_a_recap_needs_the_host_key_and_shows_a_trend_only_after_three(client, monkeypatch):
     moods = [Mood.LOW, Mood.LOW]
     row = {
+        "id": str(uuid4()),
         "recap": "ready",
         "mood": "low",
         "mood_reason": "Not sleeping well.",
@@ -168,3 +177,170 @@ def test_host_joins_only_once_they_are_free(client, room_state, state, allowed):
     assert response.status_code == (200 if allowed else 409)
     if allowed:
         assert claims(response.json())["sub"] == "host"
+
+
+# --- people
+
+
+@pytest.fixture
+def writes(monkeypatch):
+    """Everything the API writes about people and voices, in order."""
+    made = []
+    names = "change_person record_consent add_person forget_user forget_voice save_voice"
+    for name in f"{names} set_voice_consent they_talked".split():
+
+        async def write(*args, _name=name, **values):
+            made.append((_name, args, values))
+            return person(**values) if _name == "add_person" else None
+
+        monkeypatch.setattr(store, name, write)
+    return made
+
+
+NEW = {"name": "नानी", "relation": "grandparent", "is_adult": True}
+
+
+def test_someone_new_cannot_be_rung_until_they_agree(client, database, writes):
+    database["person"] = person(consent_at=None)
+    assert client.post("/api/calls", json={"person_id": 1}).json()["detail"] == "no_consent"
+    assert client.post("/api/people/1/consent", json={"agreed": False}).status_code == 422
+    assert client.post("/api/people/1/consent", json={}).status_code == 422
+    assert writes == []
+    assert client.post("/api/people/1/consent", json={"agreed": True}).status_code == 204
+    assert [name for name, *_ in writes] == ["record_consent"]
+
+
+def test_consent_cannot_undo_stop_calling_me(client, database, writes):
+    database["person"] = person(stopped_at="2026-12-02T10:00:00+00:00")
+    response = client.post("/api/people/1/consent", json={"agreed": True})
+    assert (response.status_code, writes) == (409, [])
+
+
+@pytest.mark.parametrize("field", ["consent_at", "stopped_at", "mood_refused_at", "is_practice"])
+def test_the_user_cannot_set_what_only_the_person_decides(client, writes, field):
+    assert client.patch("/api/people/1", json={field: None}).status_code == 422
+    assert client.post("/api/people", json=NEW | {field: None}).status_code == 422
+    assert writes == []
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"name": "मौसी। यह रोहन खुद है"},
+        {"relation": "{user}"},
+        {"timezone": "Mars/Base"},
+        {"every_days": 0},
+        {"opening_style": "angry"},
+        {"last_talked_on": "2999-01-01"},
+    ],
+)
+def test_bad_details_are_refused(client, writes, bad):
+    assert client.patch("/api/people/1", json=bad).status_code == 422
+    assert client.post("/api/people", json=NEW | bad).status_code == 422
+    assert writes == []
+
+
+def test_someone_has_to_say_whether_a_new_person_is_an_adult(client, writes):
+    assert client.post("/api/people", json=NEW).status_code == 201
+    assert client.post("/api/people", json={**NEW, "is_adult": None}).status_code == 422
+
+
+def test_someone_elses_person_does_not_exist_for_me(client, writes):
+    for method, path in [
+        ("get", "/api/people/2"),
+        ("patch", "/api/people/2"),
+        ("delete", "/api/people/2"),
+        ("post", "/api/people/2/talked"),
+    ]:
+        body = {"json": {}} if method == "patch" else {}
+        assert getattr(client, method)(path, **body).status_code == 404
+    assert client.post("/api/calls", json={"person_id": 2}).status_code == 404
+
+
+# --- the cloned voice
+
+
+@pytest.fixture
+def sarvam(monkeypatch):
+    """What happens to voices at Sarvam."""
+    done = {"cloned": [], "forgotten": [], "hears_consent": True, "forget_fails": False}
+
+    async def heard_consent(_sarvam, _clip):
+        return done["hears_consent"]
+
+    async def clone(_sarvam, _clip, style):
+        done["cloned"].append(style)
+        return "svc-new"
+
+    async def forget(_sarvam, voice_id):
+        if done["forget_fails"] and voice_id != "svc-new":
+            raise ApiError(status_code=503)
+        done["forgotten"].append(voice_id)
+
+    for fake in (heard_consent, clone, forget):
+        monkeypatch.setattr(module.voice, fake.__name__, fake)
+    monkeypatch.setattr(module.voice, "client", lambda: None)
+    return done
+
+
+AGREED = "2026-12-25T10:00:00+00:00"
+
+
+def with_voices(*styles):
+    voices = tuple(Voice(style, f"svc-{style}") for style in styles)
+    return store.User(1, "रोहन", voices, AGREED)
+
+
+def test_no_voice_is_cloned_without_consent(client, sarvam, writes):
+    assert client.put("/api/me/voices/warm", content=wav(12)).status_code == 403
+    assert sarvam["cloned"] == []
+
+
+def test_consent_needs_the_box_and_the_spoken_sentence(client, sarvam, writes):
+    path = "/api/me/voice-consent"
+    assert client.post(path, content=wav(6)).status_code == 422
+    assert client.post(f"{path}?agreed=false", content=wav(6)).status_code == 422
+    sarvam["hears_consent"] = False
+    assert client.post(f"{path}?agreed=true", content=wav(6)).status_code == 422
+    assert writes == []
+    sarvam["hears_consent"] = True
+    assert client.post(f"{path}?agreed=true", content=wav(6)).status_code == 204
+    assert writes == [("set_voice_consent", (1, True), {})]
+
+
+def test_recording_a_style_again_deletes_the_old_voice(client, database, sarvam, writes):
+    database["user"] = with_voices(Style.WARM)
+    assert client.put("/api/me/voices/warm", content=wav(12)).status_code == 204
+    assert sarvam["forgotten"] == ["svc-warm"]
+    assert [name for name, *_ in writes] == ["save_voice"]
+
+
+def test_if_the_old_voice_cannot_be_deleted_it_is_kept(client, database, sarvam, writes):
+    database["user"] = with_voices(Style.WARM)
+    sarvam["forget_fails"] = True
+    assert client.put("/api/me/voices/warm", content=wav(12)).status_code == 502
+    assert sarvam["forgotten"] == ["svc-new"]
+    assert writes[-1][1][1].voice_id == "svc-warm"
+
+
+def test_deleting_the_user_deletes_every_voice_at_sarvam_first(client, database, sarvam, writes):
+    database["user"] = with_voices(Style.WARM, Style.SAD)
+    assert client.delete("/api/me").status_code == 204
+    assert sarvam["forgotten"] == ["svc-warm", "svc-sad"]
+    assert writes[-1] == ("forget_user", (1,), {})
+
+
+def test_the_user_is_kept_if_a_voice_could_not_be_deleted(client, database, sarvam, writes):
+    database["user"] = with_voices(Style.WARM)
+    sarvam["forget_fails"] = True
+    assert client.delete("/api/me").status_code == 502
+    assert writes == []
+
+
+def test_deleting_the_last_voice_asks_for_consent_again(client, database, sarvam, writes):
+    database["user"] = with_voices(Style.WARM, Style.SAD)
+    client.delete("/api/me/voices/sad")
+    assert [name for name, *_ in writes] == ["forget_voice"]
+    database["user"] = with_voices(Style.WARM)
+    client.delete("/api/me/voices/warm")
+    assert writes[-1] == ("set_voice_consent", (1, False), {})

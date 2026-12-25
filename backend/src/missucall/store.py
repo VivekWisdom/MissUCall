@@ -7,12 +7,15 @@ from uuid import UUID
 
 import httpx
 
-from .config import demo_names, demo_voice
+from .config import demo_names
 from .core.companion import Memory
+from .core.openings import Style, Voice
 from .core.recap import Kind, Mood, Recap
 from .core.rules import Person
+from .core.today import PastCall
 
 MEMORIES_KEPT_IN_MIND = 30
+RECENT_CALLS = 10
 
 
 class StoreError(Exception):
@@ -23,7 +26,8 @@ class StoreError(Exception):
 class User:
     id: int
     name: str
-    voice_id: str | None
+    voices: tuple[Voice, ...] = ()
+    voice_consent_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,23 @@ def _now() -> str:
 
 def _pick(kind, row: dict):
     return kind(**{field.name: row[field.name] for field in fields(kind)})
+
+
+def _user(row: dict) -> User:
+    voices = tuple(Voice(Style(v["style"]), v["voice_id"]) for v in row["voices"])
+    return User(row["id"], row["name"], voices, row["voice_consent_at"])
+
+
+def _past_call(row: dict) -> PastCall:
+    suggested = row["suggested_at"]
+    return PastCall(
+        created_at=datetime.fromisoformat(row["created_at"]),
+        outcome=row["outcome"],
+        better_time=row["better_time"],
+        suggested_at=datetime.fromisoformat(suggested) if suggested else None,
+        mood=Mood(row["mood"]) if row["mood"] else None,
+        question=row["question"],
+    )
 
 
 async def _send(method: str, table: str, *, prefer: str = "", **request) -> list[dict]:
@@ -60,36 +81,106 @@ async def _send(method: str, table: str, *, prefer: str = "", **request) -> list
         raise StoreError(f"{method} {table}: {type(error).__name__}") from None
 
 
-# --- the demo user and the person they play themselves
+# --- the user
 
 
-async def practice_person(user_key: str) -> Person:
-    """The user's practice person. Creates both the first time."""
-    params = {"key": f"eq.{user_key}", "people.is_practice": "is.true", "select": "id,people(*)"}
+async def find_user(user_key: str) -> User:
+    """Creates them the first time."""
+    params = {"key": f"eq.{user_key}", "select": "id,name,voice_consent_at,voices(*)"}
     users = await _send("GET", "users", params=params)
-    user_name, person_name = demo_names()
     if not users:
         await _send(
             "POST",
             "users",
             prefer="resolution=ignore-duplicates",
             params={"on_conflict": "key"},
-            json={"key": user_key, "name": user_name} | demo_voice(),
+            json={"key": user_key, "name": demo_names()[0]},
         )
         users = await _send("GET", "users", params=params)
-    people = users[0]["people"]
-    if not people:
-        row = {"user_id": users[0]["id"], "name": person_name, "is_practice": True}
-        people = await _send("POST", "people", json=row)
-    return _pick(Person, people[0])
+    return _user(users[0])
+
+
+async def rename_user(user_id: int, name: str) -> None:
+    await _send("PATCH", "users", params={"id": f"eq.{user_id}"}, json={"name": name})
+
+
+async def set_voice_consent(user_id: int, agreed: bool) -> None:
+    row = {"voice_consent_at": _now() if agreed else None}
+    await _send("PATCH", "users", params={"id": f"eq.{user_id}"}, json=row)
+
+
+async def save_voice(user: User, voice: Voice) -> None:
+    """Replaces the voice they had for this style."""
+    row = {
+        "user_id": user.id,
+        "style": voice.style,
+        "voice_id": voice.voice_id,
+        "consent_at": user.voice_consent_at,
+    }
+    await _send(
+        "POST",
+        "voices",
+        prefer="resolution=merge-duplicates",
+        params={"on_conflict": "user_id,style"},
+        json=row,
+    )
+
+
+async def forget_voice(voice_id: str) -> None:
+    await _send("DELETE", "voices", params={"voice_id": f"eq.{voice_id}"})
+
+
+async def forget_user(user_id: int) -> None:
+    """Deletes them with their people, calls, moods and memories. Delete their voices first."""
+    await _send("DELETE", "users", params={"id": f"eq.{user_id}"})
+
+
+# --- people
+
+
+async def people_of(user_id: int) -> list[tuple[Person, list[PastCall]]]:
+    """Everyone they have added, each with their latest calls, newest first."""
+    recent = "created_at,outcome,better_time,suggested_at,mood,question"
+    params = {
+        "user_id": f"eq.{user_id}",
+        "select": f"*,calls({recent})",
+        "order": "id",
+        "calls.order": "created_at.desc",
+        "calls.limit": RECENT_CALLS,
+    }
+    rows = await _send("GET", "people", params=params)
+    return [(_pick(Person, row), [_past_call(c) for c in row["calls"]]) for row in rows]
+
+
+async def find_person(user_key: str, person_id: int) -> Person | None:
+    """Only if they belong to this user."""
+    params = {
+        "id": f"eq.{person_id}",
+        "users.key": f"eq.{user_key}",
+        "select": "*,users!inner(key)",
+    }
+    rows = await _send("GET", "people", params=params)
+    return _pick(Person, rows[0]) if rows else None
+
+
+async def practice_person(user: User) -> Person:
+    """The person the user plays themselves. Creates them the first time."""
+    params = {"user_id": f"eq.{user.id}", "is_practice": "is.true"}
+    rows = await _send("GET", "people", params=params)
+    if rows:
+        return _pick(Person, rows[0])
+    try:
+        return await add_person(user.id, name=demo_names()[1], is_practice=True)
+    except StoreError:  # another request got there first: there can be only one
+        rows = await _send("GET", "people", params=params)
+        if not rows:
+            raise
+        return _pick(Person, rows[0])
 
 
 async def forget_person(person_id: int) -> None:
     """Deletes them with every call, mood and memory."""
     await _send("DELETE", "people", params={"id": f"eq.{person_id}"})
-
-
-# --- people
 
 
 async def _set_person(person_id: int, only_if: dict | None = None, **values) -> None:
@@ -106,12 +197,30 @@ async def told_about_mood(person_id: int) -> None:
     await _set_person(person_id, {"mood_told_at": "is.null"}, mood_told_at=_now())
 
 
-async def turn_off_mood(person_id: int) -> None:
-    await _set_person(person_id, mood_enabled=False)
+async def refuse_mood(person_id: int) -> None:
+    """They said no themselves. Unlike the user's own setting, nothing turns this back on."""
+    await _set_person(person_id, {"mood_refused_at": "is.null"}, mood_refused_at=_now())
 
 
 async def they_talked(person_id: int) -> None:
-    await _set_person(person_id, last_talked_at=_now())
+    await _set_person(person_id, last_talked_at=_now(), snoozed_until=None)
+
+
+async def add_person(user_id: int, **values) -> Person:
+    return _pick(Person, (await _send("POST", "people", json={"user_id": user_id} | values))[0])
+
+
+async def change_person(person_id: int, **values) -> None:
+    await _set_person(person_id, **values)
+
+
+async def record_consent(person_id: int) -> None:
+    """Never for someone who has asked us to stop, even if that arrives at the same moment."""
+    await _set_person(person_id, {"stopped_at": "is.null"}, consent_at=_now())
+
+
+async def withdraw_consent(person_id: int) -> None:
+    await _set_person(person_id, consent_at=None)
 
 
 # --- calls
@@ -122,7 +231,7 @@ async def new_call(person_id: int) -> UUID:
 
 
 async def find_call(call_id: UUID) -> Call | None:
-    params = {"id": f"eq.{call_id}", "select": "id,created_at,people(*,users(*))"}
+    params = {"id": f"eq.{call_id}", "select": "id,created_at,people(*,users(*,voices(*)))"}
     rows = await _send("GET", "calls", params=params)
     if not rows:
         return None
@@ -131,7 +240,7 @@ async def find_call(call_id: UUID) -> Call | None:
         id=call_id,
         created_at=datetime.fromisoformat(rows[0]["created_at"]),
         person=_pick(Person, person),
-        user=_pick(User, person["users"]),
+        user=_user(person["users"]),
     )
 
 
@@ -172,19 +281,31 @@ async def recap_failed(call_id: UUID) -> None:
     await _send("PATCH", "calls", params={"id": f"eq.{call_id}"}, json={"recap": "failed"})
 
 
+RECAP_COLUMNS = (
+    "id,recap,mood,mood_reason,question,suggested_at,person_id,created_at,memories(kind,text)"
+)
+VISIBLE_NOTES = {"memories.kind": f"neq.{Kind.AVOID}", "memories.order": "id"}
+
+
 async def read_recap(call_id: UUID) -> dict:
     """The recap's row, with the notes the user may see."""
-    select = "recap,mood,mood_reason,question,suggested_at,person_id,created_at,memories(kind,text)"
-    params = {
-        "id": f"eq.{call_id}",
-        "select": select,
-        "memories.kind": f"neq.{Kind.AVOID}",
-        "memories.order": "id",
-    }
+    params = {"id": f"eq.{call_id}", "select": RECAP_COLUMNS} | VISIBLE_NOTES
     rows = await _send("GET", "calls", params=params)
     if not rows:
         raise StoreError("no such call")
     return rows[0]
+
+
+async def past_recaps(person_id: int) -> list[dict]:
+    """Newest first, the same rows as read_recap."""
+    params = {
+        "person_id": f"eq.{person_id}",
+        "recap": "eq.ready",
+        "select": RECAP_COLUMNS,
+        "order": "created_at.desc",
+        "limit": RECENT_CALLS,
+    } | VISIBLE_NOTES
+    return await _send("GET", "calls", params=params)
 
 
 async def recent_moods(person_id: int, until: str) -> list[Mood]:

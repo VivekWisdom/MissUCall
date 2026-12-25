@@ -23,7 +23,7 @@ def saved(monkeypatch):
     for name in (
         "stop_calls",
         "told_about_mood",
-        "turn_off_mood",
+        "refuse_mood",
         "they_talked",
         "finish_call",
         "save_notes",
@@ -49,7 +49,7 @@ def call(saved):
     made.flow, made.last_said, made.note, made.left = Flow(), "", None, False
     made.sarvam, made.timers, made.action, made.owed = None, [], None, None
     made.disclosed = asyncio.Event()
-    made.person, made.user = person(), store.User(1, "रोहन", None)
+    made.person, made.user = person(), store.User(1, "रोहन")
     made.record = store.Call(uuid4(), datetime.now(UTC), made.person, made.user)
     made.memories, made.talk, made.saves, made.checks = [], [], set(), set()
     made.mood_wanted, made.mood_told = True, True
@@ -258,4 +258,4 @@ def test_refusing_the_mood_note_turns_it_off(call, saved, monkeypatch):
 
     asyncio.run(scenario())
     assert not call.mood_wanted
-    assert names(saved) == ["turn_off_mood"]
+    assert names(saved) == ["refuse_mood"]

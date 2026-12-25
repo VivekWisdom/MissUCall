@@ -3,15 +3,11 @@
 Wording avoids gendered verbs for the user, because we don't know their gender.
 """
 
+from . import openings
 from .flow import Line
+from .openings import Style
 
 COMPANION_NAME = "मीरा"
-
-_OPENING_CLONED = (
-    "नमस्ते {person}। यह {user} का AI असिस्टेंट है, जो उन्हीं की आवाज़ में बोल रहा है। क्या आपके पास कुछ मिनट हैं?"
-)
-# Used when the cloned voice is unavailable, so it must not claim to be their voice.
-_OPENING_PLAIN = "नमस्ते {person}। यह {user} का AI असिस्टेंट है। क्या आपके पास कुछ मिनट हैं?"
 
 # Everything after the opening is spoken by the companion, never in the cloned voice.
 _COMPANION = {
@@ -51,7 +47,7 @@ _INTRO_PRIVATE = "जो न बताना हो, बस कह दीजि�
 _INTRO_QUESTION = " आज का दिन कैसा रहा?"
 
 
-def _name(value: str) -> str:
+def clean_name(value: str) -> str:
     """Names are data. Keep them to one short line so they can't change the script."""
     cleaned = " ".join(value.split())
     if not cleaned or len(cleaned) > 40 or any(c in cleaned for c in "।.!?<>[]{}"):
@@ -59,9 +55,9 @@ def _name(value: str) -> str:
     return cleaned
 
 
-def opening(user: str, person: str, *, cloned: bool) -> str:
-    template = _OPENING_CLONED if cloned else _OPENING_PLAIN
-    return template.format(user=_name(user), person=_name(person))
+def opening(user: str, person: str, style: Style = Style.WARM, *, cloned: bool) -> str:
+    text = openings.template(style, cloned=cloned)
+    return text.format(user=clean_name(user), person=clean_name(person))
 
 
 def companion_lines(
@@ -72,7 +68,7 @@ def companion_lines(
     `tell_mood` adds that the user gets a mood note. When she is `returning`, she asks about
     something from an earlier call instead of the usual first question.
     """
-    values = {"user": _name(user), "name": COMPANION_NAME}
+    values = {"user": clean_name(user), "name": COMPANION_NAME}
     intro = _INTRO + (_INTRO_TELLS_MOOD if tell_mood else _INTRO_TELLS) + _INTRO_PRIVATE
     if not returning:
         intro += _INTRO_QUESTION

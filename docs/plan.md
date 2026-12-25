@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M3 built, 25 December 2026. Docs checked the same day.
+Status: M0 to M4 built, 25 December 2026. Docs checked the same day.
 
 ## Transport
 
@@ -46,11 +46,15 @@ Most of the delay is Saaras deciding that someone has finished. It waits 1000 ms
 
 This departs from the brief in one way: private items are not stored with a flag. They are not stored at all, so nothing can leak later. The cost is that Meera forgets them too.
 
-## Opening styles (M4, My voice screen)
+## The app around the call (M4)
 
-The clone copies the mood of its reference clip, and cloning has no emotion setting we can rely on. So each style (neutral, warm, happy, expressive, sad) is its own recording and its own saved voice. The user records the ones they want, listens, and picks a style per person.
+- **Today** suggests one person at most. The order is: an emergency in the last day, low on the last two calls, a better time they gave, a chat with the companion that the user hasn't followed up, then overdue. Once the two have talked, earlier calls no longer count.
+- **People** holds details, consent and past recaps. The user can't set what belongs to the person: consent needs a ticked box and is refused after a stop, and a mood note the person refused stays off.
+- **My voice** needs a ticked box and a spoken consent sentence, which Saaras writes down and Prism checks. Only the time is kept. Nothing checks that later recordings are the same speaker, because Sarvam has no speaker check that we found.
 
-The wording can also vary, from a fixed set of templates. Every template says it is an AI, and a test checks each one.
+### Opening styles
+
+The clone copies the mood of its recording, and cloning has no emotion setting we can rely on. So each style (warm, neutral, happy, expressive, sad) is its own recording, its own saved voice and its own fixed wording. If the chosen style isn't recorded, another recorded voice speaks with its own wording. Every wording says it is an AI right after the greeting and ends on the same question, because Prism reads the answer to it.
 
 ## Folders
 

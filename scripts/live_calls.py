@@ -71,7 +71,7 @@ def rms(samples: np.ndarray) -> float:
 
 
 async def speech(client, text: str) -> np.ndarray:
-    path = voice._path(RELATIVE_VOICE, text)
+    path = voice.bulbul_path(RELATIVE_VOICE, text)
     if not path.exists():
         response = await client.text_to_speech.convert(
             text=text,
@@ -543,7 +543,7 @@ async def forget(key: str) -> None:
 async def main(names: list[str], verbose: bool) -> None:
     app.dependency_overrides[user_key] = test_user
     # Made-up names, and no cloned voice.
-    store.demo_names, store.demo_voice = lambda: (USER, PERSON), dict
+    store.demo_names = lambda: (USER, PERSON)
     logging.getLogger("livekit").setLevel(logging.CRITICAL)  # WebRTC noise
     client = voice.client()
     audio = await asyncio.gather(*(speech(client, text) for text in SPOKEN.values()))
