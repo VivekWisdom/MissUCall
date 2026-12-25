@@ -27,6 +27,14 @@ DAY = {
     Language.HINDI: "और बताइए, आज का दिन कैसा रहा?",
     Language.ENGLISH: "So tell me, how was your day today?",
     Language.BENGALI: "আচ্ছা বলুন, আজকের দিনটা কেমন কাটল?",
+    Language.TAMIL: "அப்புறம் சொல்லுங்க, இன்னைக்கு நாள் எப்படி போச்சு?",
+    Language.TELUGU: "అయితే చెప్పండి, ఈరోజు ఎలా గడిచింది?",
+    Language.KANNADA: "ಮತ್ತೆ ಹೇಳಿ, ಇವತ್ತಿನ ದಿನ ಹೇಗಿತ್ತು?",
+    Language.MALAYALAM: "എന്നാൽ പറയൂ, ഇന്നത്തെ ദിവസം എങ്ങനെയുണ്ടായിരുന്നു?",
+    Language.MARATHI: "मग सांगा, आजचा दिवस कसा गेला?",
+    Language.GUJARATI: "તો કહો, આજનો દિવસ કેવો રહ્યો?",
+    Language.PUNJABI: "ਹੋਰ ਦੱਸੋ, ਅੱਜ ਦਾ ਦਿਨ ਕਿਵੇਂ ਰਿਹਾ?",
+    Language.ODIA: "ଆଉ କୁହନ୍ତୁ, ଆଜି ଦିନଟା କେମିତି କଟିଲା?",
 }
 
 

@@ -1,8 +1,13 @@
 # Progress
 
-**Now:** M0 to M5, M7, M8, M10 (English and Bengali), M11 and M12 are online at https://missucall.vercel.app. 28 December is for the demo video, final checks and submission text. Anything new needs a go-ahead.
+**Now:** M0 to M5, M7, M8, M11, M12 and calls in Hindi, English and Bengali are online at https://missucall.vercel.app. The other eight languages, the Hindi screens and Settings (M10) are built but not online. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
-**Planned, not started** (see `docs/plan.md`, with the order): M6 contacts, M9 sign-in, M10 more languages, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls. Family messages and Sarvam Translate are under "Later".
+**Next, in this order, each after a go-ahead** (see `docs/plan.md`): M16 part 1, recaps in the user's language; M16 part 2, live translation; M9, Google sign-in. **Later:** M6 contacts, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls.
+
+## 26 December
+- **M10 built, not online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
+- Tested against a local copy of the database. The change that allows the new languages isn't on the live one yet, and has to go there before the code.
+- **Bug found while checking, and fixed:** Chrome has no Odia dates and showed English ones.
 
 ## 25 December
 - Repo, web app, Python package and Supabase config set up. Vercel project created, with nothing deployed.
@@ -42,7 +47,8 @@
 - 20 live scenarios run in Hindi and 9 each in English and Bengali (`scripts/live_calls.py`), including two calls in a row where the second uses the first. All pass, except that the recap sometimes leaves out a harmless note when something else was private (2 of 4 tries at one scenario).
 - Replies take about 1.5 s as heard. The recap is ready 1 to 2 s after a call, or about 7 s after hanging up suddenly.
 - Prism gets 149 of 153 made-up replies right, with no missed stop request or emergency.
-- In English it gets 232 of 238 and in Bengali 282 of 293, with no missed stop request or emergency in either, including ones said in Hindi.
+- In English it gets 232 of 238, in Bengali 284 of 293, and in each of the eight newest languages 256 to 261 of 266. No stop request or emergency was missed in any, including ones said in Hindi.
+- Six live scenarios each in the eight newest languages: joining, busy, "who are you?", emergency and stop all passed, and so did remembering the last call. On one of two Malayalam tries the recap left out a harmless note.
 - Recaps: 48 to 51 of 57 made-up conversations came out clean in different runs, and nothing private got through. In the lower runs Sarvam refused some requests. The misses were a dropped note, or a note meant only for Jumbo shown to the user.
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
 - When someone cuts in, it stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
@@ -61,7 +67,10 @@
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
 - The daily clean-up works when called, but hasn't been seen running on its schedule yet.
 - A real person's phone doesn't ring. The user has to send them the call link, which works for an hour, and keep the page open to join.
-- Calls work in Hindi, English and Bengali, but no fluent speaker has checked the Bengali lines. In our tests "someone else keeps phoning me" is sometimes taken for "stop calling me" in Bengali, which blocks later calls.
+- No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English.
+- A story such as "I told him not to keep phoning" is sometimes taken for "stop calling me", mostly in Bengali and the newest languages. That blocks later calls.
+- Jumbo's memory and scope, and the recaps, have their own test sets only in Hindi, English and Bengali. In the other eight they were checked by live calls alone.
+- "Stop calling me" and an emergency in one sentence counts as an emergency only. The stop isn't stored.
 - Deleting a real person and adding them again also clears their "stop calling me". Nothing identifies them until there is a phone number (planned in M6).
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.
 - Sarvam limits requests per minute. Several calls at once can slow the checks down.
