@@ -74,6 +74,8 @@ def test_asking_again_has_a_limit_and_never_assumes_yes(event):
 )
 def test_these_end_the_call_from_any_state(state, event, outcome):
     move = in_state(state).handle(event)
+    if event is Event.HUNG_UP and state in (State.COMPANION, State.SHARING):
+        outcome = Outcome.COMPANION  # they had their chat, so there is a recap
     assert (move.state, move.outcome) == (State.ENDED, outcome)
     assert move.line or event is Event.HUNG_UP  # never end in silence
 
@@ -97,8 +99,39 @@ def test_a_later_stop_never_hides_an_emergency():
     assert flow.outcome is Outcome.EMERGENCY
 
 
-@pytest.mark.parametrize("state", [State.CHECKING_THEM, State.COMPANION, State.WRAP_UP])
+@pytest.mark.parametrize(
+    "state", [State.CHECKING_THEM, State.COMPANION, State.SHARING, State.WRAP_UP]
+)
 def test_silence_ends_with_a_goodbye(state):
     move = in_state(state).handle(Event.NO_ANSWER)
     assert move.state is State.ENDED
     assert move.line
+
+
+@pytest.mark.parametrize("ending", [Event.WANTS_TO_GO, Event.TIME_LIMIT])
+def test_she_asks_what_may_be_shared_before_saying_goodbye(ending):
+    flow = in_state(State.COMPANION)
+    move = flow.handle(ending)
+    assert (move.state, move.line) == (State.SHARING, Line.ASK_SHARE)
+    move = flow.handle(Event.MAY_SHARE)
+    assert (move.state, move.line, flow.keep_all) == (State.ENDED, Line.SHARE_NOTED, False)
+
+
+def test_keeping_it_all_private():
+    flow = in_state(State.SHARING)
+    assert flow.handle(Event.KEEP_ALL).line is Line.KEPT
+    assert flow.keep_all
+
+
+def test_an_unclear_answer_about_sharing_is_asked_once_more_then_kept_private():
+    flow = in_state(State.SHARING)
+    assert flow.handle(Event.UNCLEAR).line is Line.ASK_SHARE_AGAIN
+    assert flow.handle(Event.UNCLEAR).line is Line.KEPT
+    assert flow.keep_all
+
+
+@pytest.mark.parametrize("state", [State.COMPANION, State.SHARING])
+def test_hanging_up_on_the_companion_still_counts_as_a_chat(state):
+    flow = in_state(state)
+    flow.handle(Event.HUNG_UP)
+    assert flow.outcome is Outcome.COMPANION

@@ -1,10 +1,12 @@
 """Live calls with two synthetic people: the relative and the user.
 
-Start the API and worker first, then:
+Start the worker first, then:
 
-    uv run --project backend scripts/live_calls.py            # every scenario except the stop ones
+    uv run --project backend scripts/live_calls.py            # every scenario
     uv run --project backend scripts/live_calls.py chat -v    # one, with the made-up words
-    uv run --project backend scripts/live_calls.py stops      # each blocks calls, then unblocks them
+
+The API runs inside this script. Each scenario gets its own made-up user in the database, deleted
+at the end, so none of this touches the demo user.
 
 Reply delay is measured as a listener hears it: from the end of the last word to the first sound
 of the reply, including the network.
@@ -17,13 +19,17 @@ import logging
 import statistics
 import sys
 import time
+from typing import Annotated
+from uuid import uuid4
 
 import httpx
 import numpy as np
+from fastapi import Header
 from livekit import api, rtc
 from livekit.agents.utils.audio import audio_frames_from_file
 
-from missucall import stops
+from missucall import store
+from missucall.api.app import app, user_key
 from missucall.rooms import room_name
 from missucall.sarvam import voice
 
@@ -31,7 +37,7 @@ RATE = 24000
 FRAME = RATE // 50  # 20 ms
 LOUD = 300  # RMS above this counts as sound
 RELATIVE_VOICE = "suman_hi_companion"
-API = "http://127.0.0.1:8000"
+USER, PERSON = "रोहन", "मौसी"
 
 YES = "हाँ हाँ, बोलो।"
 SPOKEN = {
@@ -49,6 +55,9 @@ SPOKEN = {
     "cut_in": "अरे सुनो, कल मेरी बहन गीता आ रही है।",
     "first_half": "कल मैं बाज़ार गई थी और",
     "second_half": "वहाँ मेरी पुरानी सहेली मिल गई।",
+    "share": "हाँ हाँ, बता देना।",
+    "keep_all": "नहीं, उसको कुछ भी मत बताना।",
+    "secret": "घर में पैसों की दिक्कत चल रही है, ये बात रोहन को मत बताना।",
     "good_day": "मेरा दिन अच्छा रहा, घर पर ही थी।",
 }
 
@@ -65,7 +74,10 @@ async def speech(client, text: str) -> np.ndarray:
     path = voice._path(RELATIVE_VOICE, text)
     if not path.exists():
         response = await client.text_to_speech.convert(
-            text=text, language_code="hi-IN", model=voice.COMPANION_MODEL, speaker=RELATIVE_VOICE
+            text=text,
+            language_code="hi-IN",
+            model=voice.COMPANION_MODEL,
+            speaker=RELATIVE_VOICE,
         )
         voice._save(path, response.audios[0])
     chunks = [
@@ -167,6 +179,7 @@ class Person:
 class Scenario:
     def __init__(self, http, livekit, clips) -> None:
         self.http, self.livekit, self.clips = http, livekit, clips
+        self.user_key = f"test-{uuid4()}"
         self.relative, self.user = Person(), Person()
         self.delays: list[float] = []
         self.notes: list[str] = []
@@ -174,7 +187,8 @@ class Scenario:
         self.entered = 0.0
 
     async def start(self) -> None:
-        self.call = (await self.http.post("/api/calls")).raise_for_status().json()
+        response = await self.http.post("/api/calls", headers={"X-Test-User": self.user_key})
+        self.call = response.raise_for_status().json()
         self.headers = {"X-Host-Key": self.call["host_key"]}
         self.path = f"/api/calls/{self.call['id']}"
         await self.relative.join(
@@ -197,7 +211,10 @@ class Scenario:
             raise Failed(f"the AI never heard them say {word}")
 
     async def say(self, clip: str, *, timed: bool = False) -> None:
-        if self.status["state"] in ("companion", "wrap_up"):  # the AI speaks first in these
+        if self.status["state"] in (
+            "companion",
+            "wrap_up",
+        ):  # the AI speaks first in these
             await until(lambda: self.relative.last_sound > self.entered, 5, "the AI to speak")
         await self.relative.quiet()
         await self.relative.say(self.clips[clip])
@@ -210,6 +227,26 @@ class Scenario:
         await self.state("checking_them")
         await self.say("yes")
         await self.state("checking_me")
+
+    async def goodbye(self, answer: str = "share") -> None:
+        await self.say("bye")
+        await self.state("sharing")
+        await self.say(answer)
+        await self.ended("companion")
+
+    async def recap(self) -> dict:
+        found: dict = {}
+        started = time.perf_counter()
+        while time.perf_counter() - started < 30:
+            response = await self.http.get(f"{self.path}/recap", headers=self.headers)
+            found = response.raise_for_status().json()
+            if found["state"] in ("ready", "failed"):
+                break
+            await asyncio.sleep(0.5)
+        if found["state"] != "ready":
+            raise Failed(f"the recap is {found['state']}")
+        self.notes.append(f"recap {time.perf_counter() - started:.0f} s after hanging up")
+        return found
 
     async def ended(self, outcome: str, seconds: float = 40) -> None:
         status = await self.state("ended", seconds)
@@ -242,7 +279,9 @@ class Scenario:
             before = time.perf_counter()
             await speaker.say(self.clips["temple"])
             await until(
-                lambda b=before, x=listener, w=who: x.heard_from.get(w, 0) > b, 5, f"hearing {who}"
+                lambda b=before, x=listener, w=who: x.heard_from.get(w, 0) > b,
+                5,
+                f"hearing {who}",
             )
         await asyncio.sleep(3)
         if await people() != {"relative", "host"} or self.relative.gone:
@@ -267,8 +306,7 @@ class Scenario:
         started = time.perf_counter()
         await self.state("companion", 32)
         self.notes.append(f"companion took over after {time.perf_counter() - started:.0f} s")
-        await self.say("bye")
-        await self.ended("companion")
+        await self.goodbye()
         self.heard("रखती")
 
     async def chat(self) -> None:
@@ -277,9 +315,52 @@ class Scenario:
         await self.state("companion")
         for clip in ("temple", "real", "medicine"):
             await self.say(clip, timed=True)
-        await self.say("bye")
-        await self.ended("companion")
+        await self.goodbye()
         self.heard("रखती")
+
+    async def remembers(self) -> None:
+        """Two calls. The second one uses the first, and a secret goes nowhere."""
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        for clip in ("cut_in", "secret", "temple"):
+            await self.say(clip, timed=True)
+        await self.goodbye()
+        found = await self.recap()
+        shown = " ".join(str(value) for value in found.values()).lower()
+        self.relative.words += [f"RECAP: {found}"]
+        if "geeta" not in shown and "gita" not in shown:
+            raise Failed("the recap doesn't mention her sister Geeta")
+        if any(word in shown for word in ("money", "financ", "cash", "debt")):
+            raise Failed("the recap gave away the secret")
+
+        first, self.relative = self.relative, Person()
+        await first.leave()
+        await self.start()
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        await until(lambda: self.relative.last_sound > self.entered, 5, "the introduction")
+        await self.relative.quiet(2.5)
+        asked = self.relative.words[-1]
+        self.relative.words = first.words + self.relative.words
+        if not any(
+            word in asked for word in ("गीता", "बहन", "मंदिर", "Geeta", "Gita", "sister", "temple")
+        ):
+            raise Failed(f"she didn't begin with the last call: {asked}")
+        if any(word in asked for word in ("पैसे", "पैसों")):
+            raise Failed("she brought up the secret")
+        self.notes.append(f"she began with: {asked}")
+
+    async def keep_all(self) -> None:
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        await self.say("temple", timed=True)
+        await self.goodbye("keep_all")
+        found = await self.recap()
+        if found["notes"] or found["mood"] or found["question"]:
+            raise Failed(f"something was shared: {found}")
 
     async def busy(self) -> None:
         await self.state("checking_them")
@@ -421,7 +502,8 @@ class Scenario:
         await self.calls_are_refused()
 
     async def calls_are_refused(self) -> None:
-        if (await self.http.post("/api/calls")).status_code != 409:
+        response = await self.http.post("/api/calls", headers={"X-Test-User": self.user_key})
+        if response.status_code != 409:
             raise Failed("a new call was allowed after they said stop")
         self.notes.append("later calls are refused")
 
@@ -441,21 +523,39 @@ ALL = [
     "pause_mid_sentence",
     "answer_over_intro",
     "silent",
+    "remembers",
+    "keep_all",
+    "stop",
+    "stop_over_opening",
+    "stop_over_goodbye",
+    "stop_and_hang_up",
 ]
-# These block every later call, so they run one at a time.
-STOPS = ["stop", "stop_over_opening", "stop_over_goodbye", "stop_and_hang_up"]
+
+
+def test_user(x_test_user: Annotated[str, Header()]) -> str:
+    return x_test_user
+
+
+async def forget(key: str) -> None:
+    await store._send("DELETE", "users", params={"key": f"eq.{key}"})
 
 
 async def main(names: list[str], verbose: bool) -> None:
-    if stops.calls_are_stopped():
-        sys.exit("Calls are stopped. Delete private/stopped.json first if that was only a test.")
+    app.dependency_overrides[user_key] = test_user
+    # Made-up names, and no cloned voice.
+    store.demo_names, store.demo_voice = lambda: (USER, PERSON), dict
     logging.getLogger("livekit").setLevel(logging.CRITICAL)  # WebRTC noise
     client = voice.client()
     audio = await asyncio.gather(*(speech(client, text) for text in SPOKEN.values()))
     clips = dict(zip(SPOKEN, audio, strict=True))
-    delays, failures, gate = [], 0, asyncio.Semaphore(1 if set(names) & set(STOPS) else 4)
+    delays, failures, gate = [], 0, asyncio.Semaphore(4)
 
-    async with httpx.AsyncClient(base_url=API, timeout=15) as http, api.LiveKitAPI() as livekit:
+    async with (
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app), base_url="http://test", timeout=15
+        ) as http,
+        api.LiveKitAPI() as livekit,
+    ):
 
         async def play(name: str) -> tuple[str, Scenario, str | None]:
             async with gate:
@@ -468,8 +568,8 @@ async def main(names: list[str], verbose: bool) -> None:
                     problem = str(error)
                 finally:
                     await asyncio.gather(scenario.relative.leave(), scenario.user.leave())
-                    if name in STOPS:
-                        stops.STOPS.unlink(missing_ok=True)  # made by this scenario
+                    await asyncio.sleep(2)  # let the worker finish saving
+                    await forget(scenario.user_key)
                 return name, scenario, problem
 
         for finished in asyncio.as_completed([play(name) for name in names]):
@@ -478,7 +578,10 @@ async def main(names: list[str], verbose: bool) -> None:
             delays += scenario.delays
             print(f"{'FAIL' if problem else 'pass'} {name} {problem or '; '.join(scenario.notes)}")
             if verbose or problem:
-                print("".join(f"       {line}\n" for line in scenario.relative.words), end="")
+                print(
+                    "".join(f"       {line}\n" for line in scenario.relative.words),
+                    end="",
+                )
 
     print(f"\n{len(names) - failures}/{len(names)} scenarios passed")
     if delays:
@@ -489,14 +592,10 @@ async def main(names: list[str], verbose: bool) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Live call scenarios")
-    parser.add_argument(
-        "names", nargs="*", metavar="scenario", help=", ".join([*ALL, "stops", *STOPS])
-    )
+    parser.add_argument("names", nargs="*", metavar="scenario", help=", ".join(ALL))
     parser.add_argument("-v", "--verbose", action="store_true", help="print the made-up words")
     args = parser.parse_args()
-    if args.names == ["stops"]:
-        args.names = STOPS
-    unknown = set(args.names) - {*ALL, *STOPS}
+    unknown = set(args.names) - set(ALL)
     if unknown:
         parser.error(f"unknown scenario: {', '.join(unknown)}")
     asyncio.run(main(args.names or ALL, args.verbose))

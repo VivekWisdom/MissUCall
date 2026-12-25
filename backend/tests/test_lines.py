@@ -1,9 +1,13 @@
 """The spoken AI disclosure is fixed and can't be altered by a name."""
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from missucall.core import companion, lines
+from missucall.core.companion import Memory
 from missucall.core.flow import Line
+from missucall.core.recap import Kind
 
 
 @pytest.mark.parametrize("cloned", [True, False])
@@ -52,3 +56,29 @@ def test_instructions_carry_the_safety_rules():
     text = companion.instructions("रोहन", "मौसी")
     for phrase in ("you are an AI", "medical, legal or financial", "112", "not an assistant"):
         assert phrase in text
+
+
+@pytest.mark.parametrize("tell_mood", [True, False])
+@pytest.mark.parametrize("returning", [True, False])
+def test_the_introduction_says_what_is_passed_on(tell_mood, returning):
+    intro = lines.companion_lines("रोहन", tell_mood=tell_mood, returning=returning)[
+        Line.COMPANION_INTRO
+    ]
+    assert "हमारी बातें" in intro
+    assert "मैं रोहन को बताऊँगी" in intro
+    assert "जो न बताना हो, बस कह दीजिए" in intro
+    assert ("मन कैसा लगा" in intro) is tell_mood
+    assert intro.endswith("?") is not returning  # she asks about an earlier call instead
+
+
+def test_earlier_calls_reach_her_with_their_age_and_what_to_avoid():
+    now = datetime(2026, 12, 25, 18, 0, tzinfo=UTC)
+    memories = [
+        Memory(Kind.PLAN, "Going to Banaras next week.", now - timedelta(days=3)),
+        Memory(Kind.AVOID, "Doesn't know anyone called Sharma.", now - timedelta(days=1)),
+    ]
+    text = companion.instructions("रोहन", "मौसी", memories, now)
+    assert "- 3 days ago: Going to Banaras next week." in text
+    avoid = text.split("Never bring these up:")[1]
+    assert "Sharma" in avoid
+    assert "Banaras" not in avoid

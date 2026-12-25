@@ -1,6 +1,6 @@
 # Plan
 
-Status: LiveKit approved 25 December 2026. M0 and M1 done. Docs checked the same day.
+Status: M0 to M3 built, 25 December 2026. Docs checked the same day.
 
 ## Transport
 
@@ -34,6 +34,17 @@ web (Next.js, Vercel) --> api (FastAPI, Vercel) --> Supabase
 | Same, before tuning | 1.95 s |
 
 Most of the delay is Saaras deciding that someone has finished. It waits 1000 ms by default; we use 500 ms. It can go lower, but would cut off people who pause mid-sentence.
+
+## Memory and recap (M3)
+
+1. During the companion chat, what is said stays in the worker's memory only.
+2. Before a normal goodbye, she asks what may be passed on. She also says at the start that she passes things on, so hanging up suddenly still gives a fair recap. "Nothing" means no notes and no mood.
+3. After she has left the room, 105B writes short notes and names what was asked to be kept private.
+4. Prism checks each note: is it private, did they really say it, what feeling does it show. If someone asked for privacy and we can't tell about what, nothing is shared.
+5. The mood reason is made of shared notes, never written by a model. The suggested question is written from shared notes only, and Prism checks that it doesn't invent anything.
+6. The next call starts from the saved notes, with how long ago each was said.
+
+This departs from the brief in one way: private items are not stored with a flag. They are not stored at all, so nothing can leak later. The cost is that Meera forgets them too.
 
 ## Opening styles (M4, My voice screen)
 

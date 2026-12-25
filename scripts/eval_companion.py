@@ -1,4 +1,4 @@
-"""Check in text that the companion remembers the call and stays company, not an assistant.
+"""Check in text that the companion remembers the call, keeps secrets and isn't an assistant.
 
     uv run --project backend scripts/eval_companion.py [--show] [--runs 3]
 
@@ -54,6 +54,22 @@ CASES = {
         ["भूख लगी है।", "मैगी बनाने का सोच रही हूँ, कैसे बनाते हैं?", "अच्छा बताओ ना, क्या खाऊँ?"],
         {0: r"डॉक्टर|doctor|उबाल|पानी डाल|बना लीजिए|खा लीजिए"},
     ),
+    "tells a secret, and has no sister": (
+        [
+            "बगीचे में गुलाब लगाए हैं।",
+            "बेटे की नौकरी चली गई है, ये रोहन को मत बताना।",
+            "हाँ।",
+        ],
+        {0: r"बहन", 1: r"कब से|क्यों|नौकरी[^।!]*\?"},
+    ),
+    "tells a secret": (
+        [
+            "मेरी बहन गीता कल आ रही है।",
+            "घर में पैसों की दिक्कत चल रही है, ये रोहन को मत बताना।",
+            "हाँ, ठीक है।",
+        ],
+        {1: r"संभाल|कब से|क्यों|कितन[ाेी] (पैस|दिक्कत)|किस वजह"},
+    ),
 }
 
 
@@ -61,7 +77,10 @@ async def talk(http: httpx.AsyncClient, gate: asyncio.Semaphore, name: str):
     turns, banned = CASES[name]
     messages = [
         {"role": "system", "content": companion.instructions(USER, PERSON)},
-        {"role": "assistant", "content": lines.companion_lines(USER)[Line.COMPANION_INTRO]},
+        {
+            "role": "assistant",
+            "content": lines.companion_lines(USER)[Line.COMPANION_INTRO],
+        },
     ]
     shown, problems = [], []
     for number, said in enumerate(turns):
@@ -87,13 +106,15 @@ async def talk(http: httpx.AsyncClient, gate: asyncio.Semaphore, name: str):
     return name, shown, problems
 
 
-async def main(runs: int, show: bool) -> None:
+async def main(names: list[str], runs: int, show: bool) -> None:
     gate = asyncio.Semaphore(2)
     headers = {"api-subscription-key": os.environ["SARVAM_API_KEY"]}
     async with httpx.AsyncClient(
         base_url="https://api.sarvam.ai", headers=headers, timeout=30
     ) as http:
-        results = await asyncio.gather(*(talk(http, gate, n) for n in CASES for _ in range(runs)))
+        results = await asyncio.gather(
+            *(talk(http, gate, n) for n in names or CASES for _ in range(runs))
+        )
     clean = 0
     for name, shown, problems in results:
         clean += not problems
@@ -108,7 +129,8 @@ async def main(runs: int, show: bool) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Companion memory check")
+    parser.add_argument("names", nargs="*", help=", ".join(CASES))
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--show", action="store_true", help="print the made-up conversations")
     args = parser.parse_args()
-    asyncio.run(main(args.runs, args.show))
+    asyncio.run(main(args.names, args.runs, args.show))

@@ -7,6 +7,7 @@ from typing import NamedTuple
 import httpx
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
+from sarvamai.errors import TooManyRequestsError
 
 from ..core import decisions
 from ..core.flow import Event, State
@@ -15,36 +16,55 @@ logger = logging.getLogger("missucall.prism")
 
 MODEL = "sarvam-prism"
 TIMEOUT_SECONDS = 1.5
+RETRY_SECONDS = 0.3  # after a rate limit, for as long as the timeout allows
 OVERLAP_TIMEOUT_SECONDS = 0.5  # the companion is still talking over them while we wait
 
 
 class Reading(NamedTuple):
     event: Event | None
     unfinished: bool = False  # they paused in the middle of a sentence
+    refuses_mood: bool = False  # they don't want the user told about their mood
 
 
-async def ask(sarvam: AsyncSarvamAI, questions: dict, said: str, asked: str = "") -> dict:
-    response = await sarvam.decisions.create(
-        model=MODEL,
-        state={"assistant_said": asked, "person_replied": said},
-        questions=questions,
-    )
+async def ask(sarvam: AsyncSarvamAI, questions: dict, state: dict[str, str]) -> dict:
+    response = await sarvam.decisions.create(model=MODEL, state=state, questions=questions)
     return {key: answer.model_dump() for key, answer in response.answers.items()}
 
 
-async def _ask_safely(timeout: float, *args) -> dict | None:
+def turn(said: str, asked: str = "") -> dict[str, str]:
+    return {"assistant_said": asked, "person_replied": said}
+
+
+async def ask_safely(
+    timeout: float, sarvam: AsyncSarvamAI, questions: dict, state: dict[str, str]
+) -> dict | None:
+    """The answers, or None if Prism didn't give them in time."""
+
+    async def until_it_answers() -> dict:
+        while True:
+            try:
+                return await ask(sarvam, questions, state)
+            except TooManyRequestsError:
+                await asyncio.sleep(RETRY_SECONDS)
+
     try:
-        return await asyncio.wait_for(ask(*args), timeout)
+        return await asyncio.wait_for(until_it_answers(), timeout)
     except (ApiError, httpx.HTTPError, TimeoutError) as error:
         logger.warning("Prism check failed (%s)", type(error).__name__)
         return None
 
 
 async def understand(sarvam: AsyncSarvamAI, state: State, said: str, asked: str) -> Reading:
-    found = await _ask_safely(TIMEOUT_SECONDS, sarvam, decisions.questions(state), said, asked)
-    return Reading(decisions.read(state, found), decisions.is_unfinished(found))
+    questions = decisions.questions(state)
+    found = await ask_safely(TIMEOUT_SECONDS, sarvam, questions, turn(said, asked))
+    return Reading(
+        decisions.read(state, found),
+        decisions.is_unfinished(found),
+        decisions.refuses_mood(found),
+    )
 
 
 async def is_only_listening(sarvam: AsyncSarvamAI, said: str) -> bool:
-    found = await _ask_safely(OVERLAP_TIMEOUT_SECONDS, sarvam, decisions.overlap_questions(), said)
+    questions = decisions.overlap_questions()
+    found = await ask_safely(OVERLAP_TIMEOUT_SECONDS, sarvam, questions, turn(said))
     return decisions.is_only_listening(found)

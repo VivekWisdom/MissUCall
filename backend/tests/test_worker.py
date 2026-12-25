@@ -1,25 +1,58 @@
 """Session settings that privacy and safety depend on, and how the worker treats speech."""
 
 import asyncio
+from datetime import UTC, datetime
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from livekit.agents import StopResponse, llm
 
-from missucall import stops
-from missucall.core.flow import Event, Flow, State
+from missucall import store
+from missucall.core.flow import Event, Flow, Outcome, State
 from missucall.sarvam import prism
 from missucall.worker import agent
 
+from .test_rules import person
+
 
 @pytest.fixture
-def call(monkeypatch, tmp_path):
+def saved(monkeypatch):
+    """Everything the worker writes to the database, in order."""
+    writes = []
+    for name in (
+        "stop_calls",
+        "told_about_mood",
+        "turn_off_mood",
+        "they_talked",
+        "finish_call",
+        "save_notes",
+        "save_recap",
+        "recap_failed",
+    ):
+
+        async def write(*args, _name=name, **values):
+            writes.append((_name, args, values))
+
+        monkeypatch.setattr(store, name, write)
+    return writes
+
+
+def names(saved):
+    return [name for name, *_ in saved]
+
+
+@pytest.fixture
+def call(saved):
     """A call with no room or models: just the parts that decide."""
-    monkeypatch.setattr(stops, "STOPS", tmp_path / "stopped.json")
     made = agent.Call.__new__(agent.Call)
     made.flow, made.last_said, made.note, made.left = Flow(), "", None, False
     made.sarvam, made.timers, made.action, made.owed = None, [], None, None
     made.disclosed = asyncio.Event()
+    made.person, made.user = person(), store.User(1, "रोहन", None)
+    made.record = store.Call(uuid4(), datetime.now(UTC), made.person, made.user)
+    made.memories, made.talk, made.saves, made.checks = [], [], set(), set()
+    made.mood_wanted, made.mood_told = True, True
 
     async def perform(_move):
         pass
@@ -47,21 +80,21 @@ def test_the_caller_is_never_muted_and_only_sarvam_models_run(monkeypatch):
     assert found.aec_warmup_duration is None
 
 
-def test_stop_said_over_the_opening_waits_for_the_disclosure_then_blocks(call, monkeypatch):
+def test_stop_said_over_the_opening_waits_for_the_disclosure_then_blocks(call, saved, monkeypatch):
     prism_says(monkeypatch, Event.STOP)
 
     async def scenario():
         check = asyncio.create_task(call.heard("फिर कभी फ़ोन मत करना", over_line=True))
         await asyncio.sleep(0)
         assert not check.done()
-        assert not stops.calls_are_stopped()
         call.dispatch(Event.OPENING_DONE)
         call.disclosed.set()
         await check
+        await asyncio.wait(call.saves)
 
     asyncio.run(scenario())
     assert call.flow.state is State.ENDED
-    assert stops.calls_are_stopped()
+    assert names(saved) == ["stop_calls"]
 
 
 def test_hello_over_the_opening_is_not_taken_as_a_yes(call, monkeypatch):
@@ -130,3 +163,99 @@ def test_she_waits_when_they_have_more_to_say(
 
     asyncio.run(scenario())
     assert len(replies) == (0 if replies_now else 1)  # never silent, never twice
+
+
+def test_a_stop_request_is_saved_again_until_the_database_answers(call, monkeypatch):
+    tries = []
+
+    async def flaky(_person_id):
+        tries.append(1)
+        if len(tries) < 3:
+            raise store.StoreError("no answer")
+
+    async def no_wait(_seconds):
+        pass
+
+    monkeypatch.setattr(store, "stop_calls", flaky)
+    monkeypatch.setattr(agent.asyncio, "sleep", no_wait)
+
+    async def scenario():
+        call.dispatch(Event.STOP)
+        await asyncio.wait(call.saves)
+
+    asyncio.run(scenario())
+    assert len(tries) == 3
+
+
+def finish(call, outcome, *, said=("आज मंदिर गई थी",)):
+    call.flow.state, call.flow.outcome = State.ENDED, outcome
+    call.talk = [agent.recap.Turn(True, line) for line in said]
+    asyncio.run(call.finish())
+
+
+@pytest.fixture
+def recap_writer(monkeypatch):
+    talks = []
+
+    async def write(_sarvam, talk):
+        talks.append(talk)
+        return agent.recap.Recap()
+
+    monkeypatch.setattr(agent.recap, "write", write)
+    return talks
+
+
+def test_after_a_chat_the_recap_is_saved_and_the_words_are_dropped(call, saved, recap_writer):
+    finish(call, Outcome.COMPANION)
+    assert names(saved) == ["finish_call", "save_notes", "save_recap"]
+    assert len(recap_writer) == 1
+    assert call.talk == []
+
+
+def test_when_all_of_it_is_private_no_model_reads_it_and_nothing_is_saved(
+    call, saved, recap_writer
+):
+    call.flow.keep_all = True
+    finish(call, Outcome.COMPANION)
+    assert recap_writer == []
+    assert saved[-1][1][1] == agent.recap.Recap()  # no notes, no mood, no question
+
+
+@pytest.mark.parametrize("outcome", [Outcome.STOPPED, Outcome.EMERGENCY, Outcome.NO_ANSWER])
+def test_no_recap_after_a_stop_or_an_emergency(call, saved, recap_writer, outcome):
+    finish(call, outcome)
+    assert names(saved) == ["finish_call"]
+
+
+def test_talking_to_each_other_is_marked(call, saved, recap_writer):
+    finish(call, Outcome.CONNECTED, said=())
+    assert set(names(saved)) == {"finish_call", "they_talked"}
+
+
+@pytest.mark.parametrize(
+    ("wanted", "told", "scored"), [(True, True, True), (True, False, False), (False, True, False)]
+)
+def test_mood_is_scored_only_if_they_were_told_and_did_not_refuse(
+    call, recap_writer, wanted, told, scored
+):
+    call.mood_wanted, call.mood_told = wanted, told
+    finish(call, Outcome.COMPANION)
+    assert recap_writer[0].mood is scored
+
+
+def test_refusing_the_mood_note_turns_it_off(call, saved, monkeypatch):
+    async def understand(*_args):
+        return prism.Reading(None, refuses_mood=True)
+
+    monkeypatch.setattr(agent.prism, "understand", understand)
+    call.session = SimpleNamespace(user_state="listening", agent_state="listening")
+    call.flow.state = State.COMPANION
+
+    async def scenario():
+        call.disclosed.set()
+        await call.heard("मेरा मूड कैसा है ये मत बताना")
+        await asyncio.wait(call.saves)
+
+    asyncio.run(scenario())
+    assert not call.mood_wanted
+    assert names(saved) == ["turn_off_mood"]

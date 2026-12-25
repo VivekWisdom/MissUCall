@@ -10,6 +10,7 @@ export type CallStatus = {
     | "checking_me"
     | "connected"
     | "companion"
+    | "sharing"
     | "wrap_up"
     | "ended";
   outcome?: string | null;

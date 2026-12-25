@@ -1,8 +1,7 @@
 """What the API and the worker agree on about a call's LiveKit room.
 
-Until the database exists (M3), the room's metadata carries the call's live state. Only our
-servers can write it. The relative's page can read it, so it never holds anything private from
-them.
+The room's metadata carries the call's live state. Only our servers can write it. The relative's
+page can read it, so it never holds anything private from them. Results go to the database.
 """
 
 import json
@@ -16,6 +15,10 @@ DECLINE = b"decline"
 
 def room_name(call_id: str) -> str:
     return f"call-{call_id}"
+
+
+def call_id(room: str) -> str:
+    return room.removeprefix("call-")
 
 
 @dataclass(frozen=True)

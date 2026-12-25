@@ -3,6 +3,10 @@
 import asyncio
 import logging
 import time
+from collections.abc import Awaitable, Callable
+from datetime import datetime
+from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from livekit import api, rtc
 from livekit.agents import (
@@ -18,13 +22,15 @@ from livekit.agents import (
 from livekit.agents.utils.audio import audio_frames_from_file
 from livekit.plugins import sarvam
 
-from ..config import agent_name, demo_call
+from .. import store
+from ..config import agent_name
 from ..core import companion, lines
-from ..core.flow import Event, Flow, Line, Move, State
+from ..core.flow import Event, Flow, Line, Move, Outcome, State
+from ..core.rules import why_not_call
 from ..logs import protect_logs
-from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus
-from ..sarvam import prism, voice
-from ..stops import calls_are_stopped, stop_calls
+from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, call_id
+from ..sarvam import prism, recap, voice
+from ..store import StoreError
 
 logger = logging.getLogger("missucall.worker")
 
@@ -37,15 +43,25 @@ PATIENCE_SECONDS = 1.2  # extra silence allowed when they pause in the middle of
 AFTER_LINE_SECONDS = 0.3  # gap before answering something said over a fixed line
 OVERLAPPED_ANSWER_SECONDS = 1.0  # a "हाँ" this close to the end of our question answers it
 LAST_WORDS_SECONDS = 8  # how long our goodbye waits for them to finish a sentence
+SAVE_TRIES = 5
 SAMPLE_RATE = 24000
 # Silence that ends a turn. Saaras waits 1000 ms by default, which was over half the delay the
 # caller heard. Lower is faster still, but cuts off people who pause mid-sentence.
 END_OF_TURN_MS = 500
 
 # States where we are waiting for the relative to speak.
-LISTENING = {State.CHECKING_THEM, State.COMPANION, State.WRAP_UP}
+LISTENING = {State.CHECKING_THEM, State.COMPANION, State.SHARING, State.WRAP_UP}
+# States whose words go into the recap.
+CHATTING = {State.COMPANION, State.SHARING}
 # Questions they may answer early. Every other fixed line plays to the end.
-INTERRUPTIBLE = {Line.ASK_AGAIN, Line.WHO_I_AM, Line.ASK_TIME, Line.STILL_THERE}
+INTERRUPTIBLE = {
+    Line.ASK_AGAIN,
+    Line.WHO_I_AM,
+    Line.ASK_TIME,
+    Line.STILL_THERE,
+    Line.ASK_SHARE,
+    Line.ASK_SHARE_AGAIN,
+}
 
 server = AgentServer()
 
@@ -106,9 +122,15 @@ class Companion(Agent):
 
 
 class Call:
-    def __init__(self, ctx: JobContext) -> None:
+    def __init__(self, ctx: JobContext, record: store.Call, memories: list) -> None:
         self.ctx = ctx
-        self.demo = demo_call()
+        self.record = record
+        self.person, self.user = record.person, record.user
+        self.memories = memories  # from earlier calls, never anything private
+        self.mood_wanted = self.person.mood_allowed
+        self.mood_told = self.person.mood_told_at is not None
+        self.talk: list[recap.Turn] = []  # the companion chat, kept only until the recap is written
+        self.saves: set[asyncio.Task] = set()
         self.sarvam = voice.client()
         self.flow = Flow()
         self.session = build_session()
@@ -147,25 +169,31 @@ class Call:
         self.session.on("agent_state_changed", self.on_agent_state)
         self.session.on("error", self.on_error)
         await self.session.start(
-            agent=Companion(self, companion.instructions(self.demo.user, self.demo.person)),
+            agent=Companion(
+                self,
+                companion.instructions(
+                    self.user.name, self.person.name, self.memories, self.local_time()
+                ),
+            ),
             room=room,
             room_options=room_io.RoomOptions(
                 participant_identity=RELATIVE, close_on_disconnect=False
             ),
             record=False,  # never upload audio, transcripts or traces
         )
-        if calls_are_stopped():  # the API refuses these too
-            await self.leave()
-            return
         self.watcher = asyncio.create_task(self.watch_silence())
         self.action = asyncio.create_task(self.open())
 
     async def render(self) -> None:
         """Prepare every fixed line first, so a later failure can't leave dead air."""
         started = time.perf_counter()
-        texts = lines.companion_lines(self.demo.user)
+        texts = lines.companion_lines(
+            self.user.name,
+            tell_mood=self.mood_wanted and not self.mood_told,
+            returning=bool(self.memories),
+        )
         opening, *rest = await asyncio.gather(
-            voice.opening_clip(self.sarvam, self.demo.user, self.demo.person, self.demo.voice_id),
+            voice.opening_clip(self.sarvam, self.user.name, self.person.name, self.user.voice_id),
             *(voice.companion_clip(self.sarvam, text) for text in texts.values()),
         )
         self.clips = {Line.OPENING: opening} | dict(zip(texts, rest, strict=True))
@@ -176,7 +204,8 @@ class Call:
     def dispatch(self, event: Event) -> bool:
         """Give the event to the state machine and carry out its move. False if ignored."""
         if event is Event.STOP:
-            stop_calls()  # first, whatever else is going on
+            # First, whatever else is going on.
+            self.save(lambda: store.stop_calls(self.person.id))
         move = self.flow.handle(event)
         if move is None or self.left:
             return False
@@ -212,6 +241,8 @@ class Call:
                 self.after(CHAT_LIMIT_SECONDS, Event.TIME_LIMIT)
             if move.line and RELATIVE in self.ctx.room.remote_participants:
                 await self.play(move.line)
+                if move.line is Line.COMPANION_INTRO:
+                    self.introduced()
             if move.state is State.ENDED:
                 await self.catch_last_words()
         except (RuntimeError, TimeoutError, api.ServerError) as error:
@@ -219,6 +250,16 @@ class Call:
         self.touch()
         if move.state in (State.CONNECTED, State.ENDED):
             await self.leave(hang_up=move.state is State.ENDED)
+
+    def introduced(self) -> None:
+        """The introduction has played in full."""
+        if self.mood_wanted and not self.mood_told:
+            self.mood_told = True
+            self.save(lambda: store.told_about_mood(self.person.id))
+        # Unless they are already talking, begin with something they told her before.
+        waiting = self.owed or self.checks or self.session.user_state == "speaking"
+        if self.memories and not waiting:
+            self.session.generate_reply(instructions=companion.RECALL)
 
     async def catch_last_words(self) -> None:
         """Someone may say "don't call me again" over our goodbye, or say it and hang up."""
@@ -269,6 +310,77 @@ class Call:
             logger.warning("hang up hit %s", type(error).__name__)
         finally:
             self.ctx.shutdown(reason="AI left the call")
+
+    # --- the database
+
+    def local_time(self) -> datetime:
+        return datetime.now(ZoneInfo(self.person.timezone))
+
+    def save(self, write: Callable[[], Awaitable[None]]) -> asyncio.Task[bool]:
+        """Save in the background, trying again if the database doesn't answer."""
+
+        async def attempts() -> bool:
+            for attempt in range(SAVE_TRIES):
+                try:
+                    await write()
+                    return True
+                except StoreError as error:
+                    logger.warning("save failed, attempt %d (%s)", attempt + 1, error)
+                    await asyncio.sleep(2**attempt / 2)
+            logger.error("gave up on a save")
+            return False
+
+        task = asyncio.create_task(attempts())
+        self.saves.add(task)
+        task.add_done_callback(self.saves.discard)
+        return task
+
+    async def finish(self) -> None:
+        """After the AI has left the call: save how it went, then write the recap."""
+        outcome = self.flow.outcome or Outcome.FAILED
+        worth_a_recap = outcome in (Outcome.COMPANION, Outcome.CONNECTED, Outcome.FAILED)
+        chatted = worth_a_recap and any(turn.by_person for turn in self.talk)
+        values: dict = {"recap": "writing" if chatted else "none"}
+        if self.note:
+            values["better_time"] = self.note
+        await self.save(lambda: store.finish_call(self.record.id, outcome, **values))
+        if outcome is Outcome.CONNECTED:
+            self.save(lambda: store.they_talked(self.person.id))
+        if self.note:
+            when = await recap.when_to_call(self.sarvam, self.note, self.local_time())
+            if when:
+                suggested = when.isoformat()
+                self.save(
+                    lambda: store.finish_call(self.record.id, outcome, suggested_at=suggested)
+                )
+        if chatted:
+            await self.write_recap()
+        self.talk.clear()
+        if self.saves:
+            await asyncio.wait(self.saves)
+
+    async def write_recap(self) -> None:
+        if self.flow.keep_all:
+            found = recap.Recap()  # not even a mood: they were promised nothing would be passed on
+        else:
+            talk = recap.Talk(
+                user=self.user.name,
+                person=self.person.name,
+                turns=self.talk,
+                now=self.local_time(),
+                known=[memory.text for memory in self.memories],
+                mood=self.mood_wanted and self.mood_told,
+            )
+            try:
+                found = await recap.write(self.sarvam, talk)
+            except recap.RecapError:
+                self.save(lambda: store.recap_failed(self.record.id))
+                return
+        # Two saves, so that trying one again can't store the notes twice.
+        if await self.save(lambda: store.save_notes(self.record, found)):
+            self.save(lambda: store.save_recap(self.record, found))
+        else:
+            self.save(lambda: store.recap_failed(self.record.id))
 
     # --- timers
 
@@ -327,8 +439,15 @@ class Call:
         await self.disclosed.wait()  # nothing cuts the AI disclosure short
         state = self.flow.state
         started = time.perf_counter()
-        event, unfinished = await prism.understand(self.sarvam, state, said, self.last_said)
+        if state in CHATTING:
+            self.talk.append(recap.Turn(True, said.strip()))
+        event, unfinished, refuses_mood = await prism.understand(
+            self.sarvam, state, said, self.last_said
+        )
         logger.info("Prism %.2f s in %s: %s", time.perf_counter() - started, state, event)
+        if refuses_mood and self.mood_wanted:
+            self.mood_wanted = False
+            self.save(lambda: store.turn_off_mood(self.person.id))
         if safety_only or self.flow.state is not state:
             # Not an answer, or the call moved on while Prism was reading. Only safety matters.
             if event in (Event.STOP, Event.EMERGENCY):
@@ -398,6 +517,7 @@ class Call:
         recent = time.monotonic() - when < OVERLAPPED_ANSWER_SECONDS
         if said and recent and self.flow.state is State.COMPANION and not self.left:
             self.turns.append(said)
+            self.talk.append(recap.Turn(True, said))
             self.session.generate_reply(user_input=said)
 
     def on_item(self, event) -> None:
@@ -405,6 +525,8 @@ class Call:
         role = getattr(item, "role", None)
         if role == "assistant":
             self.last_said = item.text_content or ""
+            if self.flow.state in CHATTING and self.last_said:
+                self.talk.append(recap.Turn(False, self.last_said))
         elif role == "user":
             said = item.text_content or ""
             if said in self.turns:  # already read. LiveKit may give the message a new ID
@@ -454,7 +576,30 @@ class Call:
             self.dispatch(Event.I_DECLINED)
 
 
-@server.rtc_session(agent_name=agent_name())
+running: dict[str, Call] = {}  # by job ID
+
+
+async def after_call(ctx: JobContext) -> None:
+    """LiveKit allows five minutes here, long after the people have gone."""
+    call = running.pop(ctx.job.id, None)
+    await ctx.room.disconnect()  # the AI is out of the room before any of this work
+    if call:
+        await call.finish()
+
+
+@server.rtc_session(agent_name=agent_name(), on_session_end=after_call)
 async def call(ctx: JobContext) -> None:
     protect_logs()
-    await Call(ctx).run()
+    try:
+        record = await store.find_call(UUID(call_id(ctx.job.room.name)))
+        memories = await store.remembered(record.person.id) if record else []
+    except StoreError as error:
+        logger.error("no call without the database (%s)", error)
+        record = None
+    # The API refuses these too, but a stop can arrive after the link was opened.
+    if record is None or why_not_call(record.person, datetime.now().astimezone()):
+        await ctx.api.room.delete_room(api.DeleteRoomRequest(room=ctx.job.room.name))
+        ctx.shutdown(reason="this call is not allowed")
+        return
+    running[ctx.job.id] = Call(ctx, record, memories)
+    await running[ctx.job.id].run()

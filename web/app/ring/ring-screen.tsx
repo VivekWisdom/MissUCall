@@ -3,6 +3,7 @@
 import type { Room } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
+import { RecapView } from "./recap";
 
 type Call = { id: string; host_key: string; person: string };
 
@@ -31,6 +32,8 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
         return ["The call broke", "The AI apologised and hung up."];
       case "connected":
         return [`You talked to ${person}`];
+      case "companion":
+        return [`${person} talked to Meera`];
       default:
         return ["The call has ended"];
     }
@@ -40,6 +43,7 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
     opening: [`${person} answered`, "The AI is introducing itself in your voice."],
     checking_them: [`${person} answered`, "The AI is asking if they're free."],
     companion: [`Meera is keeping ${person} company`, "You can still join."],
+    sharing: [`${person} is saying goodbye`, "Meera is asking what she may tell you."],
     wrap_up: [`${person} is busy`, "The AI is asking for a better time."],
     connected: [`You're talking to ${person}`],
   };
@@ -53,6 +57,8 @@ export function RingScreen() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [aiHere, setAiHere] = useState(true);
+  const [refused, setRefused] = useState(false);
+  const [forgetting, setForgetting] = useState(false);
   const roomRef = useRef<Room | null>(null);
   const [settled, setSettled] = useState(false);
   const ended = status.state === "ended";
@@ -111,7 +117,7 @@ export function RingScreen() {
       microphone.getTracks().forEach((track) => track.stop());
       const response = await fetch("/api/calls", { method: "POST" });
       if (response.status === 409) {
-        setError("They asked us to stop calling, so the app won't ring them.");
+        setRefused(true);
         return;
       }
       if (!response.ok) throw new Error("the call was not created");
@@ -125,6 +131,23 @@ export function RingScreen() {
           ? "Allow the microphone first, so you can join when they're free."
           : "The call didn't start. Check that the API is running, then try again.",
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function forget() {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/practice", { method: "DELETE" });
+      if (!response.ok) throw new Error("nothing was deleted");
+      setCall(null);
+      setStatus(WAITING);
+      setRefused(false);
+      setForgetting(false);
+    } catch {
+      setError("That didn't go through. Nothing was deleted.");
     } finally {
       setBusy(false);
     }
@@ -163,7 +186,9 @@ export function RingScreen() {
     "min-h-14 w-full rounded-full border-2 border-foreground/20 px-8 text-xl font-semibold disabled:opacity-60 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground";
 
   const [title, detail] = !call
-    ? ["Ring someone you miss", "The app checks they're free, then brings you in."]
+    ? refused
+      ? ["They asked us to stop calling", "The app won't ring them again."]
+      : ["Ring someone you miss", "For now, you play both sides of the call."]
     : asking
       ? [`${call.person} is free now. Join?`]
       : describe(status, call.person);
@@ -188,16 +213,21 @@ export function RingScreen() {
         {note && <p className="text-xl text-muted">{note}</p>}
         {error && <p className="text-xl text-danger">{error}</p>}
       </div>
+      {call && ended && status.outcome === "companion" && (
+        <RecapView key={call.id} callId={call.id} hostKey={call.host_key} person={call.person} />
+      )}
 
       <div className="flex flex-col gap-3">
-        {(!call || ended) && (
+        {(!call || ended) && !refused && (
           <button type="button" onClick={ring} disabled={busy} className={`${primary} bg-accent`}>
-            {call ? "Ring again" : "Ring them"}
+            {status.outcome === "companion" ? "Call now" : call ? "Ring again" : "Ring them"}
           </button>
         )}
         {call && status.state === "waiting" && (
           <>
-            <p className="text-lg text-muted">Send them this link, or open it in another window.</p>
+            <p className="text-lg text-muted">
+              Open their side in another window, or on your phone.
+            </p>
             <a
               href={link}
               target="_blank"
@@ -218,7 +248,7 @@ export function RingScreen() {
             </button>
           </>
         )}
-        {(asking || status.state === "companion") && (
+        {(asking || status.state === "companion" || status.state === "sharing") && (
           <button
             type="button"
             onClick={() => respond(true)}
@@ -247,6 +277,28 @@ export function RingScreen() {
             Leave
           </button>
         )}
+        {(!call || ended) &&
+          (forgetting ? (
+            <>
+              <p className="text-lg text-muted">
+                This deletes every practice call, recap and memory. It can’t be undone.
+              </p>
+              <button type="button" onClick={forget} disabled={busy} className={secondary}>
+                Delete everything
+              </button>
+              <button type="button" onClick={() => setForgetting(false)} className="min-h-12 text-lg">
+                Keep it
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setForgetting(true)}
+              className="min-h-12 text-lg text-muted underline underline-offset-4"
+            >
+              Start over
+            </button>
+          ))}
       </div>
     </main>
   );

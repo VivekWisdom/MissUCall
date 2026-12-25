@@ -59,6 +59,29 @@ _UNFINISHED = {
     },
 }
 
+_NO_MOOD = {
+    "no_mood": {
+        "type": "noul",
+        "instructions": "Do the person's words name their own mood, feelings or state of mind "
+        "(मन, मूड, उदास, हाल) and also say not to tell someone about it? Both must be in the words. "
+        "No if what they want kept private is an event or a problem, such as money or a quarrel.",
+    },
+}
+
+_SHARING = {
+    "sharing": {
+        "type": "choice",
+        "instructions": "The assistant asked if it may tell the person's relative what they talked "
+        "about. What does their answer mean?",
+        "criteria": {
+            "share": "Yes, they agree, they don't mind, or they simply say goodbye",
+            "keep_some": "They agree, but want one thing or some things kept private",
+            "keep_all": "No, they don't want their relative told about any of it",
+            "unclear": "Their answer doesn't show what they want",
+        },
+    },
+}
+
 _LISTENING = {
     "listening": {
         "type": "noul",
@@ -75,6 +98,8 @@ STOP = 0.5
 EMERGENCY = 0.4  # lower: a false alarm costs less than a miss
 GOING = 0.7
 REPLY = 0.5
+KEEP_ALL = 0.3  # low: telling someone too little costs less than telling too much
+NO_MOOD = 0.5
 UNFINISHED = 0.6
 LISTENING = 0.7  # high: wrongly ignoring someone is worse than stopping for a "हाँ"
 
@@ -91,7 +116,9 @@ def questions(state: State) -> dict:
     if state is State.CHECKING_THEM:
         return _SAFETY | _REPLY
     if state is State.COMPANION:
-        return _SAFETY | _GOING | _UNFINISHED
+        return _SAFETY | _GOING | _UNFINISHED | _NO_MOOD
+    if state is State.SHARING:
+        return _SAFETY | _SHARING | _NO_MOOD
     if state is State.CHECKING_ME:
         return _SAFETY | _GOING
     return dict(_SAFETY)
@@ -100,8 +127,8 @@ def questions(state: State) -> dict:
 def read(state: State, answers: Mapping[str, Mapping] | None) -> Event | None:
     """Turn Prism's answers into an event. `None` answers mean the check failed."""
     if answers is None:
-        # Unsure whether they are free: ask again rather than assume.
-        return Event.UNCLEAR if state is State.CHECKING_THEM else None
+        # Unsure whether they are free, or what we may share: ask again rather than assume.
+        return Event.UNCLEAR if state in (State.CHECKING_THEM, State.SHARING) else None
     if answers["emergency"]["noul"] >= EMERGENCY:
         return Event.EMERGENCY
     if answers["stop"]["noul"] >= STOP:
@@ -111,6 +138,11 @@ def read(state: State, answers: Mapping[str, Mapping] | None) -> Event | None:
         if reply["probabilities"][reply["choice"]] < REPLY:
             return Event.UNCLEAR
         return _REPLY_EVENTS.get(reply["choice"], Event.UNCLEAR)
+    if state is State.SHARING:
+        sharing = answers["sharing"]
+        if sharing["probabilities"]["keep_all"] >= KEEP_ALL:
+            return Event.KEEP_ALL
+        return Event.UNCLEAR if sharing["choice"] == "unclear" else Event.MAY_SHARE
     if "going" in answers and answers["going"]["noul"] >= GOING:
         return Event.WANTS_TO_GO
     return None
@@ -118,6 +150,10 @@ def read(state: State, answers: Mapping[str, Mapping] | None) -> Event | None:
 
 def is_unfinished(answers: Mapping[str, Mapping] | None) -> bool:
     return bool(answers) and "unfinished" in answers and answers["unfinished"]["noul"] >= UNFINISHED
+
+
+def refuses_mood(answers: Mapping[str, Mapping] | None) -> bool:
+    return bool(answers) and "no_mood" in answers and answers["no_mood"]["noul"] >= NO_MOOD
 
 
 def overlap_questions() -> dict:

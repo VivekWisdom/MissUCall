@@ -24,10 +24,10 @@ _COMPANION = {
     Line.STILL_HOLDING: "बस थोड़ा और रुकिए।",
     # Short, because two people are waiting to talk.
     Line.HANDOVER: "लीजिए, {user} लाइन पर हैं।",
-    Line.COMPANION_INTRO: (
-        "लगता है {user} अभी व्यस्त हैं। मैं {name} हूँ, एक AI, इंसान नहीं। "
-        "चाहें तो हम थोड़ी बात करें? आज का दिन कैसा रहा?"
-    ),
+    Line.ASK_SHARE: ("ठीक है। जाने से पहले बताइए, क्या मैं ये बातें {user} को बता दूँ, या कुछ हमारे बीच ही रखूँ?"),
+    Line.ASK_SHARE_AGAIN: "माफ़ कीजिए, समझ नहीं पाई। क्या मैं ये बातें {user} को बता सकती हूँ?",
+    Line.SHARE_NOTED: "ठीक है, जैसा आपने कहा। बात करके अच्छा लगा। अपना ध्यान रखिएगा। नमस्ते।",
+    Line.KEPT: "ठीक है, {user} को इनमें से कुछ नहीं बताऊँगी। अपना ध्यान रखिएगा। नमस्ते।",
     Line.ASK_TIME: "कोई बात नहीं। फिर कब फ़ोन करना ठीक रहेगा?",
     Line.TIME_NOTED: "ठीक है, मैं {user} को बता दूँगी। अपना ध्यान रखिएगा। नमस्ते।",
     Line.ANOTHER_TIME: "कोई बात नहीं, फिर कभी बात करेंगे। अपना ध्यान रखिएगा। नमस्ते।",
@@ -43,6 +43,14 @@ _COMPANION = {
 }
 
 
+# The introduction says what the user will be told, before they say anything.
+_INTRO = "लगता है {user} अभी व्यस्त हैं। मैं {name} हूँ, एक AI, इंसान नहीं। "
+_INTRO_TELLS = "हमारी बातें मैं {user} को बताऊँगी। "
+_INTRO_TELLS_MOOD = "हमारी बातें, और बातों से आपका मन कैसा लगा, मैं {user} को बताऊँगी। "
+_INTRO_PRIVATE = "जो न बताना हो, बस कह दीजिए।"
+_INTRO_QUESTION = " आज का दिन कैसा रहा?"
+
+
 def _name(value: str) -> str:
     """Names are data. Keep them to one short line so they can't change the script."""
     cleaned = " ".join(value.split())
@@ -56,7 +64,17 @@ def opening(user: str, person: str, *, cloned: bool) -> str:
     return template.format(user=_name(user), person=_name(person))
 
 
-def companion_lines(user: str) -> dict[Line, str]:
-    """Every fixed line except the opening."""
+def companion_lines(
+    user: str, *, tell_mood: bool = True, returning: bool = False
+) -> dict[Line, str]:
+    """Every fixed line except the opening.
+
+    `tell_mood` adds that the user gets a mood note. When she is `returning`, she asks about
+    something from an earlier call instead of the usual first question.
+    """
     values = {"user": _name(user), "name": COMPANION_NAME}
-    return {line: text.format(**values) for line, text in _COMPANION.items()}
+    intro = _INTRO + (_INTRO_TELLS_MOOD if tell_mood else _INTRO_TELLS) + _INTRO_PRIVATE
+    if not returning:
+        intro += _INTRO_QUESTION
+    texts = _COMPANION | {Line.COMPANION_INTRO: intro}
+    return {line: text.format(**values) for line, text in texts.items()}

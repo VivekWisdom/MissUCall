@@ -11,10 +11,12 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Web app | `cd web && pnpm install && pnpm dev` |
 | Web checks | `cd web && pnpm lint && pnpm build` |
 | M0 voice test | `uv run --project backend scripts/m0_voice.py record`, then `run`, then `delete` |
-| Run a call (3 terminals) | `cd backend && uv run uvicorn missucall.api.app:app --port 8000`; `cd backend && uv run python -m missucall.worker dev --log-level info`; `cd web && pnpm dev`, then open `/ring` |
-| Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py`, then the same with `stops` (needs the API and worker) |
+| Run a call | `scripts/dev.sh` starts the API, worker and web app; Ctrl+C stops them. Then open `/ring` |
+| Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py` (needs the worker; makes and deletes its own test users) |
 | Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` |
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
+| Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
+| Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
 | Backend tests | `cd backend && uv run pytest` |
 | Backend lint | `cd backend && uv run ruff check . && uv run ruff format --check .` |
 
@@ -48,6 +50,12 @@ Each rule needs an automated test.
 - The companion is company, not an assistant: no recipes, how-tos or suggestions. The user asked to keep it that way. She never asks again what they have already said, or about someone they don't know.
 - Turn-taking: she talks through "हाँ" and "अच्छा", stops for real interruptions, and waits when they pause mid-sentence.
 - LiveKit drops a turn from memory when it gets no reply. `Companion.on_user_turn_completed` puts it back.
-- `private/stopped.json` records a stop request until the database exists. While it exists, no call can start.
+- The database is Supabase, reached only from `store.py` with the secret key. No table has a browser policy. If it doesn't answer, no call starts.
+- `core/rules.py` decides who may be called. A practice person is played by the user, so only the stop rule applies to them. Real people always need consent and calling hours.
+- Transcripts stay in memory and are dropped once the recap is written. Private things are never saved, not even marked as private.
+- `core/recap.py` drops private notes first. The mood reason and the question are built only from what is left. 105B and Prism must both agree that a note may be shared, and a failed check keeps it out.
+- Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
+- Recap work runs in `after_call`, once the AI has left the room.
+- `avoid` notes (people they don't know, subjects they don't want) are for the companion only. The API never returns them.
 - The product name lives only in `app.config.json`.
 - Never backdate or pad commits.

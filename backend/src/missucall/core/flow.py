@@ -10,6 +10,7 @@ class State(StrEnum):
     CHECKING_ME = "checking_me"
     CONNECTED = "connected"
     COMPANION = "companion"
+    SHARING = "sharing"  # asking what the user may be told
     WRAP_UP = "wrap_up"
     ENDED = "ended"
 
@@ -26,6 +27,8 @@ class Event(StrEnum):
     I_DECLINED = "i_declined"
     I_TIMED_OUT = "i_timed_out"
     WANTS_TO_GO = "wants_to_go"
+    MAY_SHARE = "may_share"
+    KEEP_ALL = "keep_all"
     STOP = "stop"
     EMERGENCY = "emergency"
     NO_ANSWER = "no_answer"
@@ -42,6 +45,10 @@ class Line(StrEnum):
     STILL_HOLDING = "still_holding"
     HANDOVER = "handover"
     COMPANION_INTRO = "companion_intro"
+    ASK_SHARE = "ask_share"
+    ASK_SHARE_AGAIN = "ask_share_again"
+    SHARE_NOTED = "share_noted"
+    KEPT = "kept"
     ASK_TIME = "ask_time"
     TIME_NOTED = "time_noted"
     ANOTHER_TIME = "another_time"
@@ -74,6 +81,8 @@ class Move:
 
 MAX_ASKS = 2  # how often we ask again before giving up on "are you free?"
 
+_KEEP_ALL = Move(State.ENDED, Line.KEPT, Outcome.COMPANION)
+
 _END = {
     # These win in every state where the AI is on the call.
     Event.EMERGENCY: Move(State.ENDED, Line.EMERGENCY, Outcome.EMERGENCY),
@@ -98,9 +107,17 @@ _MOVES = {
     (State.CHECKING_ME, Event.WANTS_TO_GO): Move(State.ENDED, Line.ANOTHER_TIME, Outcome.BUSY),
     # Joining late still beats an AI chat.
     (State.COMPANION, Event.I_JOINED): Move(State.CONNECTED, Line.HANDOVER, Outcome.CONNECTED),
-    (State.COMPANION, Event.WANTS_TO_GO): Move(State.ENDED, Line.GOODBYE, Outcome.COMPANION),
-    (State.COMPANION, Event.TIME_LIMIT): Move(State.ENDED, Line.GOODBYE, Outcome.COMPANION),
+    # Before a normal goodbye, ask what the user may be told.
+    (State.COMPANION, Event.WANTS_TO_GO): Move(State.SHARING, Line.ASK_SHARE),
+    (State.COMPANION, Event.TIME_LIMIT): Move(State.SHARING, Line.ASK_SHARE),
     (State.COMPANION, Event.NO_ANSWER): Move(State.ENDED, Line.GOODBYE, Outcome.COMPANION),
+    (State.COMPANION, Event.HUNG_UP): Move(State.ENDED, None, Outcome.COMPANION),
+    (State.SHARING, Event.MAY_SHARE): Move(State.ENDED, Line.SHARE_NOTED, Outcome.COMPANION),
+    (State.SHARING, Event.KEEP_ALL): _KEEP_ALL,
+    (State.SHARING, Event.UNCLEAR): Move(State.SHARING, Line.ASK_SHARE_AGAIN),
+    (State.SHARING, Event.I_JOINED): Move(State.CONNECTED, Line.HANDOVER, Outcome.CONNECTED),
+    (State.SHARING, Event.NO_ANSWER): Move(State.ENDED, Line.GOODBYE, Outcome.COMPANION),
+    (State.SHARING, Event.HUNG_UP): Move(State.ENDED, None, Outcome.COMPANION),
     (State.WRAP_UP, Event.GAVE_TIME): Move(State.ENDED, Line.TIME_NOTED, Outcome.BUSY),
     (State.WRAP_UP, Event.NO_ANSWER): Move(State.ENDED, Line.ANOTHER_TIME, Outcome.BUSY),
 }
@@ -110,7 +127,9 @@ class Flow:
     def __init__(self) -> None:
         self.state = State.OPENING
         self.outcome: Outcome | None = None
+        self.keep_all = False  # they want the whole chat kept between them and the companion
         self._asks = 0
+        self._asked_to_share_again = False
 
     def handle(self, event: Event) -> Move | None:
         """The next move, or None when the event means nothing in this state."""
@@ -119,13 +138,19 @@ class Flow:
             return None
         if self.state is State.ENDED and not self._still_matters(event):
             return None
-        move = _END.get(event) or _MOVES.get((self.state, event))
+        move = _MOVES.get((self.state, event)) or _END.get(event)
         if move is None:
             return None
         if self.state is State.CHECKING_THEM and move.state is State.CHECKING_THEM:
             self._asks += 1
             if self._asks > MAX_ASKS:
                 move = Move(State.ENDED, Line.ANOTHER_TIME, Outcome.BUSY)
+        if self.state is State.SHARING and event is Event.UNCLEAR:
+            if self._asked_to_share_again:
+                move = _KEEP_ALL  # still unsure, so the user is told nothing
+            self._asked_to_share_again = True
+        if move is _KEEP_ALL:
+            self.keep_all = True
         self.state, self.outcome = move.state, move.outcome
         return move
 

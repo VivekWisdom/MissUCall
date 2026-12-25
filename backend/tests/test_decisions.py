@@ -54,3 +54,29 @@ def test_a_listening_sound_needs_to_be_clear():
 def test_a_stop_or_emergency_is_never_treated_as_a_listening_sound(danger):
     answers = {"stop": yes_no(0.1), "emergency": yes_no(0.1), "listening": yes_no(0.95)}
     assert not decisions.is_only_listening(answers | {danger: yes_no(0.6)})
+
+
+def sharing(choice, keep_all=0.02, probability=0.9):
+    return {
+        "stop": yes_no(0.1),
+        "emergency": yes_no(0.1),
+        "sharing": {
+            "type": "choice",
+            "choice": choice,
+            "probabilities": {choice: probability} | {"keep_all": keep_all},
+        },
+    }
+
+
+def test_sharing_needs_a_clear_yes():
+    assert decisions.read(State.SHARING, sharing("share")) is Event.MAY_SHARE
+    assert decisions.read(State.SHARING, sharing("unclear")) is Event.UNCLEAR
+    assert decisions.read(State.SHARING, None) is Event.UNCLEAR
+    # Even a small chance that they said no keeps everything private.
+    assert decisions.read(State.SHARING, sharing("share", keep_all=0.35)) is Event.KEEP_ALL
+
+
+def test_they_can_turn_off_the_mood_note():
+    assert decisions.refuses_mood({"no_mood": yes_no(0.8)})
+    assert not decisions.refuses_mood({"no_mood": yes_no(0.3)})
+    assert not decisions.refuses_mood(None)
