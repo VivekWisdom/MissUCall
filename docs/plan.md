@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 part 1 is online too. M16 part 2 is built but not online. M6, M9, M13 to M15 and M17 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 is online too. M6, M9, M13 to M15 and M17 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 

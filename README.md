@@ -26,7 +26,8 @@ The Today screen then suggests one person to call, and says why.
 | Instant Voice Cloning (beta) | The opening, and nothing else. One saved voice for each style: warm, neutral, happy, expressive, sad. |
 | Saaras v4 | Live speech to text, Hindi mixed with English. Also checks the spoken consent before a voice is cloned. |
 | Prism | Reads every reply for "stop calling me", an emergency, "I'm busy" and more. Checks each note for privacy and truth. Scores mood. |
-| Sarvam 105B | Jumbo's side of the chat, and the notes for the recap. |
+| Sarvam 105B | Jumbo's side of the chat, the notes for the recap, and translation. |
+| Sarvam Translate | What the person said themselves in a recap, and live translation when 105B fails. |
 | Bulbul v4 Flash | Jumbo's voice. |
 
 No other AI models run in the app.
