@@ -130,7 +130,7 @@ Shown the first time someone opens their space. It uses the private space from M
 Why the added steps:
 
 - **What is kept:** people should know before giving a name or a voice, not after.
-- **Hearing the name:** the call speaks Hindi, so a name typed in English letters can come out wrong.
+- **Hearing the name:** a name typed in other letters than the call's language uses can come out wrong.
 - **Microphone:** a blocked microphone breaks both the recording and the practice call, and neither says why until late.
 - **A message for asking them:** consent has to come from the person, and most users won't know how to explain this app to a parent.
 - **Ready:** the recap is the point of the app, so setup should end on one.
@@ -179,9 +179,9 @@ The brief ruled out login. The user has since asked for it, so that people can c
 
 **Checks:** nobody can open another person's space, a signed-in visitor still has limits, signing out closes the space on that device, and deleting leaves nothing behind.
 
-## M10: more languages (calls built, screens next)
+## M10: more languages (calls built, the user's screens next)
 
-**Calls:** Hindi, English and Bengali are on in the backend. The screens come next.
+**Calls:** Hindi, English and Bengali work. The language is chosen for each person, and for a practice call just before it. The messages and the page for the person called follow it. The user's own screens come next.
 
 Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 

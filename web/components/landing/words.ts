@@ -52,7 +52,10 @@ export const NOT_YET: [string, string][] = [
     "Their phone doesn’t ring by itself.",
     "You send them the link, and it works for an hour. There is no phone line yet.",
   ],
-  [`Calls are only in ${callLanguages}.`, "More languages are planned."],
+  [
+    `Calls are only in ${callLanguages}.`,
+    "Bengali is new, and no fluent speaker has checked it yet. More languages are planned.",
+  ],
   ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
   [
     "About one recap in ten has a mistake,",
@@ -74,7 +77,7 @@ export const SARVAM: [string, string][] = [
   ["Instant Voice Cloning", "Speaks the opening in your voice, and nothing else."],
   [
     "Saaras v4",
-    "Hears what they say, even when Hindi and English are mixed. Also checks your spoken consent before a voice is copied.",
+    "Hears what they say in Hindi, English or Bengali, even when Hindi and English are mixed. Also checks your spoken consent before a voice is copied.",
   ],
   [
     "Prism",
