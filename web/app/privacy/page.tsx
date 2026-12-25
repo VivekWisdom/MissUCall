@@ -37,6 +37,10 @@ const KEPT: [string, string][] = [
     "One cookie",
     "A random key that opens your space. The database holds only a scrambled form of it. There are no ads and no trackers.",
   ],
+  [
+    "One note in your browser, if you choose Bengali",
+    "It says to show the screens in Bengali next time. It stays after your space closes, until you choose English, delete everything or clear your browser’s data for this site.",
+  ],
 ];
 
 const NEVER: string[] = [
@@ -146,7 +150,8 @@ export default function PrivacyPage() {
             <Link href="/voice" className={link}>
               My voice
             </Link>{" "}
-            and choose “Delete everything about me”. Your voices are deleted at Sarvam too.
+            and choose “Delete everything about me”. Your voices are deleted at Sarvam too, and this
+            browser forgets that you chose Bengali.
           </li>
           <li>
             <b className="font-semibold">One voice:</b> delete it in My voice.

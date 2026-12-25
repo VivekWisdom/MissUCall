@@ -1,8 +1,8 @@
 "use client";
 
-import { Hind_Siliguri } from "next/font/google";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -13,15 +13,6 @@ import {
 import { api } from "@/lib/api";
 import { hint } from "@/lib/ui";
 import { type Language, WORDS, type Words } from "@/lib/words";
-
-// Mukta has no Bengali letters. The browser fetches this only when a page shows some.
-const bengali = Hind_Siliguri({
-  subsets: ["bengali"],
-  weight: ["400", "600"],
-  preload: false,
-  adjustFontFallback: false,
-});
-const fontFamily = `${bengali.style.fontFamily}, var(--font-mukta), sans-serif`;
 
 /** The setting is kept with the user. This copy lets the next visit start in it at once. */
 const KEY = "language";
@@ -58,7 +49,7 @@ function watch(changed: () => void) {
 const HIDE_ENGLISH = `try{if(localStorage.getItem("${KEY}")==="bn")document.currentScript.parentElement.style.visibility="hidden"}catch{}`;
 
 /** Whether we are inside `Screens`, and whether this browser has a space to save a choice in. */
-const Inside = createContext({ screens: false, hasSpace: false });
+const Inside = createContext({ screens: false, hasSpace: false, forget: () => {} });
 
 /** Reads the browser itself, so that parts of a page React wakes later still start in English. */
 function useLanguage() {
@@ -69,6 +60,11 @@ function useLanguage() {
 export function useWords(): Words {
   const language = useLanguage();
   return WORDS[useContext(Inside).screens ? language : "en"];
+}
+
+/** For after everything about the user is deleted: this browser forgets the language too. */
+export function useForgetLanguage() {
+  return useContext(Inside).forget;
 }
 
 /**
@@ -88,6 +84,7 @@ export function Both({ text }: { text: (t: Words) => string }) {
 export function Screens({ children }: { children: React.ReactNode }) {
   const language = useLanguage();
   const [hasSpace, setHasSpace] = useState(false);
+  const [turn, setTurn] = useState(0);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -104,6 +101,11 @@ export function Screens({ children }: { children: React.ReactNode }) {
       active = false;
       setHasSpace(false); // coming back asks again, so an old answer can't undo a new choice
     };
+  }, [turn]);
+
+  const forget = useCallback(() => {
+    remember("en");
+    setTurn((now) => now + 1); // asks again, because the space may be gone
   }, []);
 
   useLayoutEffect(() => {
@@ -111,19 +113,13 @@ export function Screens({ children }: { children: React.ReactNode }) {
   }, [language]);
 
   return (
-    <div
-      ref={root}
-      lang={language}
-      className="contents"
-      style={{ fontFamily }}
-      suppressHydrationWarning
-    >
+    <div ref={root} lang={language} className="contents" suppressHydrationWarning>
       <script
         type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: HIDE_ENGLISH }}
       />
-      <Inside value={{ screens: true, hasSpace }}>{children}</Inside>
+      <Inside value={{ screens: true, hasSpace, forget }}>{children}</Inside>
     </div>
   );
 }

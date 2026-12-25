@@ -4,13 +4,18 @@ import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
+import { Loading } from "@/components/loading";
 import { RecordStyle } from "@/components/record-style";
+import { useForgetLanguage, useWords } from "@/components/screens";
 import { VoiceConsent } from "@/components/voice-consent";
-import { api, explain, loadSound, useLoad } from "@/lib/api";
-import { type Me, openingFor, type Person, STYLE, type Style } from "@/lib/people";
+import { ApiError, api, explain, loadSound, useLoad } from "@/lib/api";
+import { type Me, openingFor, type Person, type Style } from "@/lib/people";
 import { field, heading, hint, label, quiet, secondary, title } from "@/lib/ui";
 
 export function VoiceScreen() {
+  const words = useWords();
+  const t = words.voice;
+  const forgetLanguage = useForgetLanguage();
   const { data: me, failed, reload } = useLoad<Me>("/api/me");
   const { data: people } = useLoad<Person[]>("/api/people");
   const [recording, setRecording] = useState<Style | null>(null);
@@ -18,7 +23,9 @@ export function VoiceScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!me) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
+  // Once everything is deleted, a visitor's space is gone while this page is still open.
+  const gone = failed instanceof ApiError && failed.status === 401;
+  if (!me || gone) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
 
   // Written for the same person that "Hear it" speaks to.
   const openings = me.styles.map((one) => ({ ...one, ...openingFor(one, me, people?.[0]) }));
@@ -29,7 +36,7 @@ export function VoiceScreen() {
     try {
       await change();
     } catch (reason) {
-      setError(explain(reason, otherwise));
+      setError(explain(reason, otherwise, words));
     } finally {
       setBusy(false);
     }
@@ -42,7 +49,7 @@ export function VoiceScreen() {
       await api("/api/me", { method: "PATCH", json: { name } });
       setHeard(null);
       reload();
-    }, "That name didn’t save. Use a plain name without punctuation.");
+    }, words.yourNameDidntSave);
   }
 
   function hear(style: Style) {
@@ -52,28 +59,20 @@ export function VoiceScreen() {
       const url = await loadSound(`/api/me/voices/${style}/opening?person_id=${person.id}`);
       if (heard) URL.revokeObjectURL(heard.url);
       setHeard({ style, url });
-    }, "The opening couldn’t be made just now. Try again in a moment.");
+    }, words.openingFailed);
   }
 
   return (
     <>
       <header className="flex flex-col gap-2">
-        <h1 className={title}>My voice</h1>
-        <p className="text-xl text-muted">
-          The app opens each call in a copy of your voice, and says it’s an AI. The copy says
-          nothing else.
-        </p>
-        {me.is_visitor && (
-          <p className={hint}>
-            Your voice is copied by Sarvam. The copy is deleted with your space after three days, or
-            sooner if you delete it here.
-          </p>
-        )}
+        <h1 className={title}>{words.nav.voice}</h1>
+        <p className="text-xl text-muted">{t.about}</p>
+        {me.is_visitor && <p className={hint}>{t.aboutCopy}</p>}
       </header>
 
       <form key={me.name} onSubmit={rename} className="flex flex-col gap-2">
         <label htmlFor="name" className={label}>
-          Your name, as they know it
+          {t.name}
         </label>
         <div className="flex gap-3">
           <input
@@ -85,8 +84,8 @@ export function VoiceScreen() {
             autoComplete="off"
             className={field}
           />
-          <button type="submit" disabled={busy} className={`${secondary} w-auto!`}>
-            Save
+          <button type="submit" disabled={busy} className={`${secondary} w-auto! whitespace-nowrap`}>
+            {words.save}
           </button>
         </div>
       </form>
@@ -99,19 +98,17 @@ export function VoiceScreen() {
 
       {!me.consented ? (
         <section className="flex flex-col gap-4">
-          <h2 className={heading}>First, your consent</h2>
+          <h2 className={heading}>{t.consentFirst}</h2>
           <VoiceConsent onDone={reload} />
         </section>
       ) : (
         <section className="flex flex-col gap-2">
-          <h2 className={heading}>Ways to open a call</h2>
-          <p className={hint}>
-            Record the ones you want. You choose one for each person, or just before a call.
-          </p>
+          <h2 className={heading}>{t.ways}</h2>
+          <p className={hint}>{t.waysHint}</p>
           <ul className="flex flex-col divide-y divide-foreground/10">
             {openings.map(({ style, recorded, lang, text }) => (
               <li key={style} className="flex flex-col gap-3 py-6">
-                <h3 className="text-2xl font-semibold">{STYLE[style]}</h3>
+                <h3 className="text-2xl font-semibold">{words.styles[style]}</h3>
                 <p lang={lang} className="text-xl">
                   “{text}”
                 </p>
@@ -121,7 +118,7 @@ export function VoiceScreen() {
                     autoPlay
                     src={heard.url}
                     className="w-full"
-                    aria-label={`The ${STYLE[style].toLowerCase()} opening in your voice`}
+                    aria-label={t.openingIn(words.styles[style].toLowerCase())}
                   />
                 )}
                 {recording === style ? (
@@ -142,30 +139,30 @@ export function VoiceScreen() {
                       onClick={() => hear(style)}
                       className={secondary}
                     >
-                      Hear it
+                      {words.hearIt}
                     </button>
                     <div className="flex flex-wrap gap-x-6">
                       <button type="button" onClick={() => setRecording(style)} className={quiet}>
-                        Record it again
+                        {t.recordAgain}
                       </button>
                       <Confirm
-                        ask="Delete this voice"
-                        warning="This deletes the voice here and at Sarvam. It can’t be undone."
-                        confirm="Delete this voice"
+                        ask={t.remove}
+                        warning={t.removeWarning}
+                        confirm={t.remove}
                         busy={busy}
                         onConfirm={() =>
                           send(async () => {
                             await api(`/api/me/voices/${style}`, { method: "DELETE" });
                             setHeard(null);
                             reload();
-                          }, "That voice couldn’t be deleted. Try again in a moment.")
+                          }, t.removeFailed)
                         }
                       />
                     </div>
                   </>
                 ) : (
                   <button type="button" onClick={() => setRecording(style)} className={secondary}>
-                    Record {STYLE[style].toLowerCase()}
+                    {t.recordOne(words.styles[style].toLowerCase())}
                   </button>
                 )}
               </li>
@@ -175,24 +172,25 @@ export function VoiceScreen() {
       )}
 
       <Confirm
-        ask="Delete everything about me"
-        warning="This deletes your voices here and at Sarvam, and everyone you added with all their calls and memories. It can’t be undone."
-        confirm="Delete everything"
+        ask={t.forgetMe}
+        warning={t.forgetMeWarning}
+        confirm={t.forgetMeConfirm}
         busy={busy}
         onConfirm={() =>
           send(async () => {
             await api("/api/me", { method: "DELETE" });
+            forgetLanguage();
             setHeard(null);
             reload();
-          }, "Not everything could be deleted. Try again in a moment.")
+          }, t.forgetMeFailed)
         }
       />
       <p className="flex justify-center gap-8">
         <Link href="/how-it-works" className={`${quiet} flex items-center`}>
-          How it works
+          {t.howItWorks}
         </Link>
         <Link href="/privacy" className={`${quiet} flex items-center`}>
-          Privacy
+          {t.privacy}
         </Link>
       </p>
     </>
