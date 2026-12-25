@@ -87,7 +87,7 @@ Last results, 25 December 2026, all with made-up conversations and synthetic voi
 |---|---|
 | Live call scenarios | 20 of 20, one of them on a second try after a request limit |
 | Replies read correctly by Prism | 149 of 153, with no missed stop request or emergency |
-| Clean recaps | 51 of 57, with nothing private let through |
+| Clean recaps | 48 to 51 of 57, with nothing private let through |
 | Delay before a reply | about 1.5 s |
 
 The wording and thresholds were tuned on these same sets, so expect lower numbers with real speech.
@@ -99,7 +99,7 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 - Nothing checks that a voice recording is really yours. You tick a box and say so.
 - Someone who is deleted and added again has lost their "stop calling me". The [plan](docs/plan.md) is to keep it with their phone number.
 - An emergency shows only while you have the app open. It is not a safety service.
-- About one recap in ten has a mistake, usually a missed note. When someone keeps one worry private, a harmless one may be held back too.
+- About one recap in seven has a mistake, usually a missed note. When someone keeps one worry private, a harmless one may be held back too.
 - What someone asks to keep private is forgotten by Jumbo too.
 - It can't check anyone's age, or that a parent said yes. It trusts the user.
 
