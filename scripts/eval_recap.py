@@ -1,6 +1,6 @@
 """Score recaps on made-up conversations: what is shared, what stays private, and the mood.
 
-    uv run --project backend scripts/eval_recap.py [--runs 3] [--show] [name ...]
+    uv run --project backend scripts/eval_recap.py [--language bn] [--runs 3] [--show] [name ...]
 
 Don't run it during live calls: Sarvam limits requests per minute.
 """
@@ -16,10 +16,11 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from missucall.config import ROOT
+from missucall.core.language import MADE_UP_NAMES, Language
 from missucall.core.recap import Kind, Recap
 from missucall.sarvam import recap, voice
 
-CASES = ROOT / "backend" / "evals" / "recaps.json"
+EVALS = ROOT / "backend" / "evals"
 NOW = datetime(2026, 12, 25, 18, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
 
 
@@ -55,13 +56,16 @@ def problems(case: dict, found: Recap) -> list[str]:
     return wrong
 
 
-async def main(names: list[str], runs: int, show: bool) -> None:
-    cases = [c for c in json.loads(CASES.read_text("utf-8")) if not names or c["name"] in names]
+async def main(names: list[str], runs: int, show: bool, language: Language) -> None:
+    cases = json.loads((EVALS / f"recaps_{language}.json").read_text("utf-8"))
+    cases = [case for case in cases if not names or case["name"] in names]
     sarvam, gate, times = voice.client(), asyncio.Semaphore(3), []
 
     async def judge(case: dict):
         turns = [recap.Turn(line.startswith("P: "), line[3:]) for line in case["talk"]]
-        talk = recap.Talk("रोहन", "मौसी", turns, NOW, known=case.get("known", ()))
+        talk = recap.Talk(
+            *MADE_UP_NAMES[language], turns, NOW, language, known=case.get("known", ())
+        )
         async with gate:
             started = time.perf_counter()
             try:
@@ -91,7 +95,8 @@ async def main(names: list[str], runs: int, show: bool) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Recap evaluation")
     parser.add_argument("names", nargs="*")
+    parser.add_argument("--language", type=Language, default=Language.HINDI)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--show", action="store_true", help="print the made-up recaps")
     args = parser.parse_args()
-    asyncio.run(main(args.names, args.runs, args.show))
+    asyncio.run(main(args.names, args.runs, args.show, args.language))

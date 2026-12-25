@@ -107,7 +107,8 @@ SPEECH = {
     Language.BENGALI: Speech(
         translate="translated into plain English, never Bengali in Latin letters",
         days=' "কাল" with আসবে, যাব or হবে is tomorrow. "কাল" with গেছিলাম, এসেছিল or ছিল is '
-        "yesterday.",
+        "yesterday. যাচ্ছি with a later day is a plan, so write "
+        '"Going to", not "Went to".',
         hours='বিকেল is 16, সন্ধ্যা is 18 and রাত is 19. Hours without "সকাল" are usually PM: '
         '"সাতটা" in the evening is 19.',
     ),
