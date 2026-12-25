@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M6, M8 and M9 are planned, not started. Docs checked the same day.
+Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M6 and M8 to M15 are planned, not started. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -177,6 +177,96 @@ The brief ruled out login. The user has since asked for it, so that people can c
 
 **Checks:** nobody can open another person's space, a signed-in visitor still has limits, signing out closes the space on that device, and deleting leaves nothing behind.
 
+## M10: more languages (planned)
+
+Asked for: English, two more Indian languages and Spanish, on top of Hindi.
+
+| Language | Screens | Calls with Sarvam models |
+|---|---|---|
+| English | Yes | Yes |
+| Bengali, Telugu, Tamil, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia | Yes | Yes. Hearing, speaking and cloning all list them |
+| **Spanish** | Yes | **No.** Saaras, Bulbul, cloning and 105B don't list it. Only Sarvam's dubbing does, and it can't hold a live call |
+
+- **Two settings:** the user's language for the screens, and each person's language for the call. They can differ.
+- **Indian languages: Bengali and Telugu are proposed,** for their many speakers. The user decides.
+- **Every fixed line is translated and checked by a fluent speaker:** the AI disclosure, consent, stop, the 112 line and the goodbye. A model never translates these during a call.
+- **Prism is tested in each language** before that language is switched on. A missed "stop calling me" or emergency blocks it.
+- English comes first. Judges who don't speak Hindi can then try a call.
+
+**Decision for the user:** Spanish calls need another company's models, which breaks the Sarvam-only rule. The plan is Spanish screens at most, after the hackathon.
+
+## M11: the times that really suit them (planned)
+
+Today the form preselects India's time zone and "Any time". The choice is only shown as a hint, and nothing checks it before a call.
+
+- **Nothing is assumed.** The time zone isn't preselected, and "Any time" goes. Until times are set, the app says "Ask when suits them" and suggests no time.
+- **Usual times:** days of the week, each with one or more from-to times, in their time zone, with the user's own time shown beside it.
+- **One-off times:** a date and time, for "Call me on Sunday at 5". A better time given on a call is offered here for the user to confirm.
+- **Dates to avoid,** such as travel or an exam.
+- **9 AM to 8 PM still holds** on top of this, and can't be changed.
+- Outside their times the app doesn't suggest them, and "Ring them" asks the user to confirm first.
+- People already saved with "Any time" become "not set".
+
+**Checks:** clock changes in other countries, times on either side of midnight for the user, no times set, and a one-off time that has passed.
+
+## M12: age groups (planned)
+
+Today it is only "18 or over" or "under 18", and it only decides whether mood is noted.
+
+- **Groups, not birthdays:** under 13, 13 to 17, 18 to 39, 40 to 59, 60 to 74, 75 and over. This keeps less about a person.
+- **What changes:** speaking pace, how long Meera waits in a pause, sentence length, how formal she is, what she talks about, and which Bulbul voice she uses.
+- **Age is only a starting point.** Each person also has "speak slower" and "wait longer", because plenty of people at 75 need neither.
+- **The cloned voice stays the user's own.** Only its wording and pace may change.
+- **Under 18:** no mood, as now. Proposed: no chat with Meera either, only connecting the two people. India's data protection law has extra rules for children, so check it first. The brief also ruled out a children's line.
+- People already saved keep "adult" until the user picks a group.
+
+**Checks:** each group gets the right settings, no mood under 18, and scripted chats with slow speakers and long pauses.
+
+## M13: try Sarvam Voice Agents (planned)
+
+Sarvam's own platform for calling agents (Samvaad), with phone numbers. A small trial beside the app, not a replacement.
+
+| | LiveKit with Sarvam models (now) | Sarvam Voice Agents |
+|---|---|---|
+| Two people talk and the AI leaves, in the browser | Yes | Call transfer works on phone calls only |
+| Opening in the user's cloned voice | Yes | Cloning is for enterprise customers only |
+| Nothing recorded | Yes | Calls are recorded by default, and data is kept for at least a day |
+| Prism reads every turn, and code decides every move | Yes | Sarvam's platform runs the conversation. Tools and hooks can call our code |
+| Phone numbers | Needs a provider such as Vobiz or Plivo | Rent one: ₹59 for 30 days, after an identity check |
+| Price before GST | Each model, about ₹15 for 10 minutes (estimate) | ₹3.50 a minute, plus ₹0.40 a minute for the phone line |
+
+The Sarvam models are largely the same in both. LiveKit carries the sound and holds the room.
+
+**The trial answers:** can the disclosure be a fixed line, can recording be switched off fully, does "stop calling me" reach our database during the call, and how good is it on a real phone line. It uses made-up people and the user's own phone. It decides which route M14 and M15 take.
+
+## M14: ring their real phone (planned)
+
+- Needs the phone numbers from M6, a rented number, an identity check and a budget.
+- **Route A, preferred for now:** keep our worker, and connect LiveKit to an Indian provider. This keeps the cloned opening, Prism and no recording. Calls must stay inside India's network.
+- **Route B:** Sarvam Voice Agents, if M13 goes well.
+- The user also gets a call or a notification, so they needn't keep the page open.
+- **Law first.** TRAI's rules of 18 September 2026 cover calls started by software or using an artificial voice. Each entity must tell its phone company beforehand, or the calls count as spam. Whether calls to family are covered isn't clear, so ask the provider before the first call.
+- Consent, stop, calling hours and their own times (M11) apply as they do now.
+
+## M15: a number they can call (planned)
+
+- They dial one number from any phone and Meera answers. This suits older relatives, who then need no link.
+- The app knows them by their number (M6). An unknown caller hears that it's an AI, and nothing about the user.
+- Caller numbers can be faked, so Meera never reads out earlier notes on an incoming call.
+- The user is asked to join, as on outgoing calls. A "stop calling me" said here counts too.
+
+## Order
+
+**Before the deadline (29 December):**
+
+1. Share button for the call link, and wording that doesn't suggest a phone will ring.
+2. M11, real times. It corrects a wrong assumption.
+3. M8, landing page.
+4. M10, English only. Drop it if it isn't solid by the evening of 27 December.
+5. 28 December: demo video, final checks and submission text. No new features after this.
+
+**After it:** the two Indian languages (M10), M12, M9, M6, M13, M14, M15.
+
 ## How a real person is reached
 
 Today the user sends the call link themselves, and the person opens it in a browser. The link works for an hour. Nothing makes their phone ring.
@@ -185,15 +275,14 @@ Today the user sends the call link themselves, and the person opens it in a brow
 |---|---|---|
 | Share the link by WhatsApp or SMS from the phone's own share menu | A button | They still have to tap it |
 | Notifications from the website | The person sets it up once. An iPhone needs the site on its Home Screen | Hard for older relatives |
-| A real phone call | A paid number from a provider such as Plivo, and keeping Indian calls inside India. LiveKit's own numbers are US only | Costs money, and phone sound is harder to understand |
+| A real phone call (M14) | A paid number from Sarvam or a provider such as Plivo, and keeping Indian calls inside India. LiveKit's own numbers are US only | Costs money, and phone sound is harder to understand |
 
 ## Later
 
 Only with a go-ahead, in this order:
 
 1. **Family messages:** the user approves a message, it plays in their cloned voice, and the person replies by talking.
-2. **A phone line,** so that calls ring a real phone. It needs a paid number.
-3. **Sarvam Translate,** for people who speak different languages.
+2. **Sarvam Translate,** for people who speak different languages.
 
 ## Folders
 
