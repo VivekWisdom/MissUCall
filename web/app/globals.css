@@ -14,13 +14,13 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-danger: var(--danger);
-  --font-sans: var(--font-mukta);
+  --font-sans: var(--font-mukta), var(--font-bengali);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-mukta), sans-serif;
+  font-family: var(--font-mukta), var(--font-bengali), sans-serif;
 }
 
 /* The string on the landing page: red thread with a yellow twist. */

@@ -88,7 +88,7 @@ export function PersonScreen({ id }: { id: string }) {
 
       <div className="flex flex-col gap-3">
         {person.cannot_ring ? (
-          (person.stopped || person.consent_at) && (
+          person.cannot_ring !== "no_consent" && (
             <p className="text-xl">{WHY_NOT[person.cannot_ring]}</p>
           )
         ) : (

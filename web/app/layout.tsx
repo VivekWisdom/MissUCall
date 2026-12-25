@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Mukta } from "next/font/google";
+import { Hind_Siliguri, Mukta } from "next/font/google";
 import app from "../../app.config.json";
 import "./globals.css";
 
@@ -8,6 +8,13 @@ const mukta = Mukta({
   variable: "--font-mukta",
   subsets: ["latin", "devanagari"],
   weight: ["400", "600"],
+});
+
+// For Bengali, which Mukta lacks. Browsers fetch it only when a page has Bengali letters.
+const bengali = Hind_Siliguri({
+  variable: "--font-bengali",
+  weight: ["400", "600"],
+  preload: false,
 });
 
 // Links in shared previews need the full address, which only the deployment knows.
@@ -29,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${mukta.variable} h-full antialiased`}>
+    <html lang="en" className={`${mukta.variable} ${bengali.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

@@ -1,8 +1,10 @@
 "use client";
 
 import { type FormEvent, useState, useSyncExternalStore } from "react";
+import { CallLanguagePicker } from "@/components/call-language";
 import { TimesEditor } from "@/components/times-editor";
 import { useLoad } from "@/lib/api";
+import { CALL_LANGUAGE, type CallLanguage } from "@/lib/call-languages";
 import { capitalise, type Me, type Person, RELATIONS, STYLE, type Style } from "@/lib/people";
 import {
   clockIn,
@@ -48,7 +50,7 @@ function Row({
   children,
 }: {
   name: string;
-  note?: string;
+  note?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -65,6 +67,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
   const known = !person || RELATIONS.includes(saved);
   const [relation, setRelation] = useState(known ? saved : OTHER);
   const { data: me } = useLoad<Me>("/api/me");
+  const [language, setLanguage] = useState<CallLanguage>(person?.language ?? "hi");
   const [style, setStyle] = useState<Style>(person?.opening_style ?? "warm");
   const [adult, setAdult] = useState(person ? String(person.is_adult) : "");
   const every = person?.every_days ?? 7;
@@ -90,6 +93,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
     const values: Record<string, unknown> = {
       name: form.get("name"),
       relation: relation === OTHER ? form.get("relation") : relation,
+      language,
       is_adult: adult === "true",
       timezone: zone,
     };
@@ -112,7 +116,15 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
 
   return (
     <form onSubmit={send} className="flex flex-col gap-6">
-      <Row name="What do you call them?" note="The AI says this too. Hindi script sounds best, like मौसी.">
+      <Row
+        name="What do you call them?"
+        note={
+          <>
+            The AI says this too. {CALL_LANGUAGE[language].typing}, like{" "}
+            <span lang={language}>{CALL_LANGUAGE[language].them}</span>.
+          </>
+        }
+      >
         <input
           name="name"
           required
@@ -122,6 +134,12 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
           className={field}
         />
       </Row>
+      <CallLanguagePicker
+        title="Language of their calls"
+        value={language}
+        offered={me?.call_languages ?? [language]}
+        onChange={setLanguage}
+      />
       <Row name="They are your…">
         <select
           required

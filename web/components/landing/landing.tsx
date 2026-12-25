@@ -76,7 +76,7 @@ export function Landing({ inside }: { inside?: boolean }) {
             <p className={hint}>
               {!inside && "No login. You get a private space for three days, kept with a cookie. "}
               In a practice call you play both sides, so nobody is really called. Calls are in{" "}
-              {callLanguages}.
+              {callLanguages}. Bengali is new.
             </p>
           </div>
         </section>
@@ -160,7 +160,8 @@ export function Landing({ inside }: { inside?: boolean }) {
               What they hear first
             </h2>
             <p className="text-xl opacity-75">
-              An example. The names are made up and it’s a stock AI voice, not a copy of anyone’s.
+              An example, in Hindi. The names are made up and it’s a stock AI voice, not a copy of
+              anyone’s.
             </p>
           </header>
           <blockquote className="flex flex-col gap-7">

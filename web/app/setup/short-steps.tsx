@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnswerHint, PracticeLanguage, usePracticeLanguage } from "@/components/call-language";
+import { LoadFailed } from "@/components/load-failed";
 import { Record } from "@/components/record";
 import { useLoad } from "@/lib/api";
 import type { Person } from "@/lib/people";
@@ -72,19 +75,25 @@ export function Sound({ next }: StepProps) {
   );
 }
 
-export function Practice() {
-  const { data: people } = useLoad<Person[]>("/api/people");
-  const name = people?.find((one) => one.is_practice)?.name ?? "मौसी";
+export function Practice({ me }: StepProps) {
+  const router = useRouter();
+  const { data: people, failed, reload } = useLoad<Person[]>("/api/people");
+  const person = people?.find((one) => one.is_practice);
+  const practice = usePracticeLanguage(person, reload);
+  if (!person) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
   return (
     <>
       <div className="flex flex-1 flex-col gap-5">
         <h1 className={title}>Try a call</h1>
         <p className="text-xl">
-          {name} is a practice person, and you play both sides. Nobody is really called.
+          {person.name} is a practice person, and you play both sides. Nobody is really called.
         </p>
+        <PracticeLanguage practice={practice} offered={me.call_languages} />
         <ol className="flex list-decimal flex-col gap-2 pl-6 text-xl">
           <li>Ring them, then open their side.</li>
-          <li>Answer as {name}, in Hindi. If it asks whether you’re free, say “हाँ, बोलो”.</li>
+          <li>
+            <AnswerHint person={person.name} language={practice.language} />
+          </li>
           <li>Back on your side, press Join to talk, or Not now to let Meera chat with them.</li>
         </ol>
         <p className={hint}>
@@ -92,9 +101,14 @@ export function Practice() {
           now to see a recap.
         </p>
       </div>
-      <Link href="/ring?setup=1" className={primary}>
+      <button
+        type="button"
+        disabled={practice.saving}
+        onClick={() => router.push("/ring?setup=1")}
+        className={primary}
+      >
         Start the practice call
-      </Link>
+      </button>
     </>
   );
 }

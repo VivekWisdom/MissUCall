@@ -7,6 +7,7 @@ import { Record } from "./record";
 
 const CONSENT = {
   hi: "यह मेरी अपनी आवाज़ है, और इसे इस ऐप में क्लोन करने की मेरी अनुमति है।",
+  bn: "এটা আমার নিজের গলা, আর এই অ্যাপে এটা ক্লোন করার অনুমতি আমি দিচ্ছি।",
   en: "This is my own voice, and I agree to clone it for this app.",
 };
 
@@ -27,10 +28,15 @@ export function VoiceConsent({ onDone }: { onDone: () => void }) {
       {agreed && (
         <>
           <p className="text-xl">Now say one of these aloud:</p>
-          <p lang="hi" className="border-l-4 border-accent pl-4 text-2xl font-semibold">
-            {CONSENT.hi}
-          </p>
-          <p className="border-l-4 border-accent pl-4 text-2xl font-semibold">{CONSENT.en}</p>
+          {Object.entries(CONSENT).map(([language, sentence]) => (
+            <p
+              key={language}
+              lang={language}
+              className="border-l-4 border-accent pl-4 text-2xl font-semibold"
+            >
+              {sentence}
+            </p>
+          ))}
           <Record
             seconds={10}
             start="Record the sentence"
