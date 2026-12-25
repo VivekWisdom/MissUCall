@@ -25,14 +25,23 @@ from livekit.plugins import sarvam
 
 from .. import store
 from ..config import agent_name
-from ..core import age, companion, limits, lines
+from ..core import age, companion, interpreter, limits, lines
 from ..core.flow import Event, Flow, Line, Move, Outcome, State
 from ..core.language import Language, code, in_language, live_code
 from ..core.rules import why_not_call
 from ..logs import protect_logs
-from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, call_id
+from ..rooms import (
+    ANSWER_TOPIC,
+    DECLINE,
+    HOST,
+    NO_TRANSLATION,
+    RELATIVE,
+    CallStatus,
+    call_id,
+)
 from ..sarvam import prism, recap, voice
 from ..store import StoreError
+from .interpreter import Interpreter, Side
 
 logger = logging.getLogger("missucall.worker")
 
@@ -44,6 +53,7 @@ MAX_SILENCE_PROMPTS = 2
 AFTER_LINE_SECONDS = 0.3  # gap before answering something said over a fixed line
 OVERLAPPED_ANSWER_SECONDS = 1.0  # a "हाँ" this close to the end of our question answers it
 LAST_WORDS_SECONDS = 8  # how long our goodbye waits for them to finish a sentence
+LAST_SENTENCE_SECONDS = 1.5  # for the end of what they said as they hung up
 SAVE_TRIES = 5
 PUBLISH_SECONDS = 1.5  # speech waits for this, so a slow answer is given up on
 PUBLISH_TRIES = 2
@@ -149,7 +159,10 @@ class Call:
         self.talk: list[recap.Turn] = []  # the companion chat, kept only until the recap is written
         self.saves: set[asyncio.Task] = set()
         self.sarvam = voice.client()
-        self.flow = Flow(may_chat=self.person.may_chat)
+        self.translates = interpreter.wanted(self.person, self.user.language)
+        self.flow = Flow(may_chat=self.person.may_chat, translate=self.translates)
+        self.interpreter: Interpreter | None = None  # in place of the session, once they talk
+        self.interpreter_clips: dict[Line, dict[str, voice.Clip]] = {}  # by who hears it
         self.waits = age.waits(self.person.wait_longer)
         self.pace = age.pace(self.person.speak_slower)
         self.session = build_session(self.language, self.waits, self.pace)
@@ -234,7 +247,25 @@ class Call:
             ),
         )
         self.clips = {Line.OPENING: opening} | dict(zip(texts, rest, strict=True))
+        if self.translates:
+            await self.render_interpreter()
         logger.info("clips ready in %.2f s", time.perf_counter() - started)
+
+    async def render_interpreter(self) -> None:
+        theirs = Language(self.user.language)
+        to_them, to_me = lines.interpreter_lines(self.user_name, self.language, theirs)
+        wanted = [
+            (RELATIVE, line, text, self.language, self.pace) for line, text in to_them.items()
+        ]
+        wanted += [(HOST, line, text, theirs, age.USUAL_PACE) for line, text in to_me.items()]
+        clips = await asyncio.gather(
+            *(
+                voice.companion_clip(self.sarvam, text, language, pace)
+                for _, _, text, language, pace in wanted
+            )
+        )
+        for (who, line, *_), clip in zip(wanted, clips, strict=True):
+            self.interpreter_clips.setdefault(line, {})[who] = clip
 
     # --- carrying out moves
 
@@ -247,7 +278,7 @@ class Call:
         if move is None or self.left:
             return False
         logger.info("%s -> %s", event, move.state)
-        if move.state is State.CONNECTED:
+        if move.state in (State.CONNECTED, State.TRANSLATING) and not self.interpreter:
             self.session.input.set_audio_enabled(False)  # stop listening at this moment
         for timer in self.timers:
             timer.cancel()
@@ -271,6 +302,9 @@ class Call:
         self.disclosed.set()
 
     async def perform(self, move: Move) -> None:
+        if move.state is State.TRANSLATING or self.interpreter:
+            await self.perform_translating(move)
+            return
         try:
             await self.session.interrupt(force=True)
             if move.state is State.CHECKING_ME:
@@ -295,6 +329,66 @@ class Call:
         self.touch()
         if move.state in (State.CONNECTED, State.ENDED):
             await self.leave(hang_up=move.state is State.ENDED)
+
+    async def perform_translating(self, move: Move) -> None:
+        """Moves from the moment the user joins, when the interpreter stays."""
+        try:
+            await self.publish(CallStatus(move.state, move.outcome))
+            if move.state is State.TRANSLATING:
+                await self.start_translating()
+                minutes = limits.CHAT_MINUTES if self.user.is_visitor else interpreter.MINUTES
+                self.after(minutes * 60, Event.TIME_LIMIT)
+                await self.interpreter.say(self.interpreter_clips[Line.TRANSLATING])
+                if self.flow.state is State.TRANSLATING:  # they may have stopped it meanwhile
+                    self.interpreter.begin()
+            elif move.line:
+                here = self.ctx.room.remote_participants
+                clips = self.interpreter_clips.get(move.line, {})
+                await self.interpreter.say({who: clips[who] for who in clips if who in here})
+        except (RuntimeError, TimeoutError, rtc.participant.PublishTrackError) as error:
+            logger.warning("translating, %s hit %s", move.state, type(error).__name__)
+            if move.state is State.TRANSLATING:
+                self.dispatch(Event.SERVICE_ERROR)
+        if move.state is State.ENDED:
+            await asyncio.sleep(LAST_SENTENCE_SECONDS)
+        if move.state is not State.TRANSLATING:
+            if self.checks:
+                await asyncio.wait(self.checks, timeout=2)
+            await self.leave(hang_up=move.state is State.ENDED)
+
+    async def start_translating(self) -> None:
+        them = Side(RELATIVE, self.language, False, self.pace, self.waits.end_of_turn_ms)
+        me = Side(HOST, Language(self.user.language), True)
+        self.interpreter = Interpreter(
+            self.ctx.room,
+            self.sarvam,
+            (them, me),
+            self.person.relation,
+            self.said_while_translating,
+            lambda: self.dispatch(Event.SERVICE_ERROR),
+        )
+        # `dispatch` already switched off the companion's hearing, so nothing they say can reach it
+        # or the recap. Closing it takes 2 seconds, and they shouldn't have to wait for that.
+        self.session.interrupt(force=True)
+        self.closing = asyncio.create_task(self.session.aclose())
+        await self.interpreter.start()
+
+    def said_while_translating(self, side: Side, said: str) -> None:
+        """A stop request or an emergency still counts. Nothing else is looked at or kept."""
+
+        async def check() -> bool:
+            if side.identity != RELATIVE:
+                return True
+            reading = await prism.understand(
+                self.sarvam, State.TRANSLATING, said, "", self.language
+            )
+            if reading.event in (Event.STOP, Event.EMERGENCY):
+                self.dispatch(reading.event)
+            return True
+
+        task = asyncio.create_task(check())
+        self.checks.add(task)
+        task.add_done_callback(self.checks.discard)
 
     def introduced(self) -> None:
         """The introduction has played in full."""
@@ -353,7 +447,11 @@ class Call:
             self.watcher.cancel()
         self.cancel_owed_reply()
         try:
-            await self.session.aclose()
+            if self.interpreter:
+                await self.interpreter.aclose()
+                await asyncio.wait({self.closing}, timeout=1)  # it hears nothing by now
+            else:
+                await self.session.aclose()
             if hang_up and RELATIVE in self.ctx.room.remote_participants:
                 await self.ctx.api.room.remove_participant(
                     api.RoomParticipantIdentity(room=self.ctx.room.name, identity=RELATIVE)
@@ -609,12 +707,15 @@ class Call:
             self.answer_overlap()
 
     def on_error(self, event) -> None:
+        if self.interpreter:
+            return  # the session is closing, and the interpreter reports its own trouble
         logger.warning("%s error", type(event.source).__name__)
         if not getattr(event.error, "recoverable", False):
             self.dispatch(Event.SERVICE_ERROR)
 
     def on_track(self, publication, participant) -> None:
-        if participant.identity == RELATIVE:
+        # The user's microphone is heard only to translate it, and only once both were told.
+        if participant.identity == RELATIVE or (participant.identity == HOST and self.interpreter):
             publication.set_subscribed(True)
 
     def on_participant(self, participant: rtc.RemoteParticipant) -> None:
@@ -624,11 +725,16 @@ class Call:
     def on_participant_left(self, participant: rtc.RemoteParticipant) -> None:
         if participant.identity == RELATIVE:
             self.dispatch(Event.HUNG_UP)
+        elif participant.identity == HOST:
+            self.dispatch(Event.I_LEFT)
 
     def on_data(self, packet: rtc.DataPacket) -> None:
         # Browsers can't publish data, so only our API can send this.
-        if packet.participant is None and packet.topic == ANSWER_TOPIC and packet.data == DECLINE:
-            self.dispatch(Event.I_DECLINED)
+        if packet.participant is None and packet.topic == ANSWER_TOPIC:
+            if packet.data == DECLINE:
+                self.dispatch(Event.I_DECLINED)
+            elif packet.data == NO_TRANSLATION:
+                self.dispatch(Event.NO_TRANSLATION)
 
 
 running: dict[str, Call] = {}  # by job ID

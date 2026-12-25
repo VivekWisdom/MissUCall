@@ -8,6 +8,7 @@ class State(StrEnum):
     OPENING = "opening"
     CHECKING_THEM = "checking_them"
     CHECKING_ME = "checking_me"
+    TRANSLATING = "translating"  # both are talking, and the AI translates between them
     CONNECTED = "connected"
     COMPANION = "companion"
     SHARING = "sharing"  # asking what the user may be told
@@ -26,6 +27,8 @@ class Event(StrEnum):
     I_JOINED = "i_joined"
     I_DECLINED = "i_declined"
     I_TIMED_OUT = "i_timed_out"
+    I_LEFT = "i_left"
+    NO_TRANSLATION = "no_translation"  # one of them sent the interpreter away
     WANTS_TO_GO = "wants_to_go"
     MAY_SHARE = "may_share"
     KEEP_ALL = "keep_all"
@@ -59,6 +62,10 @@ class Line(StrEnum):
     STILL_THERE = "still_there"
     GOODBYE = "goodbye"
     TECHNICAL = "technical"
+    # Only on a call that is being translated.
+    TRANSLATING = "translating"
+    EMERGENCY_TOGETHER = "emergency_together"
+    STOPS_TRANSLATING = "stops_translating"
 
 
 class Outcome(StrEnum):
@@ -86,6 +93,10 @@ MAX_ASKS = 2  # how often we ask again before giving up on "are you free?"
 # Instead of a chat, for people the companion must not talk to.
 _NO_CHAT = Move(State.ENDED, Line.CANT_COME, Outcome.MISSED)
 _KEEP_ALL = Move(State.ENDED, Line.KEPT, Outcome.COMPANION)
+
+_TRANSLATE = Move(State.TRANSLATING, Line.TRANSLATING, Outcome.CONNECTED)
+_BOTH_GONE = Move(State.ENDED, None, Outcome.CONNECTED)
+_UNTRANSLATED = Move(State.CONNECTED, Line.STOPS_TRANSLATING, Outcome.CONNECTED)
 
 _END = {
     # These win in every state where the AI is on the call.
@@ -124,12 +135,23 @@ _MOVES = {
     (State.SHARING, Event.HUNG_UP): Move(State.ENDED, None, Outcome.COMPANION),
     (State.WRAP_UP, Event.GAVE_TIME): Move(State.ENDED, Line.TIME_NOTED, Outcome.BUSY),
     (State.WRAP_UP, Event.NO_ANSWER): Move(State.ENDED, Line.ANOTHER_TIME, Outcome.BUSY),
+    # The interpreter only ever takes itself away. It never cuts the two of them off.
+    (State.TRANSLATING, Event.NO_TRANSLATION): Move(State.CONNECTED, None, Outcome.CONNECTED),
+    (State.TRANSLATING, Event.TIME_LIMIT): _UNTRANSLATED,
+    (State.TRANSLATING, Event.SERVICE_ERROR): _UNTRANSLATED,
+    (State.TRANSLATING, Event.EMERGENCY): Move(
+        State.CONNECTED, Line.EMERGENCY_TOGETHER, Outcome.EMERGENCY
+    ),
+    (State.TRANSLATING, Event.STOP): Move(State.CONNECTED, Line.STOP_CONFIRMED, Outcome.STOPPED),
+    (State.TRANSLATING, Event.HUNG_UP): _BOTH_GONE,
+    (State.TRANSLATING, Event.I_LEFT): _BOTH_GONE,
 }
 
 
 class Flow:
-    def __init__(self, *, may_chat: bool = True) -> None:
+    def __init__(self, *, may_chat: bool = True, translate: bool = False) -> None:
         self._may_chat = may_chat
+        self._translate = translate  # the user asked for it, and they speak different languages
         self.state = State.OPENING
         self.outcome: Outcome | None = None
         self.keep_all = False  # they want the whole chat kept between them and the companion
@@ -148,6 +170,8 @@ class Flow:
             return None
         if move.state is State.COMPANION and not self._may_chat:
             move = _NO_CHAT
+        if event is Event.I_JOINED and self._translate:
+            move = _TRANSLATE
         if self.state is State.CHECKING_THEM and move.state is State.CHECKING_THEM:
             self._asks += 1
             if self._asks > MAX_ASKS:

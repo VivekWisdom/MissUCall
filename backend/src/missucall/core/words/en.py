@@ -42,6 +42,14 @@ WORDS = CallWords(
         Line.STILL_THERE: "Hello? Can you hear me?",
         Line.GOODBYE: "All right, I'll hang up now. Do take care. Bye bye.",
         Line.TECHNICAL: "Sorry, there's some problem with the line. We'll talk again later. Bye bye.",
+        Line.TRANSLATING: (
+            "I'm {name}, an AI. "
+            "I'll stay and translate. "
+            "I hear you both, but I save nothing you say. "
+            "To talk without me, press the button."
+        ),
+        Line.EMERGENCY_TOGETHER: "This sounds like an emergency. Please call one one two right now. One, one, two. {user} is still on the line with you.",
+        Line.STOPS_TRANSLATING: "I have to stop translating now. You two can keep talking.",
     },
     intro=Intro(
         start="It looks like {user} is busy right now. I'm {name}, an AI, not a human.",

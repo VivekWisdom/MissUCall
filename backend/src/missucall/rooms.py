@@ -11,6 +11,8 @@ RELATIVE = "relative"
 HOST = "host"
 ANSWER_TOPIC = "host-answer"
 DECLINE = b"decline"
+NO_TRANSLATION = b"no-translation"  # either of them can send this
+CAPTION_TOPIC = "caption"  # from the interpreter, to one person: what the other one said
 
 
 def room_name(call_id: str) -> str:

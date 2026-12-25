@@ -15,7 +15,7 @@ import httpx
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
-from ..core import translation
+from ..core import interpreter, translation
 from ..core.language import Language
 from ..core.rules import Person
 from . import prism
@@ -26,6 +26,7 @@ logger = logging.getLogger("missucall.translate")
 TRANSLATOR = "sarvam-translate:v1"
 SECONDS = 6  # the user is waiting for the page
 CHECK_SECONDS = 3
+LIVE_SECONDS = 1.5  # for each of the two models, while two people wait
 TEMPERATURES = (0.2, 0.7)  # the second try has to come up with something else
 
 
@@ -166,3 +167,49 @@ async def into(
         "translated %d of %d lines in %.1f s", len(found), asked, time.perf_counter() - started
     )
     return found
+
+
+async def live(
+    sarvam: AsyncSarvamAI,
+    source: Language,
+    target: Language,
+    said: str,
+    relation: str,
+    *,
+    user_speaks: bool,
+) -> str | None:
+    """What one of two people on a call just said, for the other. None if it can't be done.
+
+    105B answers four times faster than the translation model, which steps in when it fails.
+    """
+
+    async def chat() -> str:
+        told = interpreter.prompt(source, target, relation, user_speaks=user_speaks)
+        response = await sarvam.chat.completions(
+            model=MODEL,
+            reasoning_effort=None,
+            temperature=0.1,
+            max_tokens=400,
+            messages=[{"role": "system", "content": told}, {"role": "user", "content": said}],
+        )
+        return response.choices[0].message.content or ""
+
+    async def translator() -> str:
+        response = await sarvam.text.translate(
+            input=said,
+            source_language_code=f"{source}-IN",
+            target_language_code=f"{target}-IN",
+            model=TRANSLATOR,
+        )
+        return response.translated_text
+
+    for ask in (chat, translator):
+        try:
+            text = " ".join((await asyncio.wait_for(ask(), LIVE_SECONDS)).split())
+        except (ApiError, httpx.HTTPError, TimeoutError) as error:
+            logger.warning("live translation failed (%s)", type(error).__name__)
+            continue
+        if interpreter.is_usable(said, text, target):
+            return text
+        logger.warning("live translation looked wrong")
+    return None

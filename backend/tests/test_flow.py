@@ -4,7 +4,7 @@ import pytest
 
 from missucall.core.flow import MAX_ASKS, Event, Flow, Line, Outcome, State
 
-AI_ON_CALL = [s for s in State if s not in (State.CONNECTED, State.ENDED)]
+AI_ON_CALL = [s for s in State if s not in (State.CONNECTED, State.TRANSLATING, State.ENDED)]
 
 
 def run(*events: Event):
@@ -135,3 +135,43 @@ def test_hanging_up_on_the_companion_still_counts_as_a_chat(state):
     flow = in_state(state)
     flow.handle(Event.HUNG_UP)
     assert flow.outcome is Outcome.COMPANION
+
+
+# --- translating
+
+
+@pytest.fixture
+def translating():
+    flow = Flow(translate=True)
+    for event in (Event.OPENING_DONE, Event.THEY_ARE_FREE):
+        flow.handle(event)
+    assert flow.handle(Event.I_JOINED).state is State.TRANSLATING
+    return flow
+
+
+def test_without_translation_the_ai_leaves_as_soon_as_i_join():
+    flow = Flow()
+    for event in (Event.OPENING_DONE, Event.THEY_ARE_FREE):
+        flow.handle(event)
+    assert flow.handle(Event.I_JOINED).state is State.CONNECTED
+
+
+@pytest.mark.parametrize(
+    ("event", "line", "outcome"),
+    [
+        (Event.NO_TRANSLATION, None, Outcome.CONNECTED),
+        (Event.TIME_LIMIT, Line.STOPS_TRANSLATING, Outcome.CONNECTED),
+        (Event.SERVICE_ERROR, Line.STOPS_TRANSLATING, Outcome.CONNECTED),
+        (Event.STOP, Line.STOP_CONFIRMED, Outcome.STOPPED),
+        (Event.EMERGENCY, Line.EMERGENCY_TOGETHER, Outcome.EMERGENCY),
+    ],
+)
+def test_the_interpreter_takes_only_itself_away(translating, event, line, outcome):
+    move = translating.handle(event)
+    assert (move.state, move.line, move.outcome) == (State.CONNECTED, line, outcome)
+
+
+@pytest.mark.parametrize("event", [Event.HUNG_UP, Event.I_LEFT])
+def test_when_either_hangs_up_a_translated_call_is_over(translating, event):
+    move = translating.handle(event)
+    assert (move.state, move.line, move.outcome) == (State.ENDED, None, Outcome.CONNECTED)

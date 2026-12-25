@@ -178,7 +178,10 @@ def test_a_style_without_a_voice_uses_the_nearest_one():
 
 @every_language
 def test_every_line_the_flow_can_ask_for_exists(language):
-    assert set(lines.companion_lines("रोहन", language)) == set(Line) - {Line.OPENING}
+    assert set(lines.companion_lines("रोहन", language)) == set(Line) - {
+        Line.OPENING,
+        *lines.WHILE_TRANSLATING,
+    }
 
 
 @every_language
@@ -332,3 +335,18 @@ def test_earlier_calls_reach_her_with_their_age_and_what_to_avoid():
     avoid = text.split("Never bring these up:")[1]
     assert "Sharma" in avoid
     assert "Banaras" not in avoid
+
+
+@every_language
+def test_the_interpreter_says_what_it_is_and_what_it_hears(language):
+    """Both are told in their own language before a word is translated."""
+    to_them, to_me = lines.interpreter_lines("रोहन", language, language)
+    assert set(to_them) == {*lines.WHILE_TRANSLATING, Line.STOP_CONFIRMED}
+    assert set(to_me) == {Line.TRANSLATING, Line.STOPS_TRANSLATING}
+    for text in (*to_them.values(), *to_me.values()):
+        assert not re.search(r"[{}]", text)
+    for told in (to_them[Line.TRANSLATING], to_me[Line.TRANSLATING]):
+        assert re.search(r"\bAI", told)
+    # The two of them stay on the line, so it must not say that it is ending the call.
+    ends = CALL_WORDS[language].lines[Line.EMERGENCY].format(user="रोहन").rstrip("।.").split()[-5:]
+    assert " ".join(ends) not in to_them[Line.EMERGENCY_TOGETHER]

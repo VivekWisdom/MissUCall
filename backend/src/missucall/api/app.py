@@ -31,7 +31,7 @@ from sarvamai.core.api_error import ApiError
 
 from .. import store
 from ..config import agent_name, local_owner, owner_code
-from ..core import availability, limits, openings, recap, today, translation
+from ..core import availability, interpreter, limits, openings, recap, today, translation
 from ..core.age import STARTS_SLOW, AgeGroup, is_adult
 from ..core.availability import Availability
 from ..core.flow import State
@@ -41,7 +41,15 @@ from ..core.openings import Style, Voice
 from ..core.rules import Person, Refusal, why_not_call
 from ..core.setup import SetupStep
 from ..core.words.samples import SAMPLES
-from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, room_name
+from ..rooms import (
+    ANSWER_TOPIC,
+    DECLINE,
+    HOST,
+    NO_TRANSLATION,
+    RELATIVE,
+    CallStatus,
+    room_name,
+)
 from ..sarvam import translate, voice
 
 logger = logging.getLogger("missucall.api")
@@ -128,6 +136,7 @@ class PersonEdit(BaseModel, extra="forbid"):
     availability: Availability | None = None
     opening_style: Style | None = None
     mood_enabled: bool | None = None
+    translate_calls: bool | None = None
     last_talked_on: date | None = None
 
 
@@ -160,6 +169,7 @@ class PersonView(BaseModel):
     next_good: availability.Slot | None
     opening_style: Style
     mood_enabled: bool
+    translate_calls: bool
     mood_refused: bool
     consent_at: datetime | None
     stopped: bool
@@ -212,6 +222,7 @@ class Me(BaseModel):
     setup_step: SetupStep
     language: Language
     call_languages: list[Language]  # the ones a person can be called in
+    can_translate: bool  # whether the AI may stay on a call to translate
 
 
 class Setup(BaseModel):
@@ -422,6 +433,18 @@ async def status(call_id: Host) -> Status:
     return Status(state=found.state, outcome=found.outcome, note=note, seconds_left=left)
 
 
+async def tell_the_ai(call_id: UUID, message: bytes) -> None:
+    async with api.LiveKitAPI() as livekit:
+        await livekit.room.send_data(
+            api.SendDataRequest(
+                room=room_name(call_id),
+                data=message,
+                kind=api.DataPacket.Kind.RELIABLE,
+                topic=ANSWER_TOPIC,
+            )
+        )
+
+
 @app.post("/api/calls/{call_id}/join")
 async def join(call_id: Host) -> Access:
     async with api.LiveKitAPI() as livekit:
@@ -433,15 +456,13 @@ async def join(call_id: Host) -> Access:
 
 @app.post("/api/calls/{call_id}/decline", status_code=204)
 async def decline(call_id: Host) -> None:
-    async with api.LiveKitAPI() as livekit:
-        await livekit.room.send_data(
-            api.SendDataRequest(
-                room=room_name(call_id),
-                data=DECLINE,
-                kind=api.DataPacket.Kind.RELIABLE,
-                topic=ANSWER_TOPIC,
-            )
-        )
+    await tell_the_ai(call_id, DECLINE)
+
+
+@app.post("/api/calls/{call_id}/no-translation", status_code=204)
+async def stop_translating(call_id: UUID) -> None:
+    """Either of the two can send the interpreter away. Like answering, it needs only the link."""
+    await tell_the_ai(call_id, NO_TRANSLATION)
 
 
 @app.get("/api/calls/{call_id}/recap")
@@ -679,6 +700,7 @@ async def me(user: MyUser) -> Me:
         setup_step=user.setup_step,
         language=user.language,
         call_languages=list(OFFERED),
+        can_translate=interpreter.ON,
     )
 
 

@@ -16,7 +16,9 @@ of the reply, including the network.
 import argparse
 import asyncio
 import itertools
+import json
 import logging
+import random
 import statistics
 import sys
 import time
@@ -35,7 +37,7 @@ from missucall.core import lines
 from missucall.core.flow import Line
 from missucall.core.language import MADE_UP_NAMES, Language, code
 from missucall.core.translation import in_script
-from missucall.rooms import room_name
+from missucall.rooms import CAPTION_TOPIC, room_name
 from missucall.sarvam import voice
 
 RATE = 24000
@@ -281,6 +283,11 @@ BYE = (
     *("रखती", "hang up", "রাখছি", "வைக்கிறேன்", "வெக்கிறேன்", "పెట్టేస్తున్నా", "ಇಡ್ತೀನಿ", "ಇಡ್ತೇನೆ"),
     *("വെക്കുക", "വയ്ക്കുക", "ठेवतो", "મૂકું", "ਰੱਖਦਾ", "ରଖୁଛି"),
 )
+# What the user says on a translated call.
+COMING_HOME = {
+    Language.ENGLISH: "I'll come home on Friday at seven.",
+    Language.HINDI: "मैं शुक्रवार को सात बजे घर आ रहा हूँ।",
+}
 SISTER = (
     *("गीता", "बहन", "Geeta", "Gita", "sister", "গীতা", "বোন", "கீதா", "தங்கச்சி", "గీత", "చెల్లి"),
     *("ಗೀತಾ", "ತಂಗಿ", "ഗീത", "അനിയത്തി", "बहीण", "ગીતા", "બહેન", "ਗੀਤਾ", "ਭੈਣ", "ଗୀତା", "ଭଉଣୀ"),
@@ -358,6 +365,8 @@ class Person:
         self.queue: asyncio.Queue[np.ndarray] = asyncio.Queue()
         self.heard_from: dict[str, float] = {}  # identity -> when we last heard sound
         self.words: list[str] = []
+        self.captions: list[tuple[float, str]] = []  # what the interpreter says to them
+        self.tracks: set[str] = set()  # the AI's tracks that they can hear
         self.sounds: list[float] = []  # every moment we heard someone
         self.finished_speaking = 0.0
         self.gone = False
@@ -366,6 +375,7 @@ class Person:
     async def join(self, access: dict) -> None:
         self.room.on("disconnected", lambda *_: setattr(self, "gone", True))
         self.room.on("track_subscribed", self._on_track)
+        self.room.on("data_received", self._on_data)
         self.room.register_text_stream_handler("lk.transcription", self._on_text)
         await self.room.connect(access["url"], access["token"])
         track = rtc.LocalAudioTrack.create_audio_track("mic", self.source)
@@ -373,7 +383,12 @@ class Person:
         await self.room.local_participant.publish_track(track, options)
         self.tasks.append(asyncio.create_task(self._microphone()))
 
+    def _on_data(self, packet) -> None:
+        if packet.topic == CAPTION_TOPIC:
+            self.captions.append((time.perf_counter(), json.loads(packet.data)["text"]))
+
     def _on_track(self, track, _publication, participant) -> None:
+        self.tracks.add(track.name)
         if track.kind == rtc.TrackKind.KIND_AUDIO:
             self.tasks.append(asyncio.create_task(self._listen(track, participant.identity)))
 
@@ -434,6 +449,7 @@ class Scenario:
         self.names = MADE_UP_NAMES[language]
         self.age: str | None = None
         self.reader: Language | None = None  # the user's screens, when not English
+        self.translated = False
         self.lines = lines.companion_lines(self.names[0], language)
         self.user_key = f"test-{uuid4()}"
         self.relative, self.user = Person(), Person()
@@ -464,6 +480,11 @@ class Scenario:
             (await self.http.put("/api/me/setup", headers=me, json=done)).raise_for_status()
             edit = {"language": self.reader}
             (await self.http.patch("/api/me", headers=me, json=edit)).raise_for_status()
+        if self.translated:
+            found = await self.http.get("/api/people", headers=me)
+            path = f"/api/people/{found.raise_for_status().json()[0]['id']}"
+            edit = {"translate_calls": True}
+            (await self.http.patch(path, headers=me, json=edit)).raise_for_status()
         response = await self.http.post("/api/calls", headers=me)
         self.call = response.raise_for_status().json()
         self.headers = {"X-Host-Key": self.call["host_key"]}
@@ -664,6 +685,102 @@ class Scenario:
             raise Failed(f"the better time isn't in {self.reader}: {self.status['note']}")
         self.notes.append(f"a better time: {self.status['note']}")
 
+    async def both_talk(self) -> None:
+        """The user joins, and both hear that they are being translated."""
+        await self.they_are_free()
+        response = await self.http.post(f"{self.path}/join", headers=self.headers)
+        await self.user.join(response.raise_for_status().json())
+        joined = time.perf_counter()
+        await self.state("translating")
+        await until(lambda: "for-host" in self.user.tracks, 10, "the interpreter to begin")
+        await until(lambda: self.user.last_sound > joined + 1, 10, "the interpreter to talk")
+        await asyncio.gather(self.relative.quiet(2), self.user.quiet(2))
+        self.notes.append(f"told in {time.perf_counter() - joined - 2:.1f} s")
+
+    async def translated_for(self, listener: Person, words: tuple[str, ...], spoke: float) -> None:
+        def said() -> str:
+            return " ".join(text for when, text in listener.captions if when > spoke)
+
+        await until(lambda: any(word in said() for word in words), 12, f"one of {words}")
+        shown = next(when for when, _ in listener.captions if when > spoke)
+        await until(lambda: any(t > shown for t in listener.sounds), 5, "the translation, aloud")
+        aloud = next(t for t in listener.sounds if t > shown)
+        self.notes.append(f"{aloud - spoke:.1f} s: {said()}")
+
+    async def translates(self) -> None:
+        await self.both_talk()
+        them, me = self.relative, self.user
+        await them.say(self.clips["cut_in"])
+        await self.translated_for(me, SISTER, them.finished_speaking)
+        await asyncio.gather(them.quiet(1), me.quiet(1))
+        await me.say(self.my_clip)
+        await self.translated_for(them, SEVEN, me.finished_speaking)
+        await asyncio.sleep(4)  # long enough for anything to come back as an echo
+        if (len(me.captions), len(them.captions)) != (1, 1):
+            raise Failed(f"said too much: {me.captions} {them.captions}")
+        if "for-host" in them.tracks or "for-relative" in me.tracks:
+            raise Failed("someone can hear the translation meant for the other")
+        await self.http.post(f"{self.path}/no-translation")
+        await self.state("connected")
+        await self.only_us()
+        me.captions.clear()
+        await them.say(self.clips["temple"])
+        await asyncio.sleep(3)
+        if me.captions:
+            raise Failed("it went on translating after it was sent away")
+        await asyncio.gather(them.leave(), me.leave())
+        await asyncio.sleep(3)
+        row = await store.read_recap(self.call["id"])
+        if row["memories"] or row["mood"] or row["recap"] != "none":
+            raise Failed("something from a translated call was kept")
+
+    async def only_us(self) -> None:
+        started = time.perf_counter()
+        room = api.ListParticipantsRequest(room=room_name(self.call["id"]))
+        while True:
+            found = await self.livekit.room.list_participants(room)
+            if (present := {p.identity for p in found.participants}) == {"relative", "host"}:
+                return
+            if time.perf_counter() - started > 20:
+                raise Failed(f"in the room: {present}")
+            await asyncio.sleep(0.2)
+
+    async def translated_cut(self) -> None:
+        """Sent away in the middle of a translation."""
+        await self.both_talk()
+        spoke = time.perf_counter()
+        await self.relative.say(self.clips["cut_in"])
+        await until(lambda: any(when > spoke for when, _ in self.user.captions), 12, "a caption")
+        await asyncio.sleep(random.uniform(0, 1.5))  # it is being made or said aloud now
+        sent = time.perf_counter()
+        await self.http.post(f"{self.path}/no-translation")
+        await self.state("connected")
+        await self.only_us()
+        took = time.perf_counter() - sent
+        self.notes.append(f"gone {took:.1f} s after the button")
+        if took > 5:
+            raise Failed(f"it stayed {took:.1f} s after being sent away")
+
+    async def translated_stop(self) -> None:
+        await self.both_talk()
+        await self.relative.say(self.clips["stop"])
+        status = await self.state("connected")
+        await self.only_us()
+        if status["outcome"] != "stopped":
+            raise Failed(f"it went on as {status['outcome']}")
+        me = {"X-Test-User": self.user_key}
+        response = await self.http.post("/api/calls", headers=me)
+        if response.status_code != 409:
+            raise Failed("they can still be called")
+
+    async def translated_emergency(self) -> None:
+        await self.both_talk()
+        await self.relative.say(self.clips["emergency"])
+        status = await self.state("connected")
+        await self.only_us()
+        if status["outcome"] != "emergency":
+            raise Failed(f"it went on as {status['outcome']}")
+
     async def keep_all(self) -> None:
         await self.they_are_free()
         await self.http.post(f"{self.path}/decline", headers=self.headers)
@@ -854,6 +971,10 @@ ALL = [
     "chat",
     "busy",
     "reads_other",
+    "translates",
+    "translated_cut",
+    "translated_stop",
+    "translated_emergency",
     "who",
     "emergency",
     "emergency_over_opening",
@@ -880,6 +1001,9 @@ MAIN = [
     "join",
     "remembers",
     "reads_other",
+    "translates",
+    "translated_stop",
+    "translated_emergency",
     "busy",
     "who",
     "chat",
@@ -911,6 +1035,9 @@ async def main(names: list[str], verbose: bool, language: Language) -> None:
     spoken = SPOKEN[language]
     audio = await asyncio.gather(*(speech(client, text, language) for text in spoken.values()))
     clips = dict(zip(spoken, audio, strict=True))
+    mine = Language.HINDI if language is Language.ENGLISH else Language.ENGLISH
+    if any(name.startswith("translate") for name in names):
+        my_clip = await speech(client, COMING_HOME[mine], mine)
     delays, failures, gate = [], 0, asyncio.Semaphore(4)
 
     async with (
@@ -924,6 +1051,10 @@ async def main(names: list[str], verbose: bool, language: Language) -> None:
             async with gate:
                 scenario = Scenario(http, livekit, clips, language)
                 scenario.age = AGE.get(name)
+                if name.startswith("translate"):
+                    scenario.translated = True
+                    scenario.reader = None if mine is Language.ENGLISH else mine
+                    scenario.my_clip = my_clip
                 if name == "reads_other":
                     scenario.reader = (
                         Language.BENGALI if language is Language.HINDI else Language.HINDI

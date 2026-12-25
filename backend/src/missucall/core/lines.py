@@ -9,6 +9,8 @@ from .language import Language
 from .openings import Style
 from .words import CALL_WORDS
 
+WHILE_TRANSLATING = (Line.TRANSLATING, Line.EMERGENCY_TOGETHER, Line.STOPS_TRANSLATING)
+
 
 def clean_name(value: str) -> str:
     """Names are data. Keep them to one short line so they can't change the script."""
@@ -39,4 +41,19 @@ def companion_lines(
     if not returning:
         intro.append(words.question)
     texts = {**CALL_WORDS[language].lines, Line.COMPANION_INTRO: " ".join(intro)}
+    for line in WHILE_TRANSLATING:
+        del texts[line]
     return {line: text.format(**values) for line, text in texts.items()}
+
+
+def interpreter_lines(user: str, spoken: Language, theirs: Language) -> tuple[dict, dict]:
+    """What the interpreter says to the called person, and to the user in their own language."""
+
+    def of(language: Language, *wanted: Line) -> dict[Line, str]:
+        words = CALL_WORDS[language]
+        values = {"user": clean_name(user), "name": words.companion}
+        return {line: words.lines[line].format(**values) for line in wanted}
+
+    to_them = of(spoken, Line.HANDOVER, *WHILE_TRANSLATING, Line.STOP_CONFIRMED)
+    to_them[Line.TRANSLATING] = f"{to_them.pop(Line.HANDOVER)} {to_them[Line.TRANSLATING]}"
+    return to_them, of(theirs, Line.TRANSLATING, Line.STOPS_TRANSLATING)
