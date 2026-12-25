@@ -20,6 +20,7 @@ from sarvamai.core.api_error import ApiError
 from .. import config
 from ..config import PRIVATE, app_name
 from ..core import decisions, lines
+from ..core.age import USUAL_PACE
 from ..core.language import Language, code
 from ..core.openings import Style, Voice, pick_voice
 from . import prism
@@ -73,8 +74,12 @@ def _digest(*parts: str) -> str:
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:24]
 
 
-def bulbul_path(speaker: str, language: Language, text: str) -> Path:
-    return CLIPS / f"{_digest(speaker, language, text)}.wav"
+def _paced(pace: float) -> list[str]:
+    return [] if pace == USUAL_PACE else [str(pace)]
+
+
+def bulbul_path(speaker: str, language: Language, text: str, pace: float = USUAL_PACE) -> Path:
+    return CLIPS / f"{_digest(speaker, language, text, *_paced(pace))}.wav"
 
 
 def _cloned_clips(voice_id: str) -> Path:
@@ -89,29 +94,44 @@ def _save(path: Path, audio: str) -> None:
     partial.replace(path)
 
 
-async def companion_clip(sarvam: AsyncSarvamAI, text: str, language: Language) -> Clip:
+async def companion_clip(
+    sarvam: AsyncSarvamAI, text: str, language: Language, pace: float = USUAL_PACE
+) -> Clip:
     speaker = COMPANION_VOICE[language]
-    path = bulbul_path(speaker, language, text)
+    path = bulbul_path(speaker, language, text, pace)
     if not path.exists():
         response = await sarvam.text_to_speech.convert(
-            text=text, language_code=code(language), model=COMPANION_MODEL, speaker=speaker
+            text=text,
+            language_code=code(language),
+            model=COMPANION_MODEL,
+            speaker=speaker,
+            pace=pace,
         )
         _save(path, response.audios[0])
     return Clip(text, path)
 
 
 async def cloned_opening(
-    sarvam: AsyncSarvamAI, user: str, person: str, chosen: Voice, language: Language
+    sarvam: AsyncSarvamAI,
+    user: str,
+    person: str,
+    chosen: Voice,
+    language: Language,
+    pace: float = USUAL_PACE,
 ) -> Clip:
     """The only thing the cloned voice can say, in whichever language the call is."""
     text = lines.opening(user, person, language, chosen.style, cloned=True)
     # On a host the API can't reach the worker's disk to delete a clip with its voice. So each
     # call there gets its own copy, and `drop` deletes it straight after.
     own = f"-{uuid4()}" if config.HOSTED else ""
-    path = _cloned_clips(chosen.voice_id) / f"{_digest(language, text)}{own}.wav"
+    path = _cloned_clips(chosen.voice_id) / f"{_digest(language, text, *_paced(pace))}{own}.wav"
     if not path.exists():
         response = await sarvam.voice_cloning.convert(
-            voice_id=chosen.voice_id, text=text, language_code=code(language), enable_qc=True
+            voice_id=chosen.voice_id,
+            text=text,
+            language_code=code(language),
+            pace=pace,
+            enable_qc=True,
         )
         _save(path, response.audio_b64 or response.audio)
     return Clip(text, path)
@@ -130,15 +150,16 @@ async def opening_clip(
     voices: Sequence[Voice],
     style: Style,
     language: Language,
+    pace: float = USUAL_PACE,
 ) -> Clip:
     """The opening in the user's cloned voice, or in Bulbul with wording that fits."""
     if chosen := pick_voice(voices, style):
         try:
-            return await cloned_opening(sarvam, user, person, chosen, language)
+            return await cloned_opening(sarvam, user, person, chosen, language, pace)
         except (ApiError, httpx.HTTPError) as error:
             logger.warning("cloned opening failed (%s), using Bulbul", type(error).__name__)
     text = lines.opening(user, person, language, style, cloned=False)
-    return await companion_clip(sarvam, text, language)
+    return await companion_clip(sarvam, text, language, pace)
 
 
 # --- making and deleting a cloned voice

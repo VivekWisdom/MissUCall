@@ -13,6 +13,7 @@ from missucall import store
 from missucall.api import app as module
 from missucall.config import agent_name
 from missucall.core import limits, recap
+from missucall.core.age import AgeGroup
 from missucall.core.language import Language
 from missucall.core.openings import Style, Voice
 from missucall.core.recap import Mood
@@ -240,7 +241,7 @@ def writes(monkeypatch):
 NEW = {
     "name": "नानी",
     "relation": "grandparent",
-    "is_adult": True,
+    "age_group": "60_74",
     "timezone": "Asia/Kolkata",
 }
 
@@ -261,7 +262,9 @@ def test_consent_cannot_undo_stop_calling_me(client, database, writes):
     assert (response.status_code, writes) == (409, [])
 
 
-@pytest.mark.parametrize("field", ["consent_at", "stopped_at", "mood_refused_at", "is_practice"])
+@pytest.mark.parametrize(
+    "field", ["consent_at", "stopped_at", "mood_refused_at", "is_practice", "is_adult"]
+)
 def test_the_user_cannot_set_what_only_the_person_decides(client, writes, field):
     assert client.patch("/api/people/1", json={field: None}).status_code == 422
     assert client.post("/api/people", json=NEW | {field: None}).status_code == 422
@@ -332,9 +335,50 @@ def test_the_language_of_the_screens_is_the_users_own(client, monkeypatch):
     assert client.patch("/api/me", json={"voice_consent_at": "now"}).status_code == 422
 
 
-def test_someone_has_to_say_whether_a_new_person_is_an_adult(client, writes):
+def test_someone_has_to_say_how_old_a_new_person_is(client, writes):
     assert client.post("/api/people", json=NEW).status_code == 201
-    assert client.post("/api/people", json={**NEW, "is_adult": None}).status_code == 422
+    for wrong in (None, "", "adult"):
+        assert client.post("/api/people", json={**NEW, "age_group": wrong}).status_code == 422
+
+
+@pytest.mark.parametrize("group", list(AgeGroup))
+def test_the_age_group_decides_who_is_an_adult_and_how_a_call_starts(client, writes, group):
+    assert client.post("/api/people", json=NEW | {"age_group": group}).status_code == 201
+    [(_, _, saved)] = writes
+    assert saved["is_adult"] is (group not in ("under_13", "13_17"))
+    assert saved["speak_slower"] is saved["wait_longer"] is (group == "75_plus")
+
+
+def test_the_users_choice_of_pace_beats_the_age(client, writes):
+    new = NEW | {"age_group": "75_plus", "speak_slower": False}
+    assert client.post("/api/people", json=new).status_code == 201
+    [(_, _, saved)] = writes
+    assert (saved["speak_slower"], saved["wait_longer"]) == (False, True)
+
+
+@pytest.mark.parametrize(
+    ("adult_now", "group", "asks_again"),
+    [
+        (True, "13_17", True),
+        (False, "18_39", True),
+        (True, "75_plus", False),
+        (False, "under_13", False),
+    ],
+)
+def test_crossing_18_means_asking_them_again(
+    client, database, writes, adult_now, group, asks_again
+):
+    """What they agreed to has changed: a chat and a mood note, or neither."""
+    database["person"] = person(is_adult=adult_now)
+    assert client.patch("/api/people/1", json={"age_group": group}).status_code == 204
+    [(_, _, saved)] = writes
+    assert ("consent_at" in saved) is asks_again
+    assert saved.get("consent_at") is None
+
+
+def test_other_edits_leave_their_consent_alone(client, writes):
+    assert client.patch("/api/people/1", json={"wait_longer": True}).status_code == 204
+    assert [values for *_, values in writes] == [{"wait_longer": True}]
 
 
 def test_a_new_persons_time_zone_is_never_assumed(client, writes):

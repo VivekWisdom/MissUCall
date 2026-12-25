@@ -33,6 +33,9 @@ COMPANION = {
         Line.ASK_TIME: "कोई बात नहीं। फिर कब फ़ोन करना ठीक रहेगा?",
         Line.TIME_NOTED: "ठीक है, मैं {user} को बता दूँगी। अपना ध्यान रखिएगा। नमस्ते।",
         Line.ANOTHER_TIME: "कोई बात नहीं, फिर कभी बात करेंगे। अपना ध्यान रखिएगा। नमस्ते।",
+        Line.CANT_COME: (
+            "माफ़ कीजिए, {user} से अभी बात नहीं हो पाएगी। फिर कभी बात करेंगे। अपना ध्यान रखिएगा। नमस्ते।"
+        ),
         Line.WRONG_PERSON: "माफ़ कीजिए, गलत जगह फ़ोन लग गया। नमस्ते।",
         Line.STOP_CONFIRMED: ("ठीक है, अब हम आपको फ़ोन नहीं करेंगे। परेशानी के लिए माफ़ कीजिए। नमस्ते।"),
         Line.EMERGENCY: (
@@ -66,6 +69,10 @@ COMPANION = {
         Line.ASK_TIME: "No problem. When would be a good time to call?",
         Line.TIME_NOTED: "All right, I'll let {user} know. Do take care. Bye bye.",
         Line.ANOTHER_TIME: "No problem, we'll talk some other time. Do take care. Bye bye.",
+        Line.CANT_COME: (
+            "Sorry, {user} can't come to the phone right now. We'll talk some other time. "
+            "Do take care. Bye bye."
+        ),
         Line.WRONG_PERSON: "Sorry, this call came to the wrong place. Bye.",
         Line.STOP_CONFIRMED: "All right, we won't call you again. Sorry for the trouble. Bye.",
         Line.EMERGENCY: (
@@ -96,6 +103,10 @@ COMPANION = {
         Line.ASK_TIME: "কোনো অসুবিধা নেই। তাহলে কখন ফোন করলে ভালো হয়?",
         Line.TIME_NOTED: "ঠিক আছে, আমি {user}-কে জানিয়ে দেব। নিজের খেয়াল রাখবেন। নমস্কার।",
         Line.ANOTHER_TIME: ("কোনো অসুবিধা নেই, অন্য কোনো সময় কথা হবে। নিজের খেয়াল রাখবেন। নমস্কার।"),
+        Line.CANT_COME: (
+            "মাফ করবেন, {user}-এর সঙ্গে এখন কথা বলা যাবে না। অন্য কোনো সময় কথা হবে। "
+            "নিজের খেয়াল রাখবেন। নমস্কার।"
+        ),
         Line.WRONG_PERSON: "মাফ করবেন, ভুল জায়গায় ফোন চলে গেছে। নমস্কার।",
         Line.STOP_CONFIRMED: ("ঠিক আছে, আমরা আপনাকে আর ফোন করব না। অসুবিধার জন্য মাফ করবেন। নমস্কার।"),
         Line.EMERGENCY: (

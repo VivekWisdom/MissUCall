@@ -64,6 +64,8 @@ function describe(
         return [t.stopped(person), t.stoppedText];
       case "busy":
         return [t.busy(person), note ? t.betterTime(note) : undefined];
+      case "missed":
+        return [t.missed(person), t.missedText(person)];
       case "wrong_person":
         return [t.wrongPerson(person), t.wrongPersonText];
       case "no_answer":

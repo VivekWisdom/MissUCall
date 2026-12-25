@@ -15,6 +15,7 @@ import httpx
 
 import missucall.config  # noqa: F401  loads .env
 from missucall.core import companion, lines
+from missucall.core.age import MANNER, AgeGroup
 from missucall.core.flow import Line
 from missucall.core.language import MADE_UP_NAMES, Language
 
@@ -133,11 +134,17 @@ CASES = {
 }
 
 
-async def talk(http: httpx.AsyncClient, gate: asyncio.Semaphore, name: str, language: Language):
+async def talk(
+    http: httpx.AsyncClient,
+    gate: asyncio.Semaphore,
+    name: str,
+    language: Language,
+    age: AgeGroup | None,
+):
     turns, banned = CASES[language][name]
     user, person = MADE_UP_NAMES[language]
     messages = [
-        {"role": "system", "content": companion.instructions(user, person, language)},
+        {"role": "system", "content": companion.instructions(user, person, language, age=age)},
         {
             "role": "assistant",
             "content": lines.companion_lines(user, language)[Line.COMPANION_INTRO],
@@ -167,14 +174,20 @@ async def talk(http: httpx.AsyncClient, gate: asyncio.Semaphore, name: str, lang
     return name, shown, problems
 
 
-async def main(names: list[str], runs: int, show: bool, language: Language) -> None:
+async def main(
+    names: list[str], runs: int, show: bool, language: Language, age: AgeGroup | None
+) -> None:
     gate = asyncio.Semaphore(2)
     headers = {"api-subscription-key": os.environ["SARVAM_API_KEY"]}
     async with httpx.AsyncClient(
         base_url="https://api.sarvam.ai", headers=headers, timeout=30
     ) as http:
         results = await asyncio.gather(
-            *(talk(http, gate, n, language) for n in names or CASES[language] for _ in range(runs))
+            *(
+                talk(http, gate, n, language, age)
+                for n in names or CASES[language]
+                for _ in range(runs)
+            )
         )
     clean = 0
     for name, shown, problems in results:
@@ -192,7 +205,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Companion memory check")
     parser.add_argument("names", nargs="*", help=", ".join(CASES[Language.HINDI]))
     parser.add_argument("--language", type=Language, default=Language.HINDI)
+    parser.add_argument("--age", choices=[str(group) for group in MANNER])
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--show", action="store_true", help="print the made-up conversations")
     args = parser.parse_args()
-    asyncio.run(main(args.names, args.runs, args.show, args.language))
+    asyncio.run(main(args.names, args.runs, args.show, args.language, args.age))

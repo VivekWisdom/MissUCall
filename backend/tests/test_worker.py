@@ -1,6 +1,7 @@
 """Session settings that privacy and safety depend on, and how the worker treats speech."""
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
@@ -11,6 +12,7 @@ from livekit import api
 from livekit.agents import StopResponse, llm
 
 from missucall import store
+from missucall.core import age
 from missucall.core.flow import Event, Flow, Line, Outcome, State
 from missucall.core.language import Language
 from missucall.sarvam import prism
@@ -51,7 +53,7 @@ def call(saved):
     made = agent.Call.__new__(agent.Call)
     made.flow, made.last_said, made.note, made.left = Flow(), "", None, False
     made.sarvam, made.timers, made.action, made.owed = None, [], None, None
-    made.disclosed = asyncio.Event()
+    made.disclosed, made.waits = asyncio.Event(), age.USUAL_WAITS
     made.person, made.user = person(), store.User(1, "रोहन")
     made.language, made.user_name = Language.HINDI, "रोहन"
     made.record = store.Call(uuid4(), datetime.now(UTC), made.person, made.user)
@@ -153,7 +155,7 @@ def test_she_waits_when_they_have_more_to_say(
         return prism.Reading(None, unfinished)
 
     monkeypatch.setattr(agent.prism, "understand", understand)
-    monkeypatch.setattr(agent, "PATIENCE_SECONDS", 0.05)
+    call.waits = replace(age.USUAL_WAITS, mid_sentence=0.05)
     replies = []
     call.session = SimpleNamespace(
         user_state=user_state,
@@ -272,7 +274,7 @@ def test_refusing_the_mood_note_turns_it_off(call, saved, monkeypatch):
 @pytest.mark.parametrize(("language", "says"), [("hi", "रोहन"), ("en", "Rohan"), ("bn", "রোহন")])
 def test_the_call_follows_the_persons_language(monkeypatch, language, says):
     """The made-up user name is written as the call's language writes it. A real one isn't touched."""
-    monkeypatch.setattr(agent, "build_session", lambda chosen: chosen)
+    monkeypatch.setattr(agent, "build_session", lambda chosen, *_: chosen)
     monkeypatch.setattr(agent.voice, "client", lambda: None)
     them = person(language=language)
 
@@ -322,3 +324,43 @@ def test_if_the_opening_cannot_play_the_call_ends_and_nothing_is_asked(call):
     call.publish, call.play = publish, play
     asyncio.run(call.open())
     assert (call.flow.state, call.flow.outcome) == (State.ENDED, Outcome.FAILED)
+
+
+@pytest.mark.parametrize("event", [Event.I_DECLINED, Event.I_TIMED_OUT])
+@pytest.mark.parametrize("adult", [True, False])
+def test_nobody_under_18_ever_chats_with_the_companion(monkeypatch, adult, event):
+    monkeypatch.setenv("SARVAM_API_KEY", "x")
+
+    async def make():
+        them = person(is_adult=adult)
+        record = store.Call(uuid4(), datetime.now(UTC), them, store.User(1, "रोहन"))
+        return agent.Call(None, record, [])
+
+    made = asyncio.run(make())
+    for step in (Event.OPENING_DONE, Event.THEY_ARE_FREE):
+        made.flow.handle(step)
+    move = made.flow.handle(event)
+    if adult:
+        assert move.state is State.COMPANION
+    else:
+        assert (move.state, move.line, move.outcome) == (
+            State.ENDED,
+            Line.CANT_COME,
+            Outcome.MISSED,
+        )
+
+
+@pytest.mark.parametrize("slower", [True, False])
+@pytest.mark.parametrize("longer", [True, False])
+def test_the_two_switches_reach_the_voice_and_the_listening(monkeypatch, slower, longer):
+    monkeypatch.setenv("SARVAM_API_KEY", "x")
+
+    async def make():
+        them = person(speak_slower=slower, wait_longer=longer)
+        record = store.Call(uuid4(), datetime.now(UTC), them, store.User(1, "रोहन"))
+        return agent.Call(None, record, [])
+
+    made = asyncio.run(make())
+    assert made.session.tts._opts.pace == made.pace == (0.85 if slower else 1.0)
+    heard = made.session.stt._opts.vad_min_silence_ms
+    assert heard == made.waits.end_of_turn_ms == (900 if longer else 500)

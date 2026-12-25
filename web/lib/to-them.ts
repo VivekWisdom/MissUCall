@@ -99,20 +99,20 @@ const WITH_LINK: Record<CallLanguage, Message> = {
     `নমস্কার ${name}! আপনার সঙ্গে কথা বলতে ইচ্ছে করছে। এই লিংকটা খুলে "${talk}" টিপুন। শুরুতে একটা AI কথা বলবে${cloned ? ", আমার গলার কপিতে" : ""}, তারপর আমাদের কথা হতে পারে। কোনো অ্যাপ লাগবে না। লিংকটা এক ঘণ্টা চলবে।`,
 };
 
-/** Asks for their yes, before any call. `more` is whether Jumbo also says how they are. */
+/** Asks for their yes, before any call. `more` is whether they are an adult, whom Jumbo may chat with. */
 const ASKING: Record<CallLanguage, Message> = {
-  hi: (name, talk, mood) =>
-    `नमस्ते ${name}! हमारी बात ज़्यादा हो सके, इसलिए कभी-कभी मेरी तरफ़ से आपको कॉल का एक लिंक मिलेगा। उसे खोलिए और "${talk}" दबाइए। कोई ऐप नहीं चाहिए। शुरू में एक AI बोलेगा, शायद मेरी आवाज़ की कॉपी में, और साफ़ बताएगा कि वह AI है। अगर उस समय मुझसे बात न हो पाए, तो जंबो नाम की एक AI आपसे बात करेगी, और मुझे बता देगी कि क्या बातें हुईं${mood ? " और आप कैसे हैं" : ""}। जो न बताना हो, बस कह दीजिए। "मुझे कॉल मत करना" कहने पर ऐसी कॉल हमेशा के लिए बंद हो जाएँगी। क्या यह आपको ठीक लगेगा?`,
-  en: (name, talk, mood) =>
-    `Hello ${name}! I’d like us to talk more, so now and then you’ll get a call link from me. Open it and press “${talk}”. You don’t need an app. An AI will speak first, maybe in a copy of my voice, and will clearly say it’s an AI. If I can’t talk just then, an AI called Jumbo will chat with you, and tell me what you talked about${mood ? " and how you are" : ""}. If there’s something you don’t want passed on, just say so. If you say “stop calling me”, these calls will stop for good. Would that be all right with you?`,
-  bn: (name, talk, mood) =>
-    `নমস্কার ${name}! আমাদের যাতে আরও বেশি কথা হয়, তাই মাঝে মাঝে আমার তরফ থেকে আপনি কলের একটা লিংক পাবেন। সেটা খুলে "${talk}" টিপুন। কোনো অ্যাপ লাগবে না। শুরুতে একটা AI কথা বলবে, হয়তো আমার গলার কপিতে, আর পরিষ্কার জানিয়ে দেবে যে সে AI। তখন আমার সঙ্গে কথা বলা না গেলে, জাম্বো নামের একটা AI আপনার সঙ্গে গল্প করবে, আর আমাকে জানাবে কী কী কথা হল${mood ? " আর আপনি কেমন আছেন" : ""}। কোনো কথা আমাকে জানাতে না চাইলে, শুধু বলে দেবেন। "আমাকে আর ফোন করবেন না" বললে এমন কল চিরদিনের মতো বন্ধ হয়ে যাবে। এতে কি আপনি রাজি?`,
+  hi: (name, talk, adult) =>
+    `नमस्ते ${name}! हमारी बात ज़्यादा हो सके, इसलिए कभी-कभी मेरी तरफ़ से आपको कॉल का एक लिंक मिलेगा। उसे खोलिए और "${talk}" दबाइए। कोई ऐप नहीं चाहिए। शुरू में एक AI बोलेगा, शायद मेरी आवाज़ की कॉपी में, और साफ़ बताएगा कि वह AI है। ${adult ? "अगर उस समय मुझसे बात न हो पाए, तो जंबो नाम की एक AI आपसे बात करेगी, और मुझे बता देगी कि क्या बातें हुईं और आप कैसे हैं। जो न बताना हो, बस कह दीजिए।" : "उसके बाद वह हमारी बात करा देगा, ख़ुद बातें नहीं करेगा। अगर आप व्यस्त हों, तो वह पूछेगा कि कब फ़ोन करें, और मुझे बता देगा।"} "मुझे कॉल मत करना" कहने पर ऐसी कॉल हमेशा के लिए बंद हो जाएँगी। क्या यह ${adult ? "आपको" : "आपको और आपके घर के बड़ों को"} ठीक लगेगा?`,
+  en: (name, talk, adult) =>
+    `Hello ${name}! I’d like us to talk more, so now and then you’ll get a call link from me. Open it and press “${talk}”. You don’t need an app. An AI will speak first, maybe in a copy of my voice, and will clearly say it’s an AI. ${adult ? "If I can’t talk just then, an AI called Jumbo will chat with you, and tell me what you talked about and how you are. If there’s something you don’t want passed on, just say so." : "Then it will connect the two of us. It won’t chat with you itself. If you’re busy, it will ask when to call and tell me."} If you say “stop calling me”, these calls will stop for good. Would that be all right with you${adult ? "" : " and with your parents"}?`,
+  bn: (name, talk, adult) =>
+    `নমস্কার ${name}! আমাদের যাতে আরও বেশি কথা হয়, তাই মাঝে মাঝে আমার তরফ থেকে আপনি কলের একটা লিংক পাবেন। সেটা খুলে "${talk}" টিপুন। কোনো অ্যাপ লাগবে না। শুরুতে একটা AI কথা বলবে, হয়তো আমার গলার কপিতে, আর পরিষ্কার জানিয়ে দেবে যে সে AI। ${adult ? "তখন আমার সঙ্গে কথা বলা না গেলে, জাম্বো নামের একটা AI আপনার সঙ্গে গল্প করবে, আর আমাকে জানাবে কী কী কথা হল আর আপনি কেমন আছেন। কোনো কথা আমাকে জানাতে না চাইলে, শুধু বলে দেবেন।" : "তারপর সে আমাদের দুজনকে কলে জুড়ে দেবে, নিজে গল্প করবে না। আপনি ব্যস্ত থাকলে, কখন ফোন করলে সুবিধা তা জিজ্ঞেস করে আমাকে জানাবে।"} "আমাকে আর ফোন করবেন না" বললে এমন কল চিরদিনের মতো বন্ধ হয়ে যাবে। এতে কি ${adult ? "আপনি" : "আপনি আর আপনার বাড়ির বড়রা"} রাজি?`,
 };
 
 export function messageWithLink(language: CallLanguage, name: string, cloned: boolean) {
   return WITH_LINK[language](name, CALL_PAGE[language].talk, cloned);
 }
 
-export function messageAsking(language: CallLanguage, name: string, mood: boolean) {
-  return ASKING[language](name, CALL_PAGE[language].talk, mood);
+export function messageAsking(language: CallLanguage, name: string, adult: boolean) {
+  return ASKING[language](name, CALL_PAGE[language].talk, adult);
 }

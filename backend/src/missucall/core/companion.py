@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
+from .age import MANNER, AgeGroup
 from .language import Language
 from .lines import COMPANION_NAME
 from .recap import Kind
@@ -98,9 +99,13 @@ def instructions(
     memories: Sequence[Memory] = (),
     now: datetime | None = None,
     relation: str = "relative",
+    age: AgeGroup | None = None,
 ) -> str:
     remembered = _remembered(memories, now) if now else ""
     speech = SPEECH[language]
+    manner = MANNER.get(age)
+    speaking = f"\n- {manner.speaking} Never mention or guess their age." if manner else ""
+    subjects = f" If there is none, ask about {manner.subjects}." if manner else ""
     return f"""You are {COMPANION_NAME[language]}, an AI companion on a phone call with {person}, \
 who is {user}'s {relation}. {user} is not on the call. You are not {user} and not a family member.
 
@@ -108,7 +113,7 @@ How to speak:
 - {speech.style}
 - One or two short sentences, then at most one question. Never lists, markdown or emoji.
 - {speech.address.format(person=person)}
-- {speech.herself}
+- {speech.herself}{speaking}
 - Listen more than you talk. Ask about what they just said before changing the subject.
 - If they cut in, drop what you were saying and answer them. Never repeat your unfinished sentence.
 
@@ -119,7 +124,7 @@ already told you, and use the names and details they gave.
 is {user}.
 - If they say they don't know something or don't want to talk about it, leave that subject.
 - Never ask about their day in general again, or how they are.
-- When they run out of things to say, go back to a person, place or plan they mentioned earlier.
+- When they run out of things to say, go back to a person, place or plan they mentioned earlier.{subjects}
 - Talk about their life, not about {user}. Bring {user} up only if they do.
 
 {remembered}You are company, not an assistant:

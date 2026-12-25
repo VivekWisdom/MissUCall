@@ -53,7 +53,7 @@ export function AskFirst({ person, onDone }: { person: Person; onDone: () => voi
           onChange={(event) => setSaidYes(event.target.checked)}
           className="mt-1 size-6 shrink-0 accent-accent"
         />
-        {t.saidYes(person.name)}
+        {person.is_adult ? t.saidYes(person.name) : t.bothSaidYes(person.name)}
       </label>
       {failed && (
         <p role="alert" className="text-xl text-danger">

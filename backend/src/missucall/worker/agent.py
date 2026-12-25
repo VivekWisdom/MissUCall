@@ -25,7 +25,7 @@ from livekit.plugins import sarvam
 
 from .. import store
 from ..config import agent_name
-from ..core import companion, limits, lines
+from ..core import age, companion, limits, lines
 from ..core.flow import Event, Flow, Line, Move, Outcome, State
 from ..core.language import Language, code, in_language
 from ..core.rules import why_not_call
@@ -40,9 +40,7 @@ JOIN_SECONDS = 25
 STILL_HOLDING_AFTER = 13
 CHAT_LIMIT_SECONDS = 10 * 60
 VISITOR_CHAT_LIMIT_SECONDS = limits.CHAT_MINUTES * 60
-SILENCE_SECONDS = 9
 MAX_SILENCE_PROMPTS = 2
-PATIENCE_SECONDS = 1.2  # extra silence allowed when they pause in the middle of a sentence
 AFTER_LINE_SECONDS = 0.3  # gap before answering something said over a fixed line
 OVERLAPPED_ANSWER_SECONDS = 1.0  # a "हाँ" this close to the end of our question answers it
 LAST_WORDS_SECONDS = 8  # how long our goodbye waits for them to finish a sentence
@@ -50,9 +48,6 @@ SAVE_TRIES = 5
 PUBLISH_SECONDS = 1.5  # speech waits for this, so a slow answer is given up on
 PUBLISH_TRIES = 2
 SAMPLE_RATE = 24000
-# Silence that ends a turn. Saaras waits 1000 ms by default, which was over half the delay the
-# caller heard. Lower is faster still, but cuts off people who pause mid-sentence.
-END_OF_TURN_MS = 500
 # People switch to Hindi on a Bengali call. Without these, Saaras heard "don't phone" as nonsense.
 LISTEN_FOR = {
     Language.BENGALI: [
@@ -82,14 +77,16 @@ INTERRUPTIBLE = {
 server = AgentServer()
 
 
-def build_session(language: Language) -> AgentSession:
+def build_session(
+    language: Language, waits: age.Waits = age.USUAL_WAITS, pace: float = age.USUAL_PACE
+) -> AgentSession:
     return AgentSession(
         stt=sarvam.STTRealtime(
             model="saaras:v4",
             language=code(language),
             mode="codemix",  # keeps the English words people mix in
             stream_type="fast",
-            vad_min_silence_ms=END_OF_TURN_MS,
+            vad_min_silence_ms=waits.end_of_turn_ms,
             keyterms=LISTEN_FOR.get(language),
         ),
         # Reasoning off: with it on, the first word can take seconds.
@@ -98,6 +95,7 @@ def build_session(language: Language) -> AgentSession:
             model=voice.COMPANION_MODEL,
             target_language_code=code(language),
             speaker=voice.COMPANION_VOICE[language],
+            pace=pace,
         ),
         vad=None,  # Saaras detects speech itself
         turn_handling={
@@ -151,8 +149,10 @@ class Call:
         self.talk: list[recap.Turn] = []  # the companion chat, kept only until the recap is written
         self.saves: set[asyncio.Task] = set()
         self.sarvam = voice.client()
-        self.flow = Flow()
-        self.session = build_session(self.language)
+        self.flow = Flow(may_chat=self.person.may_chat)
+        self.waits = age.waits(self.person.wait_longer)
+        self.pace = age.pace(self.person.speak_slower)
+        self.session = build_session(self.language, self.waits, self.pace)
         self.clips: dict[Line, voice.Clip] = {}
         self.last_said = ""
         self.note: str | None = None
@@ -197,6 +197,7 @@ class Call:
                     self.memories,
                     self.local_time(),
                     self.person.relation,
+                    self.person.age_group,
                 ),
             ),
             room=room,
@@ -225,8 +226,12 @@ class Call:
                 self.user.voices,
                 self.person.opening_style,
                 self.language,
+                self.pace,
             ),
-            *(voice.companion_clip(self.sarvam, text, self.language) for text in texts.values()),
+            *(
+                voice.companion_clip(self.sarvam, text, self.language, self.pace)
+                for text in texts.values()
+            ),
         )
         self.clips = {Line.OPENING: opening} | dict(zip(texts, rest, strict=True))
         logger.info("clips ready in %.2f s", time.perf_counter() - started)
@@ -459,7 +464,7 @@ class Call:
             )
             if talking or self.flow.state not in LISTENING:
                 self.touch()
-            elif time.monotonic() - self.last_activity >= SILENCE_SECONDS:
+            elif time.monotonic() - self.last_activity >= self.waits.silence:
                 self.touch()
                 if self.silence_prompts >= MAX_SILENCE_PROMPTS:
                     self.dispatch(Event.NO_ANSWER)
@@ -513,7 +518,7 @@ class Call:
         if over_line:
             self.owe_reply(AFTER_LINE_SECONDS)
         elif unfinished or self.session.user_state == "speaking":
-            self.owe_reply(PATIENCE_SECONDS)
+            self.owe_reply(self.waits.mid_sentence)
             return True
         return False
 

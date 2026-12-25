@@ -5,6 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
+from .age import AgeGroup
 from .language import OFFERED, Language
 from .openings import Style
 
@@ -19,6 +20,9 @@ class Person:
     timezone: str
     language: Language  # of the call
     is_adult: bool
+    age_group: AgeGroup | None  # None: added before there were groups, so only is_adult is known
+    speak_slower: bool
+    wait_longer: bool
     is_practice: bool  # the user plays this person themselves, so nobody else is called
     consent_at: str | None
     stopped_at: str | None
@@ -31,6 +35,11 @@ class Person:
     last_talked_at: str | None
     snoozed_until: str | None
     created_at: str
+
+    @property
+    def may_chat(self) -> bool:
+        """The companion talks only with adults. For anyone younger the app just connects people."""
+        return self.is_adult
 
     @property
     def mood_allowed(self) -> bool:

@@ -7,7 +7,17 @@ import { useWords } from "@/components/screens";
 import { TimesEditor } from "@/components/times-editor";
 import { useLoad } from "@/lib/api";
 import { CALL_LANGUAGE, type CallLanguage } from "@/lib/call-languages";
-import { type Me, type Person, RELATIONS, relationName, type Style } from "@/lib/people";
+import {
+  AGE_GROUPS,
+  type AgeGroup,
+  type Me,
+  MINORS,
+  type Person,
+  RELATIONS,
+  relationName,
+  STARTS_SLOW,
+  type Style,
+} from "@/lib/people";
 import {
   clockIn,
   INDIA,
@@ -59,6 +69,33 @@ function Row({
   );
 }
 
+function Tick({
+  name,
+  note,
+  on,
+  onChange,
+}: {
+  name: string;
+  note: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className="flex items-start gap-4 text-xl">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-1 size-6 shrink-0 accent-accent"
+      />
+      <span>
+        {name}
+        <span className={`block ${hint}`}>{note}</span>
+      </span>
+    </label>
+  );
+}
+
 export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
   const words = useWords();
   const t = words.personForm;
@@ -68,7 +105,11 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
   const { data: me } = useLoad<Me>("/api/me");
   const [language, setLanguage] = useState<CallLanguage>(person?.language ?? "hi");
   const [style, setStyle] = useState<Style>(person?.opening_style ?? "warm");
-  const [adult, setAdult] = useState(person ? String(person.is_adult) : "");
+  const [age, setAge] = useState<AgeGroup | "">(person?.age_group ?? "");
+  const adult = age ? !MINORS.includes(age) : (person?.is_adult ?? null);
+  const asksAgain = Boolean(person?.consent_at) && adult !== person?.is_adult;
+  const [slower, setSlower] = useState(person?.speak_slower ?? false);
+  const [longer, setLonger] = useState(person?.wait_longer ?? false);
   const every = person?.every_days ?? 7;
   const choices = [...new Set([...EVERY, every])];
   // Known only in the browser, so the page made beforehand leaves it out.
@@ -92,10 +133,12 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
       name: form.get("name"),
       relation: relation === OTHER ? form.get("relation") : relation,
       language,
-      is_adult: adult === "true",
       timezone: zone,
     };
+    if (age) values.age_group = age;
     if (!short) {
+      values.speak_slower = slower;
+      values.wait_longer = longer;
       values.every_days = Number(form.get("every_days"));
       values.opening_style = style;
     }
@@ -105,7 +148,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
       values.availability = times;
     }
     if (form.get("last_talked_on")) values.last_talked_on = form.get("last_talked_on");
-    if (adult === "true" && !person?.mood_refused) {
+    if (adult && !person?.mood_refused) {
       values.mood_enabled = form.get("mood_enabled") === "on";
     }
     onSubmit(values);
@@ -166,20 +209,41 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
           />
         </Row>
       )}
-      <Row name={t.age}>
+      <Row name={t.age} note={adult === false ? t.minorNote : t.ageHint}>
         <select
-          required
-          value={adult}
-          onChange={(event) => setAdult(event.target.value)}
+          required={!person}
+          value={age}
+          onChange={(event) => {
+            const group = event.target.value as AgeGroup;
+            setAge(group);
+            // Where to start from. Both can still be changed below.
+            setSlower(STARTS_SLOW.includes(group));
+            setLonger(STARTS_SLOW.includes(group));
+          }}
           className={field}
         >
           <option value="" disabled>
-            {t.choose}
+            {!person ? t.choose : person.is_adult ? t.adult : t.minor}
           </option>
-          <option value="true">{t.adult}</option>
-          <option value="false">{t.minor}</option>
+          {AGE_GROUPS.map((group) => (
+            <option key={group} value={group}>
+              {t.ages[group]}
+            </option>
+          ))}
         </select>
       </Row>
+      {asksAgain && (
+        <p role="status" className="border-l-4 border-accent pl-4 text-xl">
+          {t.asksAgain}
+        </p>
+      )}
+      {!short && (
+        <fieldset className="flex min-w-0 flex-col gap-4">
+          <legend className={`${label} mb-2`}>{t.howItTalks}</legend>
+          <Tick name={t.slower} note={t.slowerHint} on={slower} onChange={setSlower} />
+          <Tick name={t.longer} note={t.longerHint} on={longer} onChange={setLonger} />
+        </fieldset>
+      )}
       {!short && (
         <>
           <Row
@@ -273,7 +337,7 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
           </Row>
         </>
       )}
-      {adult === "true" &&
+      {adult &&
         (person?.mood_refused ? (
           <p className={hint}>{t.moodRefused}</p>
         ) : (

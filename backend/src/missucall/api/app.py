@@ -31,6 +31,7 @@ from sarvamai.core.api_error import ApiError
 from .. import store
 from ..config import agent_name, local_owner, owner_code
 from ..core import availability, limits, openings, recap, today
+from ..core.age import STARTS_SLOW, AgeGroup, is_adult
 from ..core.availability import Availability
 from ..core.flow import State
 from ..core.language import OFFERED, Language, in_language
@@ -119,7 +120,9 @@ class PersonEdit(BaseModel, extra="forbid"):
     relation: Name | None = None
     timezone: TimeZone | None = None
     language: CallLanguage | None = None  # of the call
-    is_adult: bool | None = None
+    age_group: AgeGroup | None = None  # also decides is_adult
+    speak_slower: bool | None = None
+    wait_longer: bool | None = None
     every_days: Annotated[int, Field(ge=1, le=90)] | None = None
     availability: Availability | None = None
     opening_style: Style | None = None
@@ -131,7 +134,7 @@ class NewPerson(PersonEdit):
     name: Name
     relation: Name
     timezone: TimeZone  # no default: a wrong guess would call them at night
-    is_adult: bool  # no default: mood is for adults only, so someone has to say
+    age_group: AgeGroup  # no default: chat and mood are for adults only, so someone has to say
 
 
 class Agreed(BaseModel):
@@ -145,6 +148,9 @@ class PersonView(BaseModel):
     timezone: str
     language: Language
     is_adult: bool
+    age_group: AgeGroup | None
+    speak_slower: bool
+    wait_longer: bool
     is_practice: bool
     every_days: int
     availability: Availability  # without what is over
@@ -439,6 +445,8 @@ def changes(edit: PersonEdit, timezone: str) -> dict:
     """Database values. A day becomes noon there, or now if noon hasn't come yet."""
     apart = {"last_talked_on", "availability"}
     values = edit.model_dump(mode="json", exclude_none=True, exclude=apart)
+    if edit.age_group:
+        values["is_adult"] = is_adult(edit.age_group)
     now = datetime.now(UTC)
     zone = ZoneInfo(edit.timezone or timezone)
     if times := edit.availability:
@@ -466,7 +474,8 @@ async def people(user: MyUser) -> list[PersonView]:
 async def add_person(user: MyUser, new: NewPerson) -> PersonView:
     if user.is_visitor and len(await store.people_of(user.id)) >= limits.PEOPLE:
         raise HTTPException(429, limits.TooMany.YOURS)
-    values = changes(new, new.timezone)
+    slow = new.age_group in STARTS_SLOW
+    values = {"speak_slower": slow, "wait_longer": slow} | changes(new, new.timezone)
     return PersonView(**view(await store.add_person(user.id, **values)))
 
 
@@ -492,6 +501,9 @@ async def read_person(person: MyPerson) -> PersonDetail:
 @app.patch("/api/people/{person_id}", status_code=204)
 async def edit_person(person: MyPerson, edit: PersonEdit) -> None:
     values = changes(edit, person.timezone)
+    if values.get("is_adult", person.is_adult) != person.is_adult:
+        # They agreed to something else: a chat and a mood note, or neither of them.
+        values["consent_at"] = None
     if (
         person.is_practice
         and edit.language not in (None, person.language)

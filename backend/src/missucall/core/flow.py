@@ -52,6 +52,7 @@ class Line(StrEnum):
     ASK_TIME = "ask_time"
     TIME_NOTED = "time_noted"
     ANOTHER_TIME = "another_time"
+    CANT_COME = "cant_come"
     WRONG_PERSON = "wrong_person"
     STOP_CONFIRMED = "stop_confirmed"
     EMERGENCY = "emergency"
@@ -64,6 +65,7 @@ class Outcome(StrEnum):
     CONNECTED = "connected"
     COMPANION = "companion"
     BUSY = "busy"
+    MISSED = "missed"  # they were free, but the user didn't join and there is no chat
     WRONG_PERSON = "wrong_person"
     STOPPED = "stopped"
     EMERGENCY = "emergency"
@@ -81,6 +83,8 @@ class Move:
 
 MAX_ASKS = 2  # how often we ask again before giving up on "are you free?"
 
+# Instead of a chat, for people the companion must not talk to.
+_NO_CHAT = Move(State.ENDED, Line.CANT_COME, Outcome.MISSED)
 _KEEP_ALL = Move(State.ENDED, Line.KEPT, Outcome.COMPANION)
 
 _END = {
@@ -124,7 +128,8 @@ _MOVES = {
 
 
 class Flow:
-    def __init__(self) -> None:
+    def __init__(self, *, may_chat: bool = True) -> None:
+        self._may_chat = may_chat
         self.state = State.OPENING
         self.outcome: Outcome | None = None
         self.keep_all = False  # they want the whole chat kept between them and the companion
@@ -141,6 +146,8 @@ class Flow:
         move = _MOVES.get((self.state, event)) or _END.get(event)
         if move is None:
             return None
+        if move.state is State.COMPANION and not self._may_chat:
+            move = _NO_CHAT
         if self.state is State.CHECKING_THEM and move.state is State.CHECKING_THEM:
             self._asks += 1
             if self._asks > MAX_ASKS:

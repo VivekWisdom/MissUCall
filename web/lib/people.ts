@@ -5,6 +5,14 @@ import type { Words } from "./words";
 export type Style = "warm" | "neutral" | "happy" | "expressive" | "sad";
 export type Refusal = "stopped" | "language_off" | "no_consent" | "outside_hours";
 
+/** The same as in core/age.py. A test compares the two. */
+export const AGE_GROUPS = ["under_13", "13_17", "18_39", "40_59", "60_74", "75_plus"] as const;
+export type AgeGroup = (typeof AGE_GROUPS)[number];
+/** Jumbo never chats with them, and their mood is never noted. */
+export const MINORS: AgeGroup[] = ["under_13", "13_17"];
+/** Speaking slower and waiting longer start switched on for them. */
+export const STARTS_SLOW: AgeGroup[] = ["75_plus"];
+
 export type Person = {
   id: number;
   name: string;
@@ -13,6 +21,10 @@ export type Person = {
   /** Of their calls. The user's screens have their own. */
   language: CallLanguage;
   is_adult: boolean;
+  /** null for someone added before there were groups. */
+  age_group: AgeGroup | null;
+  speak_slower: boolean;
+  wait_longer: boolean;
   is_practice: boolean;
   every_days: number;
   availability: Times;

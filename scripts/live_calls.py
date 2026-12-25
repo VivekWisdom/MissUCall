@@ -235,6 +235,7 @@ class Scenario:
         self.http, self.livekit, self.clips = http, livekit, clips
         self.language = language
         self.names = MADE_UP_NAMES[language]
+        self.age: str | None = None
         self.lines = lines.companion_lines(self.names[0], language)
         self.user_key = f"test-{uuid4()}"
         self.relative, self.user = Person(), Person()
@@ -254,6 +255,12 @@ class Scenario:
             person = (await self.http.get(path, headers=me)).raise_for_status().json()
             if (person["name"], person["language"]) != (self.names[1], self.language):
                 raise Failed(f"they are {person['name']}, in {person['language']}")
+        if self.age:
+            found = await self.http.get("/api/people", headers=me)
+            path = f"/api/people/{found.raise_for_status().json()[0]['id']}"
+            slow = self.age == "75_plus"
+            edit = {"age_group": self.age, "speak_slower": slow, "wait_longer": slow}
+            (await self.http.patch(path, headers=me, json=edit)).raise_for_status()
         response = await self.http.post("/api/calls", headers=me)
         self.call = response.raise_for_status().json()
         self.headers = {"X-Host-Key": self.call["host_key"]}
@@ -506,18 +513,35 @@ class Scenario:
         self.heard(*SISTER)
         self.notes.append(f"she stopped after {stopped:.1f} s")
 
-    async def pause_mid_sentence(self) -> None:
+    async def pause_mid_sentence(self, seconds: float = 1.1) -> None:
         await self.they_are_free()
         await self.http.post(f"{self.path}/decline", headers=self.headers)
         await self.state("companion")
         await self.say("first_half")
         paused = time.perf_counter()
-        await asyncio.sleep(1.1)
+        await asyncio.sleep(seconds)
         await self.relative.say(self.clips["second_half"])
         spoken = self.relative.finished_speaking
         if any(paused < t < spoken for t in self.relative.sounds):
             raise Failed("she spoke during their pause")
         await until(lambda: self.relative.last_sound > spoken, 6, "an answer")
+
+    async def slow_speaker(self) -> None:
+        """At 75 or over she waits through a pause that would normally end the turn."""
+        await self.pause_mid_sentence(2.2)
+
+    async def under_18(self) -> None:
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.ended("missed")
+        self.check_said(self.lines[Line.CANT_COME], "it didn't say that you can't come")
+        found = (await self.http.get(f"{self.path}/recap", headers=self.headers)).json()
+        if found["state"] != "none":
+            raise Failed(f"there is a recap: {found['state']}")
+
+    async def under_18_join(self) -> None:
+        await self.they_are_free()
+        await self.user_joins_and_ai_leaves()
 
     async def answer_over_intro(self) -> None:
         await self.they_are_free()
@@ -597,6 +621,9 @@ ALL = [
     "listening_sound",
     "cut_in",
     "pause_mid_sentence",
+    "slow_speaker",
+    "under_18",
+    "under_18_join",
     "answer_over_intro",
     "silent",
     "remembers",
@@ -619,7 +646,11 @@ MAIN = [
     "emergency_over_opening",
     "stop",
     "stop_over_opening",
+    "slow_speaker",
+    "under_18",
 ]
+
+AGE = {"slow_speaker": "75_plus", "under_18": "13_17", "under_18_join": "under_13"}
 
 
 def test_user(x_test_user: Annotated[str, Header()]) -> str:
@@ -651,6 +682,7 @@ async def main(names: list[str], verbose: bool, language: Language) -> None:
         async def play(name: str) -> tuple[str, Scenario, str | None]:
             async with gate:
                 scenario = Scenario(http, livekit, clips, language)
+                scenario.age = AGE.get(name)
                 problem = None
                 try:
                     await scenario.start()

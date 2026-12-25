@@ -181,6 +181,24 @@ export const en = {
     age: "Their age",
     adult: "18 or over",
     minor: "Under 18",
+    ages: {
+      under_13: "Under 13",
+      "13_17": "13 to 17",
+      "18_39": "18 to 39",
+      "40_59": "40 to 59",
+      "60_74": "60 to 74",
+      "75_plus": "75 or over",
+    },
+    ageHint: "Jumbo talks a little differently with each age.",
+    minorNote:
+      "Under 18, Jumbo doesn’t chat with them and no mood is noted. The app only connects the two of you.",
+    asksAgain:
+      "Calls work differently under 18, so their yes no longer counts. After you save this, ask them again.",
+    howItTalks: "How the AI talks with them",
+    slower: "Speak slower",
+    slowerHint: "All through the call, including the opening in your voice.",
+    longer: "Wait longer when they pause",
+    longerHint: "For someone who takes their time. Replies come a little later.",
     lastTalked: "When did you last talk?",
     lastTalkedKeep: "Leave this empty to keep what’s there.",
     lastTalkedUnknown: "Leave this empty if you don’t remember.",
@@ -242,10 +260,12 @@ export const en = {
     adult:
       "Tell them you’ll sometimes send a link for a call. When they open it, an AI speaks first, maybe in a copy of your voice, and always says it’s an AI. It passes on what they share and how they seem, except what they ask it to keep. They can say “stop calling me” at any time.",
     minor:
-      "Tell them you’ll sometimes send a link for a call. When they open it, an AI speaks first, maybe in a copy of your voice, and always says it’s an AI. It passes on what they share, except what they ask it to keep. They can say “stop calling me” at any time.",
+      "They’re under 18, so ask a parent or guardian too. Tell them both that you’ll sometimes send a link for a call. When it’s opened, an AI speaks first, maybe in a copy of your voice, and always says it’s an AI. Then it connects you two. It doesn’t chat with them. If they’re busy, it asks for a better time and tells you. They can say “stop calling me” at any time.",
     message: "A message you can send them",
     copyMessage: "Copy the message",
     saidYes: (name: string) => `I told ${name} this, and they said yes.`,
+    bothSaidYes: (name: string) =>
+      `I told ${name} and their parent or guardian this, and both said yes.`,
     save: "Save their yes",
     untilThen: "Until then, you can’t call them from here.",
   },
@@ -361,6 +381,9 @@ export const en = {
     stopped: (name: string) => `${name} asked us to stop calling`,
     stoppedText: "You can't call them from here again.",
     betterTime: (words: string) => `A better time: “${words}”`,
+    missed: (name: string) => `${name} was free, but you didn’t join`,
+    missedText: (name: string) =>
+      `The AI said you’d talk another time. Jumbo doesn’t chat with anyone under 18, so call ${name} when you can.`,
     wrongPerson: (name: string) => `That wasn't ${name}`,
     wrongPersonText: "Check who has the link before you send another.",
     saidNothing: (name: string) => `${name} didn't say anything`,
