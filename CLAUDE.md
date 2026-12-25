@@ -17,6 +17,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
 | Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
+| Put the last commit online | `scripts/deploy.sh [worker\|web]`. Ask first. Pushing never deploys |
 | Backend tests | `cd backend && uv run pytest` |
 | Backend lint | `cd backend && uv run ruff check . && uv run ruff format --check .` |
 
@@ -64,6 +65,9 @@ Each rule needs an automated test.
 - Next.js keeps visited pages mounted but hidden. Wrap each page in `Fresh`, and in browser tests look only at visible elements.
 - `avoid` notes (people they don't know, subjects they don't want) are for the companion only. The API never returns them.
 - `user_key()` decides whose space a browser sees. Never set `LOCAL_OWNER` on a server: it makes every visitor the owner.
+- `HOSTED=1` is set only on Vercel and in the worker's Dockerfile. A local worker uses the agent name `missucall-call-local`, so it never answers public calls.
+- Run `supabase db push` before deploying code that reads a new column.
+- `core/setup.py` lists the setup steps, and `STEPS` in `web/lib/people.ts` must match. A step only says where someone is. It never grants consent.
 - Anything that costs money for a visitor goes through `allow()` in the API, with its limit in `core/limits.py`. Usage rows outlive the visitor, so deleting a space doesn't reset the shared limit.
 - Sample chats (`core/samples.py`) are made up, and the app must always label them.
 - Relations are stored in lower case, because sentences and Meera's prompt use them. Capitalise only for display.

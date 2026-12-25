@@ -2,6 +2,7 @@
 
 import type { Room } from "livekit-client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
@@ -56,7 +57,8 @@ function describe({ state, outcome, note }: CallStatus, person: string): [string
 }
 
 /** With nobody named, it rings the practice person. */
-export function RingScreen({ personId }: { personId: string | null }) {
+export function RingScreen({ personId, inSetup }: { personId: string | null; inSetup: boolean }) {
+  const router = useRouter();
   const { data: people, failed, reload } = useLoad<Person[]>("/api/people");
   const { data: me, reload: reloadMe } = useLoad<Me>("/api/me");
   const person = people?.find((one) =>
@@ -160,6 +162,14 @@ export function RingScreen({ personId }: { personId: string | null }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function backToSetup() {
+    // If this doesn't save, setup opens at the practice step again, which is harmless.
+    if (call) {
+      await api("/api/me/setup", { method: "PUT", json: { step: "ready" } }).catch(() => null);
+    }
+    router.push("/setup");
   }
 
   async function respond(join: boolean) {
@@ -340,11 +350,16 @@ export function RingScreen({ personId }: { personId: string | null }) {
             Leave
           </button>
         )}
-        {(!call || ended) && (
-          <Link href="/" className={`${quiet} flex items-center justify-center`}>
-            Back to Today
-          </Link>
-        )}
+        {(!call || ended) &&
+          (inSetup ? (
+            <button type="button" onClick={backToSetup} className={call ? secondary : quiet}>
+              {call ? "Finish setting up" : "Back to setup"}
+            </button>
+          ) : (
+            <Link href="/" className={`${quiet} flex items-center justify-center`}>
+              Back to Today
+            </Link>
+          ))}
       </div>
     </main>
   );

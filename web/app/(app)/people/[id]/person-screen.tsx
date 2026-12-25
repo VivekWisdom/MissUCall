@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AskFirst } from "@/components/ask-first";
 import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
 import { MOOD, type Mood, type Recap, RecapBody } from "@/components/recap-body";
@@ -26,7 +27,6 @@ export function PersonScreen({ id }: { id: string }) {
   const { data: person, failed, reload } = useLoad<Detail>(path);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [saidYes, setSaidYes] = useState(false);
   const [editing, setEditing] = useState(false);
 
   if (!person) {
@@ -80,30 +80,7 @@ export function PersonScreen({ id }: { id: string }) {
       {!person.is_practice && !person.stopped && !person.consent_at && (
         <section className="flex flex-col gap-4">
           <h2 className={heading}>Ask them first</h2>
-          <p className="text-xl">
-            Tell them an AI will ring in a copy of your voice, and will always say it’s an AI. It
-            passes on what they share{person.is_adult && " and how they seem"}, except what they ask
-            it to keep. They can say “stop calling me” at any time.
-          </p>
-          <label className="flex items-start gap-4 text-xl">
-            <input
-              type="checkbox"
-              checked={saidYes}
-              onChange={(event) => setSaidYes(event.target.checked)}
-              className="mt-1 size-6 shrink-0 accent-accent"
-            />
-            I told {person.name} this, and they said yes.
-          </label>
-          <button
-            type="button"
-            disabled={busy || !saidYes}
-            className={primary}
-            onClick={() =>
-              send(() => api(`${path}/consent`, { method: "POST", json: { agreed: true } }))
-            }
-          >
-            Save their yes
-          </button>
+          <AskFirst person={person} onDone={reload} />
         </section>
       )}
 

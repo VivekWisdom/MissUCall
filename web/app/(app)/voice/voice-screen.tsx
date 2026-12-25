@@ -3,29 +3,15 @@
 import { type FormEvent, useState } from "react";
 import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
-import { ApiError, api, explain, useLoad } from "@/lib/api";
+import { RecordStyle } from "@/components/record-style";
+import { VoiceConsent } from "@/components/voice-consent";
+import { api, explain, loadSound, useLoad } from "@/lib/api";
 import { type Me, type Person, STYLE, type Style } from "@/lib/people";
 import { field, heading, hint, label, quiet, secondary, title } from "@/lib/ui";
-import { Record } from "./record";
-
-const CONSENT = {
-  hi: "यह मेरी अपनी आवाज़ है, और इसे इस ऐप में क्लोन करने की मेरी अनुमति है।",
-  en: "This is my own voice, and I agree to clone it for this app.",
-};
-
-/** The clone copies the mood of the recording, so say how to sound. */
-const HOW: Record<Style, string> = {
-  warm: "Talk softly and kindly, as if you’re asking someone you love about their day.",
-  neutral: "Talk in your everyday voice, as if you’re telling someone your plans for the week.",
-  happy: "Smile while you talk, as if you’re sharing good news.",
-  expressive: "Tell a funny story with lots of feeling, the way you would at a family dinner.",
-  sad: "Talk slowly and gently, as if you’re telling someone how much you miss them.",
-};
 
 export function VoiceScreen() {
   const { data: me, failed, reload } = useLoad<Me>("/api/me");
   const { data: people } = useLoad<Person[]>("/api/people");
-  const [agreed, setAgreed] = useState(false);
   const [recording, setRecording] = useState<Style | null>(null);
   const [heard, setHeard] = useState<{ style: Style; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,12 +45,9 @@ export function VoiceScreen() {
     const person = people?.[0];
     if (!person) return;
     void send(async () => {
-      const response = await fetch(`/api/me/voices/${style}/opening?person_id=${person.id}`);
-      if (!response.ok) {
-        throw new ApiError(response.status, (await response.json().catch(() => null))?.detail);
-      }
+      const url = await loadSound(`/api/me/voices/${style}/opening?person_id=${person.id}`);
       if (heard) URL.revokeObjectURL(heard.url);
-      setHeard({ style, url: URL.createObjectURL(await response.blob()) });
+      setHeard({ style, url });
     }, "The opening couldn’t be made just now. Try again in a moment.");
   }
 
@@ -113,36 +96,7 @@ export function VoiceScreen() {
       {!me.consented ? (
         <section className="flex flex-col gap-4">
           <h2 className={heading}>First, your consent</h2>
-          <label className="flex items-start gap-4 text-xl">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(event) => setAgreed(event.target.checked)}
-              className="mt-1 size-6 shrink-0 accent-accent"
-            />
-            This is my own voice, and I agree to clone it. I won’t clone anyone else’s.
-          </label>
-          {agreed && (
-            <>
-              <p className="text-xl">Now say one of these aloud:</p>
-              <p lang="hi" className="border-l-4 border-accent pl-4 text-2xl font-semibold">
-                {CONSENT.hi}
-              </p>
-              <p className="border-l-4 border-accent pl-4 text-2xl font-semibold">{CONSENT.en}</p>
-              <Record
-                seconds={10}
-                start="Record the sentence"
-                save="Save my consent"
-                saving="Listening…"
-                onSave={async (clip) => {
-                  await api("/api/me/voice-consent?agreed=true", { method: "POST", body: clip });
-                  setAgreed(false);
-                  reload();
-                }}
-              />
-              <p className={hint}>We keep the time you agreed, not this recording.</p>
-            </>
-          )}
+          <VoiceConsent onDone={reload} />
         </section>
       ) : (
         <section className="flex flex-col gap-2">
@@ -171,26 +125,15 @@ export function VoiceScreen() {
                   />
                 )}
                 {recording === style ? (
-                  <>
-                    <p className="text-xl font-semibold">{HOW[style]}</p>
-                    <p className={hint}>
-                      Say anything you like, in any language. Keep the same feeling throughout, in a
-                      quiet room.
-                    </p>
-                    <Record
-                      seconds={14}
-                      start="Start recording"
-                      save="Make my voice"
-                      saving="Making your voice…"
-                      onCancel={() => setRecording(null)}
-                      onSave={async (clip) => {
-                        await api(`/api/me/voices/${style}`, { method: "PUT", body: clip });
-                        setRecording(null);
-                        setHeard(null);
-                        reload();
-                      }}
-                    />
-                  </>
+                  <RecordStyle
+                    style={style}
+                    onCancel={() => setRecording(null)}
+                    onDone={() => {
+                      setRecording(null);
+                      setHeard(null);
+                      reload();
+                    }}
+                  />
                 ) : recorded ? (
                   <>
                     <button

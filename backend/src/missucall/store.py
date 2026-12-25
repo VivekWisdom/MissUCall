@@ -13,6 +13,7 @@ from .core.companion import Memory
 from .core.openings import Style, Voice
 from .core.recap import Kind, Mood, Recap
 from .core.rules import Person
+from .core.setup import SetupStep
 from .core.today import PastCall
 
 MEMORIES_KEPT_IN_MIND = 30
@@ -30,6 +31,8 @@ class User:
     voices: tuple[Voice, ...] = ()
     voice_consent_at: str | None = None
     expires_at: str | None = None  # only a visitor's space expires
+    setup_step: SetupStep = SetupStep.HOW
+    setup_paused: bool = False
 
     @property
     def is_visitor(self) -> bool:
@@ -59,7 +62,15 @@ def _pick(kind, row: dict):
 
 def _user(row: dict) -> User:
     voices = tuple(Voice(Style(v["style"]), v["voice_id"]) for v in row["voices"])
-    return User(row["id"], row["name"], voices, row["voice_consent_at"], row["expires_at"])
+    return User(
+        row["id"],
+        row["name"],
+        voices,
+        row["voice_consent_at"],
+        row["expires_at"],
+        SetupStep(row["setup_step"]),
+        row["setup_paused"],
+    )
 
 
 def _past_call(row: dict) -> PastCall:
@@ -95,7 +106,7 @@ async def _send(method: str, table: str, *, prefer: str = "", **request) -> list
 # --- the user
 
 
-USER_COLUMNS = "id,name,voice_consent_at,expires_at,voices(*)"
+USER_COLUMNS = "id,name,voice_consent_at,expires_at,setup_step,setup_paused,voices(*)"
 
 
 async def find_user(user_key: str) -> User | None:
@@ -200,6 +211,11 @@ async def use(kind: limits.Kind, user: User | None) -> limits.TooMany | None:
 
 async def rename_user(user_id: int, name: str) -> None:
     await _send("PATCH", "users", params={"id": f"eq.{user_id}"}, json={"name": name})
+
+
+async def save_setup(user_id: int, step: SetupStep, *, paused: bool) -> None:
+    row = {"setup_step": step, "setup_paused": paused}
+    await _send("PATCH", "users", params={"id": f"eq.{user_id}"}, json=row)
 
 
 async def set_voice_consent(user_id: int, agreed: bool) -> None:
@@ -386,7 +402,7 @@ async def recap_failed(call_id: UUID) -> None:
 
 
 RECAP_COLUMNS = (
-    "id,recap,mood,mood_reason,question,suggested_at,person_id,created_at,is_sample,"
+    "id,outcome,recap,mood,mood_reason,question,suggested_at,person_id,created_at,is_sample,"
     "memories(kind,text)"
 )
 VISIBLE_NOTES = {"memories.kind": f"neq.{Kind.AVOID}", "memories.order": "id"}

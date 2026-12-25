@@ -18,6 +18,8 @@ type Props = {
   person?: Person;
   busy: boolean;
   submit: string;
+  /** Only what a first call needs. The rest keeps its usual value. */
+  short?: boolean;
   onSubmit: (values: Record<string, unknown>) => void;
 };
 
@@ -39,7 +41,7 @@ function Row({
   );
 }
 
-export function PersonForm({ person, busy, submit, onSubmit }: Props) {
+export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
   const saved = person?.relation.toLowerCase() ?? "";
   const known = !person || RELATIONS.includes(saved);
   const [relation, setRelation] = useState(known ? saved : OTHER);
@@ -60,11 +62,13 @@ export function PersonForm({ person, busy, submit, onSubmit }: Props) {
       name: form.get("name"),
       relation: relation === OTHER ? form.get("relation") : relation,
       is_adult: adult === "true",
-      every_days: Number(form.get("every_days")),
-      good_time: form.get("good_time"),
       timezone: form.get("timezone"),
-      opening_style: style,
     };
+    if (!short) {
+      values.every_days = Number(form.get("every_days"));
+      values.good_time = form.get("good_time");
+      values.opening_style = style;
+    }
     if (form.get("last_talked_on")) values.last_talked_on = form.get("last_talked_on");
     if (adult === "true" && !person?.mood_refused) {
       values.mood_enabled = form.get("mood_enabled") === "on";
@@ -128,29 +132,33 @@ export function PersonForm({ person, busy, submit, onSubmit }: Props) {
           <option value="false">Under 18</option>
         </select>
       </Row>
-      <Row
-        name="When did you last talk?"
-        note={person ? "Leave this empty to keep what’s there." : "Leave this empty if you don’t remember."}
-      >
-        <input name="last_talked_on" type="date" className={field} />
-      </Row>
-      <Row name="How often do you want to talk?">
-        <select name="every_days" defaultValue={every} className={field}>
-          {choices.map(([count, text]) => (
-            <option key={count} value={count}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </Row>
-      <Row name="What time suits them?">
-        <select name="good_time" defaultValue={person?.good_time ?? "any"} className={field}>
-          <option value="any">Any time</option>
-          <option value="morning">Morning</option>
-          <option value="afternoon">Afternoon</option>
-          <option value="evening">Evening</option>
-        </select>
-      </Row>
+      {!short && (
+        <>
+          <Row
+            name="When did you last talk?"
+            note={person ? "Leave this empty to keep what’s there." : "Leave this empty if you don’t remember."}
+          >
+            <input name="last_talked_on" type="date" className={field} />
+          </Row>
+          <Row name="How often do you want to talk?">
+            <select name="every_days" defaultValue={every} className={field}>
+              {choices.map(([count, text]) => (
+                <option key={count} value={count}>
+                  {text}
+                </option>
+              ))}
+            </select>
+          </Row>
+          <Row name="What time suits them?">
+            <select name="good_time" defaultValue={person?.good_time ?? "any"} className={field}>
+              <option value="any">Any time</option>
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="evening">Evening</option>
+            </select>
+          </Row>
+        </>
+      )}
       <Row name="Their time zone">
         <select
           name="timezone"
@@ -164,26 +172,30 @@ export function PersonForm({ person, busy, submit, onSubmit }: Props) {
           ))}
         </select>
       </Row>
-      <Row
-        name="How the call opens"
-        note={
-          chosen && !chosen.recorded
-            ? "You haven’t recorded this one, so another of your voices is used. Record it in My voice."
-            : undefined
-        }
-      >
-        <select
-          value={style}
-          onChange={(event) => setStyle(event.target.value as Style)}
-          className={field}
-        >
-          {(Object.keys(STYLE) as Style[]).map((one) => (
-            <option key={one} value={one}>
-              {STYLE[one]}
-            </option>
-          ))}
-        </select>
-      </Row>
+      {!short && (
+        <>
+          <Row
+            name="How the call opens"
+            note={
+              chosen && !chosen.recorded
+                ? "You haven’t recorded this one, so another of your voices is used. Record it in My voice."
+                : undefined
+            }
+          >
+            <select
+              value={style}
+              onChange={(event) => setStyle(event.target.value as Style)}
+              className={field}
+            >
+              {(Object.keys(STYLE) as Style[]).map((one) => (
+                <option key={one} value={one}>
+                  {STYLE[one]}
+                </option>
+              ))}
+            </select>
+          </Row>
+        </>
+      )}
       {adult === "true" &&
         (person?.mood_refused ? (
           <p className={hint}>They asked us not to note their mood, so we don’t.</p>

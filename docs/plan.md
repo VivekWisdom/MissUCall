@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5 built, 25 December 2026. Nothing is deployed. M6 and M7 are planned, not started. Docs checked the same day.
+Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M6 is planned, not started. Docs checked the same day.
 
 ## Transport
 
@@ -65,6 +65,13 @@ The clone copies the mood of its recording, and cloning has no emotion setting w
 - **Limits** are in `core/limits.py`: 5 calls a day each and 30 for everyone, 5-minute chats, 4 calls at once. A call counts when it is answered, because that is when the AI starts. The owner has no daily limit.
 - **Sample chats** are made up and labelled. Meera can use them, so even a first call shows her memory.
 
+## Hosting
+
+- **One Vercel project** (`vercel.json`) serves the website and the API on one domain, so the cookie works without cross-site rules. It runs in Mumbai.
+- **The worker** is a container on LiveKit Cloud in Mumbai. The free plan allows 5 calls at once and stops an idle worker, so the first call after a quiet spell takes longer to start.
+- **`HOSTED=1`** is set only there. It gives the worker its own agent name, so a worker on a laptop never answers public calls. It also ignores `LOCAL_OWNER`, and deletes each opening in a cloned voice once it is used.
+- **Only `scripts/deploy.sh` deploys**, and only what is committed. Pushing to GitHub doesn't.
+
 ## M6: contact sync from a mobile phone (planned)
 
 **Goal:** pick people from the phone's contacts instead of typing them in.
@@ -105,7 +112,7 @@ The picker needs HTTPS and a tap, and must be asked for every time. It drops lab
 - The stop holds within one space. Making it hold for everyone would let any visitor block a stranger's number. Deleting the whole space removes it.
 - Nothing dials the number. Calls still open from a link until the phone line exists.
 
-## M7: first-time setup (planned)
+## M7: first-time setup (built)
 
 Shown the first time someone opens their space. It uses the private space from M5, with no login. Every step can be skipped, and progress is saved, so Today can offer "Finish setting up" until it is done. The steps are also reachable later from People and My voice.
 
@@ -118,7 +125,7 @@ Shown the first time someone opens their space. It uses the private space from M
 | 5. Your voice | Tick the box, say the consent sentence, then one recording. Skipped: calls open in an AI voice | Asked for |
 | 6. Your people | From contacts (M6) or typed in, with relation, age, time zone and consent. Comes with a ready message for asking them | Asked for; the message is **added** |
 | 7. A practice call | With the practice person. The user plays both sides | Asked for |
-| 8. Ready | Shows the recap from that call, and where to change or delete things | **Added** |
+| 8. Ready | Where to find people, recaps and delete. The recap itself shows at the end of the practice call | **Added** |
 
 Why the added steps:
 

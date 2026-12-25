@@ -19,7 +19,20 @@ export type Person = {
   cannot_ring: Refusal | null;
 };
 
+export const STEPS = [
+  "how",
+  "kept",
+  "name",
+  "sound",
+  "voice",
+  "people",
+  "practice",
+  "ready",
+] as const;
+export type Step = (typeof STEPS)[number];
+
 export type Me = {
+  setup_step: Step | "done";
   is_visitor: boolean;
   name: string;
   consented: boolean;

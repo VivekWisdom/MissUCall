@@ -23,7 +23,7 @@ export function RecapView({ callId, hostKey, person }: Props) {
         });
         const found: Recap | null = response.ok ? await response.json() : null;
         if (!active) return;
-        if (found?.state === "ready" || found?.state === "failed") return setRecap(found);
+        if (found && found.state !== "writing") return setRecap(found);
       } catch {
         // Try again on the next turn.
       }
@@ -40,6 +40,9 @@ export function RecapView({ callId, hostKey, person }: Props) {
 
   if (gaveUp || recap?.state === "failed") {
     return <p className="text-xl text-muted">The recap couldn’t be written this time.</p>;
+  }
+  if (recap?.state === "none") {
+    return <p className="text-xl">{person} hung up before saying anything, so there’s no recap.</p>;
   }
   if (!recap) return <p className="text-xl text-muted">Writing your recap…</p>;
 

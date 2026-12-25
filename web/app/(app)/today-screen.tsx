@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
 import { ApiError, api, useLoad } from "@/lib/api";
@@ -16,6 +17,7 @@ type Suggestion = {
 type Today = {
   suggestion: Suggestion | null;
   next_up: { name: string; in_days: number } | null;
+  setup: "open" | "paused" | "done";
 };
 
 const REFRESH_MS = 30_000; // an emergency on a call shows up here too
@@ -49,6 +51,12 @@ export function TodayScreen() {
   const [calling, setCalling] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const router = useRouter();
+  const settingUp = data?.setup === "open" && data.suggestion?.reason !== "emergency";
+
+  useEffect(() => {
+    if (settingUp) router.replace("/setup");
+  }, [settingUp, router]);
 
   useEffect(() => {
     const timer = setInterval(reload, REFRESH_MS);
@@ -63,10 +71,21 @@ export function TodayScreen() {
   const expired = failed instanceof ApiError && failed.status === 401;
   if (!data || expired) return failed ? <LoadFailed error={failed} onRetry={reload} /> : <p className={hint}>Loading…</p>;
 
+  if (settingUp) return <p className={hint}>Loading…</p>;
+
   const { suggestion, next_up } = data;
+  const unfinished = data.setup === "paused" && (
+    <Link
+      href="/setup"
+      className="rounded-2xl border-2 border-foreground/20 px-5 py-4 text-xl font-semibold"
+    >
+      Finish setting up
+    </Link>
+  );
   if (!suggestion) {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
+        {unfinished}
         <h1 className={title}>You’re all caught up</h1>
         {next_up && (
           <p className="text-xl text-muted">
@@ -99,6 +118,7 @@ export function TodayScreen() {
 
   return (
     <>
+      {!urgent && unfinished}
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
         <h1 className={`${title} ${urgent ? "text-danger" : ""}`}>
           {calling

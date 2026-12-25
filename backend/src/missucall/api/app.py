@@ -35,6 +35,7 @@ from ..core.flow import State
 from ..core.lines import clean_name
 from ..core.openings import Style, Voice
 from ..core.rules import Person, Refusal, why_not_call
+from ..core.setup import SetupStep
 from ..rooms import ANSWER_TOPIC, DECLINE, HOST, RELATIVE, CallStatus, room_name
 from ..sarvam import voice
 
@@ -166,6 +167,7 @@ class NextUp(BaseModel):
 class TodayView(BaseModel):
     suggestion: SuggestionView | None = None
     next_up: NextUp | None = None
+    setup: Literal["open", "paused", "done"]
 
 
 class StyleView(BaseModel):
@@ -179,6 +181,12 @@ class Me(BaseModel):
     name: str
     consented: bool
     styles: list[StyleView]
+    setup_step: SetupStep
+
+
+class Setup(BaseModel):
+    step: SetupStep
+    paused: bool = False
 
 
 class Visit(BaseModel):
@@ -359,6 +367,8 @@ async def decline(call_id: Host) -> None:
 @app.get("/api/calls/{call_id}/recap")
 async def read_recap(call_id: Host) -> RecapView:
     row = await store.read_recap(call_id)
+    if row["recap"] == "none" and not row["outcome"]:
+        return RecapView(state="writing")  # the worker hasn't saved how the call went yet
     if row["recap"] != "ready":
         return RecapView(state=row["recap"])
     moods = await store.recent_moods(row["person_id"], until=row["created_at"])
@@ -473,17 +483,21 @@ async def suggest(user: MyUser) -> TodayView:
     # The practice person is only there to try things with, until a real one is added.
     found = [entry for entry in found if not entry[0].is_practice] or found
     now = datetime.now(UTC)
+    setup = "paused" if user.setup_paused else "open"
+    if user.setup_step is SetupStep.DONE:
+        setup = "done"
     if best := today.suggest(found, now):
         return TodayView(
+            setup=setup,
             suggestion=SuggestionView(
                 person=PersonView(**view(best.person)),
                 reason=best.reason,
                 better_time=best.better_time,
                 question=best.question,
-            )
+            ),
         )
     after = today.next_up(found, now)
-    return TodayView(next_up=after and NextUp(name=after[0].name, in_days=after[1]))
+    return TodayView(setup=setup, next_up=after and NextUp(name=after[0].name, in_days=after[1]))
 
 
 # --- the user and their voice
@@ -534,7 +548,23 @@ async def me(user: MyUser) -> Me:
         name=user.name,
         consented=user.voice_consent_at is not None,
         styles=styles,
+        setup_step=user.setup_step,
     )
+
+
+@app.put("/api/me/setup", status_code=204)
+async def save_setup(user: MyUser, setup: Setup) -> None:
+    """Where they are. Every step can be skipped, so this gives no one any permission."""
+    await store.save_setup(user.id, setup.step, paused=setup.paused)
+
+
+@app.get("/api/me/opening")
+async def hear_name(user: MyUser) -> Response:
+    """The opening in an AI voice, so they can hear how the call says their name."""
+    await allow(limits.Kind.LISTEN, user)
+    person = await store.practice_person(user)
+    clip = await voice.opening_clip(voice.client(), user.name, person.name, (), Style.WARM)
+    return sound(clip)
 
 
 @app.patch("/api/me", status_code=204)
@@ -591,6 +621,12 @@ async def save_voice(user: MyUser, style: Style, clip: Recording) -> None:
         raise
 
 
+def sound(clip: voice.Clip) -> Response:
+    audio = clip.path.read_bytes()
+    voice.drop(clip)
+    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/me/voices/{style}/opening")
 async def hear_opening(user: MyUser, style: Style, person_id: int) -> Response:
     """Exactly what the person will hear. The same clip is used in the call."""
@@ -600,9 +636,7 @@ async def hear_opening(user: MyUser, style: Style, person_id: int) -> Response:
     person = await my_person(person_id, user)
     await allow(limits.Kind.LISTEN, user)
     clip = await voice.cloned_opening(voice.client(), user.name, person.name, saved)
-    audio = clip.path.read_bytes()
-    voice.drop(clip)
-    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+    return sound(clip)
 
 
 @app.delete("/api/me/voices/{style}", status_code=204)

@@ -28,6 +28,15 @@ export async function api<T = void>(
   return response.status === 204 ? (undefined as T) : response.json();
 }
 
+/** Fetch a sound to play. Returns a URL that the caller should revoke when done. */
+export async function loadSound(path: string) {
+  const response = await fetch(path);
+  if (!response.ok) {
+    throw new ApiError(response.status, (await response.json().catch(() => null))?.detail);
+  }
+  return URL.createObjectURL(await response.blob());
+}
+
 /** What to tell the user. Recordings come back with a list of plain reasons. */
 export function explain(error: unknown, otherwise: string) {
   const limit = limitReached(error);

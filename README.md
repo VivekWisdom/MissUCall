@@ -6,6 +6,8 @@ It rings the people you love for you. If you're both free, it connects you and t
 
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
+**Try it:** https://missucall.vercel.app. No login. Your space is private to your browser and is deleted after three days. A practice person is included, so you can play both sides.
+
 ## A call, step by step
 
 1. The person opens a link and hears an opening **in a copy of your voice**. It says straight away that it's an AI.
@@ -64,6 +66,10 @@ scripts/dev.sh                  # then open http://localhost:3000
 
 `scripts/dev.sh --visitor` shows what a new visitor sees on a public link: a private space with sample chats and daily limits, deleted after three days.
 
+## Put it online
+
+The website and API run on Vercel, and the voice worker on LiveKit Cloud. `scripts/deploy.sh` sends the last commit to both. Set the keys from `.env.example` there, plus `HOSTED=1`, `OWNER_CODE` and `CRON_SECRET` on Vercel. Never set `LOCAL_OWNER` on a server.
+
 ## Tests
 
 ```bash
@@ -77,7 +83,7 @@ Last results, 25 December 2026, all with made-up conversations and synthetic voi
 
 | Check | Result |
 |---|---|
-| Live call scenarios | 20 of 20 |
+| Live call scenarios | 20 of 20, one of them on a second try after a request limit |
 | Replies read correctly by Prism | 149 of 153, with no missed stop request or emergency |
 | Clean recaps | 51 of 57, with nothing private let through |
 | Delay before a reply | about 1.5 s |

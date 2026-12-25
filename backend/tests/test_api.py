@@ -1,5 +1,6 @@
 """Who can start, answer, watch and join a call."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -14,6 +15,7 @@ from missucall.config import agent_name
 from missucall.core import limits
 from missucall.core.openings import Style, Voice
 from missucall.core.recap import Mood
+from missucall.core.setup import SetupStep
 from missucall.rooms import CallStatus
 
 from .test_rules import person
@@ -162,6 +164,17 @@ def test_a_recap_needs_the_host_key_and_shows_a_trend_only_after_three(client, m
     assert (found["mood"], found["trend"], found["call_today"]) == ("low", [], True)
     moods.append(Mood.OKAY)
     assert client.get(path, headers=mine).json()["trend"] == ["okay", "low", "low"]
+
+
+@pytest.mark.parametrize(("outcome", "state"), [(None, "writing"), ("companion", "none")])
+def test_a_call_with_nothing_said_does_not_wait_for_a_recap(client, monkeypatch, outcome, state):
+    async def read_recap(_call_id):
+        return {"recap": "none", "outcome": outcome}
+
+    monkeypatch.setattr(store, "read_recap", read_recap)
+    call = client.post("/api/calls").json()
+    path, mine = f"/api/calls/{call['id']}/recap", {"X-Host-Key": call["host_key"]}
+    assert client.get(path, headers=mine).json()["state"] == state
 
 
 def test_the_relative_cannot_act_as_the_host(client, room_state):
@@ -489,3 +502,46 @@ def test_cleaning_up_deletes_expired_spaces_and_their_voices(visitors, sarvam, w
     assert writes[-1] == ("forget_user", (1,), {})
     sarvam["forget_fails"] = True  # Sarvam is down: keep the space, so its voice isn't lost
     assert browser().get("/api/clean-up", headers=timer).json() == {"deleted": 0}
+
+
+# --- first-time setup
+
+
+def test_setup_opens_until_it_is_finished_or_put_off(client, database, writes):
+    assert client.get("/api/today").json()["setup"] == "open"
+    database["user"] = replace(database["user"], setup_step=SetupStep.VOICE, setup_paused=True)
+    assert client.get("/api/today").json()["setup"] == "paused"
+    assert client.get("/api/me").json()["setup_step"] == "voice"
+    database["user"] = replace(database["user"], setup_step=SetupStep.DONE)
+    assert client.get("/api/today").json()["setup"] == "done"
+
+
+def test_skipping_setup_gives_no_permission(client, sarvam, monkeypatch):
+    """Reaching the end by skipping changes nothing but the place."""
+    saved = []
+
+    async def save_setup(user_id, step, *, paused):
+        saved.append((user_id, step, paused))
+
+    monkeypatch.setattr(store, "save_setup", save_setup)
+    assert client.put("/api/me/setup", json={"step": "done"}).status_code == 204
+    assert saved == [(1, SetupStep.DONE, False)]
+    assert client.put("/api/me/setup", json={"step": "admin"}).status_code == 422
+    assert client.put("/api/me/voices/warm", content=wav(12)).status_code == 403
+
+
+def test_hearing_your_name_never_uses_the_cloned_voice(client, database, monkeypatch, tmp_path):
+    used = []
+
+    async def opening_clip(_sarvam, user, person, voices, style):
+        used.append((user, person, voices, style))
+        path = tmp_path / "clip.wav"
+        path.write_bytes(b"sound")
+        return module.voice.Clip("", path)
+
+    monkeypatch.setattr(module.voice, "client", lambda: None)
+    monkeypatch.setattr(module.voice, "opening_clip", opening_clip)
+    database["user"] = with_voices(Style.WARM)
+    response = client.get("/api/me/opening")
+    assert (response.content, response.headers["cache-control"]) == (b"sound", "no-store")
+    assert used[0][2] == ()
