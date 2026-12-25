@@ -57,7 +57,7 @@ def test_it_ignores_its_own_voice_from_a_loudspeaker():
 # --- the models
 
 
-def client(chat: str | Exception, translated: str = ""):
+def client(chat: str | Exception, translated: str = "", same: float = 0.9):
     asked = []
 
     async def completions(**request):
@@ -73,7 +73,21 @@ def client(chat: str | Exception, translated: str = ""):
         asked=asked,
         chat=SimpleNamespace(completions=completions),
         text=SimpleNamespace(translate=second),
+        same=same,
     )
+
+
+@pytest.fixture(autouse=True)
+def prism_reads_the_translation(monkeypatch):
+    async def ask_safely(_seconds, sarvam, _questions, _state):
+        return None if sarvam.same is None else {"line_1": {"noul": sarvam.same}}
+
+    monkeypatch.setattr(translate.prism, "ask_safely", ask_safely)
+
+
+def test_the_opposite_meaning_is_never_passed_on():
+    assert live(client("আমি আসব না।", "আমি আসব না।", same=0.03)) is None
+    assert live(client("আপনি কেমন আছেন?", same=None)) == "আপনি কেমন আছেন?"  # Prism is slow
 
 
 def live(sarvam):

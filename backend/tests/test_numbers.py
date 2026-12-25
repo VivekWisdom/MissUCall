@@ -100,6 +100,8 @@ def test_every_language_has_seven_different_weekdays(language):
         (HI, "ट्रेन 8:45 बजे की है।", EN, "The train is at nine o'clock."),
         (TA, "14ஆம் தேதி வர்றோம்.", EN, "We're coming on the 16th."),
         (HI, "₹500 भेज देना।", EN, "Send me five thousand rupees."),
+        (EN, "Wait until six thirty.", Language.TELUGU, "ఉదయం 6:30 వరకు ఆగండి."),
+        (HI, "सोमवार को 10:30 बजे आना।", EN, "Come on Monday at 10:30 AM."),
     ],
 )
 def test_a_changed_number_or_day_is_caught(source, said, target, text):
@@ -114,6 +116,8 @@ def test_a_changed_number_or_day_is_caught(source, said, target, text):
         (HI, "₹500 भेज देना।", EN, "Send me five hundred rupees."),
         (EN, "Come on Monday at 7:00.", HI, "सोमवार को 7 बजे आना।"),
         (EN, "How are you?", HI, "आप कैसे हैं?"),
+        (HI, "मैं 7 बजे आ रही हूँ।", EN, "I am coming at 7."),
+        (EN, "Come at 7 tonight.", HI, "आज रात 7 बजे आना।"),
         (HI, "मेरी दो बहनें हैं।", EN, "I have 2 sisters."),
     ],
 )

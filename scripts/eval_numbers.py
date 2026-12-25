@@ -14,7 +14,7 @@ import statistics
 import time
 
 from missucall.core.language import Language
-from missucall.core.numbers import days_in, found_in, in_digits
+from missucall.core.numbers import days_in, found_in, in_digits, names_part_of_day
 from missucall.sarvam import translate, voice
 
 APART = 0.45  # seconds between requests: faster than this, 105B stops answering
@@ -160,7 +160,10 @@ class Steps(logging.Handler):
 
 async def main(languages: list[Language], show: bool) -> None:
     sarvam, steps = voice.client(), Steps()
-    logging.getLogger("missucall.translate").addHandler(steps)
+    logger = logging.getLogger("missucall.translate")
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    logger.addHandler(steps)
     turn = iter(range(10_000))
 
     async def one(source: Language, target: Language, line: str, expected) -> dict:
@@ -177,6 +180,7 @@ async def main(languages: list[Language], show: bool) -> None:
         # A weekday the check doesn't recognise is for the reader: --show prints it.
         days = days_in(text, target)
         good = found_in(in_digits(text, target)) == numbers and (not days or days == {day})
+        good = good and names_part_of_day(text, target) == (numbers == {"8", "9"})
         return found | {"result": "right" if good else "WRONG", "no_day": day and not days}
 
     work = []

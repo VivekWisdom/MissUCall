@@ -27,6 +27,7 @@ TRANSLATOR = "sarvam-translate:v1"
 SECONDS = 6  # the user is waiting for the page
 CHECK_SECONDS = 3
 LIVE_SECONDS = 1.5  # for each of the two models, while two people wait
+LIVE_CHECK_SECONDS = 0.6  # Prism usually needs a tenth of that
 TEMPERATURES = (0.2, 0.7)  # the second try has to come up with something else
 
 
@@ -170,6 +171,17 @@ async def into(
     return found
 
 
+async def _means_the_same(sarvam: AsyncSarvamAI, said: str, text: str) -> bool:
+    """Once "I'll call at 8:45" came back as "I will not call at 8:45".
+
+    If Prism doesn't answer in time the sentence goes through. Its numbers were checked already.
+    """
+    state = {"original_1": said, "translated_1": text}
+    questions = translation.same_questions(1)
+    answers = await prism.ask_safely(LIVE_CHECK_SECONDS, sarvam, questions, state)
+    return answers is None or answers["line_1"]["noul"] >= translation.SAME_LIVE
+
+
 async def live(
     sarvam: AsyncSarvamAI,
     source: Language,
@@ -212,7 +224,9 @@ async def live(
         except (ApiError, httpx.HTTPError, TimeoutError) as error:
             logger.warning("live translation failed (%s)", type(error).__name__)
             continue
-        if interpreter.is_usable(said, text, source, target):
+        if interpreter.is_usable(said, text, source, target) and await _means_the_same(
+            sarvam, said, text
+        ):
             return text
         logger.warning("live translation looked wrong")
     return None

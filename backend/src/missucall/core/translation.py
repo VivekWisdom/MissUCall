@@ -11,6 +11,9 @@ from . import numbers, recap
 from .language import Language
 
 SAME = 0.8  # Prism's yes to "is it correct?"; below this the user sees the original
+# While two people talk, a lower bar: on 26 December 2026 right ones got 0.73 or more, and ones
+# with the opposite meaning 0.08 or less.
+SAME_LIVE = 0.5
 AT_ONCE = 8  # lines in one request
 LONGEST = 3  # times the original: models sometimes explain themselves instead
 

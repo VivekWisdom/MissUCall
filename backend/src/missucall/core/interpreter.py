@@ -67,6 +67,10 @@ def prompt(source: Language, target: Language, relation: str, *, user_speaks: bo
                 "- Translate every part, with the same names, days, times and numbers. A question "
                 "stays a question."
             ),
+            (
+                '- Never add when it is. If they only say "6:30", don\'t say whether that is in the '
+                "morning or in the evening."
+            ),
             _manner(relation, user_speaks=user_speaks),
             (
                 "- You don't know if the user is a man or a woman. Where you can, choose words that "

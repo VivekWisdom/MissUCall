@@ -157,6 +157,22 @@ _DAYS: dict[Language, str] = {
 }
 
 
+# Parts of the day. The models like to add one: "until 6:30" became "until 6:30 in the morning".
+_PARTS: dict[Language, str] = {
+    Language.ENGLISH: "morning|afternoon|evening|night|midnight|tonight|noon",
+    Language.HINDI: "सुबह|सवेरे|दोपहर|शाम|रात",
+    Language.MARATHI: "सकाळ|दुपार|संध्याकाळ|सायंकाळ|रात्र",
+    Language.BENGALI: "সকাল|ভোর|দুপুর|বিকেল|বিকাল|সন্ধ্যা|সন্ধে|রাত",
+    Language.GUJARATI: "સવાર|બપોર|સાંજ|રાત",
+    Language.PUNJABI: "ਸਵੇਰ|ਦੁਪਹਿਰ|ਸ਼ਾਮ|ਰਾਤ",
+    Language.ODIA: "ସକାଳ|ଦ୍ୱିପ୍ରହର|ଖରାବେଳ|ସନ୍ଧ୍ୟା|ରାତି",
+    Language.TAMIL: "காலை|மதிய|சாயங்கால|மாலை|ராத்திரி|இரவு",
+    Language.TELUGU: "ఉదయ|పొద్దున|మధ్యాహ్న|సాయంత్ర|రాత్రి",
+    Language.KANNADA: "ಬೆಳಿಗ್ಗೆ|ಬೆಳಗ್ಗೆ|ಮಧ್ಯಾಹ್ನ|ಸಂಜೆ|ಸಾಯಂಕಾಲ|ರಾತ್ರಿ",
+    Language.MALAYALAM: "രാവിലെ|ഉച്ച|വൈകുന്നേര|വൈകിട്ട്|രാത്രി",
+}
+
+
 def _same_letters(text: str) -> str:
     """Letters such as ढ़ can be typed in two ways that look the same."""
     return unicodedata.normalize("NFC", text)
@@ -320,10 +336,17 @@ def days_in(text: str, language: Language) -> set[int]:
     }
 
 
+def names_part_of_day(text: str, language: Language) -> bool:
+    names = _same_letters(_PARTS[language])
+    if language is Language.ENGLISH:
+        names = rf"\b(?:{names})\b|\d ?[ap]\.?m\b"  # "8 am", but not "I am"
+    return bool(re.search(names, _same_letters(text).casefold()))
+
+
 def survive(
     original: str, text: str, source: Language, target: Language, *, strict: bool = True
 ) -> bool:
-    """Whether a translation kept every number and weekday.
+    """Whether a translation kept every number and weekday, and added no part of the day.
 
     When not `strict`, a number may also have become a word, which only a reader can check.
     """
@@ -334,4 +357,5 @@ def survive(
         return False
     if not before or (not after and not strict):
         return True
-    return before == after
+    added = names_part_of_day(text, target) and not names_part_of_day(original, source)
+    return before == after and not added
