@@ -1,6 +1,8 @@
 # Progress
 
-**Now:** M4 (Today, People, My voice) is built and waiting for the user to try it. Next is M5: deployed link, sample data and README.
+**Now:** M5 is built but not deployed: private visitor spaces, limits, sample chats and README. Next is the public link, which needs a go-ahead.
+
+**Planned, not started** (see `docs/plan.md`): M6, contact sync from a phone, and M7, first-time setup. Family messages, the phone line and Sarvam Translate moved to "Later", after M7.
 
 ## 25 December
 - Repo, web app, Python package and Supabase config set up. Vercel project created, with nothing deployed.
@@ -12,27 +14,35 @@
 - Prism reads every turn for stop requests and emergencies, including words spoken over the AI, during its goodbye, or just before hanging up.
 - **After trying M2:** the companion handles interruptions, listening sounds and pauses better. She remembers everything said in the call and stays out of recipes and advice. The handover line is shorter.
 - **M3 built.** Meera starts a later call from something she was told before. After a chat, `/ring` shows a recap: mood with its reason, messages, what they shared, what to ask next and a good time to call.
-- Stop requests, consent, calling hours, better times and the date you last talked now live in the database..
+- Stop requests, consent, calling hours, better times and the date you last talked now live in the database.
 - **M3 tried by the user and approved.**
 - **M4 built.** Today suggests one person and why. People holds details, consent and past recaps. My voice records consent and a voice for each opening style, plays the opening, and deletes voices here and at Sarvam. The opening style can be chosen per person or just before a call.
+- **M4 tried by the user and approved.** They have recorded only the warm voice so far.
+- **M5 built, not deployed.** Each visitor gets a private space with labelled sample chats, deleted after three days with any voice they cloned. Daily limits cover calls, cloning and listening. "How it works" shows which Sarvam model does what.
+- **Bug found while checking M5, and fixed:** from the second call on, the recap could list old news as new, because Meera had mentioned it.
+- The relation is now a dropdown, with wife, husband, daughter, son and more.
 
 ## Measured with synthetic callers in a quiet setting
 - 20 live scenarios pass (`scripts/live_calls.py`), including two calls in a row where the second uses the first.
 - Replies take about 1.5 s as heard. The recap is ready 1 to 2 s after a call, or about 7 s after hanging up suddenly.
 - Prism gets 149 of 153 made-up replies right, with no missed stop request or emergency.
-- Recaps: 37 of 42 made-up conversations came out clean, and nothing private got through. The misses were a dropped note, or a note meant only for Meera shown to the user.
+- Recaps: 51 of 57 made-up conversations came out clean, and nothing private got through. The misses were a dropped note, or a note meant only for Meera shown to the user.
 - These sets were also used to tune the wording and thresholds, so expect lower on real speech.
 - When someone cuts in, she stops after about 1 s. The AI is gone from the room about 5 s after the user joins.
 
 ## Known gaps
-- Not tried yet with real people, noisy rooms or strong accents. The 10-minute limit has not been run live.
+- Not tried yet with real people, noisy rooms or strong accents. Neither the 10-minute limit nor the visitors' 5-minute one has been run live.
 - A roundabout request such as "why tell anyone how I seem?" does not turn off the mood note. A direct one does. The user can also turn it off on the person's page.
 - A private thing is not saved, so Meera forgets it too.
+- When someone keeps one worry private, the recap sometimes holds back a harmless one too.
+- Meera sometimes asks about a relative nobody mentioned (16 of 18 made-up chats were clean).
 - Told a painful secret, Meera keeps it but sometimes asks a caring question about it before moving on.
 - If the call breaks off while the recap is being written, there is no second try.
 - An emergency shows on `/ring` and on Today. If neither is open, nobody is alerted.
-- The API has no login or rate limit, so anyone with the address could read every recap. Don't deploy it as it is.
+- There is no login. A space belongs to one browser's cookie, so clearing cookies loses it. The owner gets in with a private code.
+- One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
+- Not tried on a server yet: the cookie over HTTPS, the owner's link, the daily clean-up, and opening clips without a shared disk.
 - Calls are in Hindi only.
-- Deleting a real person and adding them again also clears their "stop calling me". Nothing identifies them until there is a phone number.
+- Deleting a real person and adding them again also clears their "stop calling me". Nothing identifies them until there is a phone number (planned in M6).
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.
 - Sarvam limits requests per minute. Several calls at once can slow the checks down.

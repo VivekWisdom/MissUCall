@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M4 built, 25 December 2026. Docs checked the same day.
+Status: M0 to M5 built, 25 December 2026. Nothing is deployed. M6 and M7 are planned, not started. Docs checked the same day.
 
 ## Transport
 
@@ -42,7 +42,8 @@ Most of the delay is Saaras deciding that someone has finished. It waits 1000 ms
 3. After she has left the room, 105B writes short notes and names what was asked to be kept private.
 4. Prism checks each note: is it private, did they really say it, what feeling does it show. If someone asked for privacy and we can't tell about what, nothing is shared.
 5. The mood reason is made of shared notes, never written by a model. The suggested question is written from shared notes only, and Prism checks that it doesn't invent anything.
-6. The next call starts from the saved notes, with how long ago each was said.
+6. A note that only repeats an earlier one is dropped. Meera brings up earlier chats, so old news can otherwise look as if it was said again.
+7. The next call starts from the saved notes, with how long ago each was said.
 
 This departs from the brief in one way: private items are not stored with a flag. They are not stored at all, so nothing can leak later. The cost is that Meera forgets them too.
 
@@ -55,6 +56,93 @@ This departs from the brief in one way: private items are not stored with a flag
 ### Opening styles
 
 The clone copies the mood of its recording, and cloning has no emotion setting we can rely on. So each style (warm, neutral, happy, expressive, sad) is its own recording, its own saved voice and its own fixed wording. If the chosen style isn't recorded, another recorded voice speaks with its own wording. Every wording says it is an AI right after the greeting and ends on the same question, because Prism reads the answer to it.
+
+## Visitors (M5)
+
+- **A space per browser.** "Try it" sets an httpOnly cookie holding a random key. The database stores only its hash. Without the cookie the API shows nothing, so someone who opens a call link sees no recaps.
+- **The owner** is whoever runs it locally (`LOCAL_OWNER=1`, set by `scripts/dev.sh`), or whoever opens the public site with `OWNER_CODE`.
+- **Spaces last three days.** They are cleared when a new visitor arrives and by a daily timer, with cloned voices deleted at Sarvam first.
+- **Limits** are in `core/limits.py`: 5 calls a day each and 30 for everyone, 5-minute chats, 4 calls at once. A call counts when it is answered, because that is when the AI starts. The owner has no daily limit.
+- **Sample chats** are made up and labelled. Meera can use them, so even a first call shows her memory.
+
+## M6: contact sync from a mobile phone (planned)
+
+**Goal:** pick people from the phone's contacts instead of typing them in.
+
+- **Only the people chosen.** The app never receives the whole address book. It asks for names and phone numbers, nothing else.
+- **Importing is not consent.** An imported person starts with no consent, and the existing rule blocks every call until it is recorded. Relation, age and time zone still have to be filled in: contacts don't hold them, and a wrong guess about age would switch on mood notes for a child.
+- **"Stop calling me" stays with the number.** A stop also saves a keyed hash of the phone number, never the number itself. The key stays on the server, because phone numbers are easy to guess from a plain hash. Deleting the person keeps the hash, so adding the same number again starts them as stopped.
+
+### What phones support (checked 25 December 2026)
+
+| Phone | Picker in the browser | What we do |
+|---|---|---|
+| Android, Chrome 80 or later | Yes: [`navigator.contacts.select()`](https://developer.chrome.com/docs/capabilities/web-apis/contact-picker). Several people at once, and there is no "select all". | Use the picker |
+| Android, Samsung Internet | Versions 14 to 21 offered it, but it [failed on opening](https://github.com/mdn/browser-compat-data/blob/main/api/ContactsManager.json). Later versions removed it. | Contact file |
+| Android, Firefox | No | Contact file |
+| iPhone, any browser | Off by default. Safari has it only as an experimental setting. | Contact file |
+| Computer | No | Contact file |
+
+The picker needs HTTPS and a tap, and must be asked for every time. It drops labels such as "mobile", so someone with several numbers needs a choice. It is still an experimental standard: check for it when the page runs, and offer the file if it fails.
+
+### Fallback: a contact file (.vcf)
+
+1. On iPhone: Contacts, Lists, touch and hold a list, [Export](https://support.apple.com/guide/iphone/export-contacts-iph075ddebf2/ios), and keep only name and phone. The page shows these steps.
+2. The browser reads the file. **It is never uploaded**, because it may hold the whole address book.
+3. The names appear with nothing ticked. Only the ticked people's names and numbers are sent.
+4. Typing someone in always works too.
+
+### Work
+
+- Database: the phone number on `people`, and a table of stopped number hashes for each space.
+- Numbers are put in one standard form first, so that `098…` and `+91 98…` match.
+- Tests: an import never sets consent, a stop survives delete and re-add, unticked people are never sent, numbers match across formats, broken files are refused.
+- Needs an Android phone and an iPhone to test, and HTTPS, so it is easier once the link is live.
+
+### Limits
+
+- Someone added without a number still loses their stop when deleted.
+- The stop holds within one space. Making it hold for everyone would let any visitor block a stranger's number. Deleting the whole space removes it.
+- Nothing dials the number. Calls still open from a link until the phone line exists.
+
+## M7: first-time setup (planned)
+
+Shown the first time someone opens their space. It uses the private space from M5, with no login. Every step can be skipped, and progress is saved, so Today can offer "Finish setting up" until it is done. The steps are also reachable later from People and My voice.
+
+| Step | What happens | Asked for or added |
+|---|---|---|
+| 1. How it works | Three short screens: it rings them, you join or Meera keeps them company, you get a recap | Asked for |
+| 2. What is kept | One screen before anything is typed: what is saved, for how long, how to delete it, adults only | **Added** |
+| 3. Your name | Typed, then played back as the call will say it | Asked for; hearing it is **added** |
+| 4. Microphone and sound | Says a few words and hears a sound, with help if the browser blocked the microphone | **Added** |
+| 5. Your voice | Tick the box, say the consent sentence, then one recording. Skipped: calls open in an AI voice | Asked for |
+| 6. Your people | From contacts (M6) or typed in, with relation, age, time zone and consent. Comes with a ready message for asking them | Asked for; the message is **added** |
+| 7. A practice call | With the practice person. The user plays both sides | Asked for |
+| 8. Ready | Shows the recap from that call, and where to change or delete things | **Added** |
+
+Why the added steps:
+
+- **What is kept:** people should know before giving a name or a voice, not after.
+- **Hearing the name:** the call speaks Hindi, so a name typed in English letters can come out wrong.
+- **Microphone:** a blocked microphone breaks both the recording and the practice call, and neither says why until late.
+- **A message for asking them:** consent has to come from the person, and most users won't know how to explain this app to a parent.
+- **Ready:** the recap is the point of the app, so setup should end on one.
+
+### Work
+
+- Mostly new screens around parts that exist: the name, consent, recording, person form, practice call and recap.
+- Database: which step they reached, and when they finished or skipped.
+- Step 6 works with typing alone, so M7 doesn't depend on M6.
+- The practice call and voice count towards the visitor's daily limits.
+- Tests: skipping everything still leaves a working app, setup resumes where it stopped, a voice still needs both consents, and a person still needs consent.
+
+## Later
+
+After M7, and only with a go-ahead, in this order:
+
+1. **Family messages:** the user approves a message, it plays in their cloned voice, and the person replies by talking.
+2. **A phone line,** so that calls ring a real phone. It needs a paid number.
+3. **Sarvam Translate,** for people who speak different languages.
 
 ## Folders
 
