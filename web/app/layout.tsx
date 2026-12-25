@@ -1,5 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Baloo_2, Hind_Siliguri, Mukta } from "next/font/google";
+import {
+  Baloo_2,
+  Hind_Guntur,
+  Hind_Siliguri,
+  Mukta,
+  Mukta_Mahee,
+  Mukta_Malar,
+  Mukta_Vaani,
+  Noto_Sans_Kannada,
+  Noto_Sans_Malayalam,
+  Noto_Sans_Oriya,
+} from "next/font/google";
 import app from "../../app.config.json";
 import "./globals.css";
 
@@ -10,19 +21,63 @@ const mukta = Mukta({
   weight: ["400", "600"],
 });
 
-// For headings, to match the letters in the logo. Bengali headings use the font below.
+// For headings, to match the letters in the logo. Other scripts use the fonts below.
 const baloo = Baloo_2({
   variable: "--font-baloo",
   subsets: ["latin", "devanagari"],
   weight: ["600"],
 });
 
-// For Bengali, which Mukta lacks. Browsers fetch it only when a page has Bengali letters.
+// For the scripts Mukta lacks. Browsers fetch one only when a page has its letters.
 const bengali = Hind_Siliguri({
   variable: "--font-bengali",
   weight: ["400", "600"],
   preload: false,
 });
+
+const tamil = Mukta_Malar({
+  variable: "--font-tamil",
+  weight: ["400", "600"],
+  preload: false,
+});
+
+const telugu = Hind_Guntur({
+  variable: "--font-telugu",
+  weight: ["400", "600"],
+  preload: false,
+});
+
+const kannada = Noto_Sans_Kannada({
+  variable: "--font-kannada",
+  weight: ["400", "600"],
+  preload: false,
+});
+
+const malayalam = Noto_Sans_Malayalam({
+  variable: "--font-malayalam",
+  weight: ["400", "600"],
+  preload: false,
+});
+
+const gujarati = Mukta_Vaani({
+  variable: "--font-gujarati",
+  weight: ["400", "600"],
+  preload: false,
+});
+
+const gurmukhi = Mukta_Mahee({
+  variable: "--font-gurmukhi",
+  weight: ["400", "600"],
+  preload: false,
+});
+
+const odia = Noto_Sans_Oriya({
+  variable: "--font-odia",
+  weight: ["400", "600"],
+  preload: false,
+});
+
+const fonts = [mukta, baloo, bengali, tamil, telugu, kannada, malayalam, gujarati, gurmukhi, odia];
 
 // Links in shared previews need the full address, which only the deployment knows.
 const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -43,7 +98,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${mukta.variable} ${baloo.variable} ${bengali.variable} h-full antialiased`}>
+    <html lang="en" className={`${fonts.map((font) => font.variable).join(" ")} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

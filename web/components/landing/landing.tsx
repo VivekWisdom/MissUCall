@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { OpeningWordmark } from "@/components/logo/opening-wordmark";
+import { LanguageChoice } from "@/components/screens";
 import { TryIt } from "@/components/try-it";
 import { hint, primary, quiet } from "@/lib/ui";
 import app from "../../../app.config.json";
@@ -90,10 +91,15 @@ export function Landing({ inside }: { inside?: boolean }) {
           </p>
           <div className="mt-7 flex w-full max-w-md flex-col gap-4">
             <Way inside={inside} />
+            {!inside && (
+              <div className="text-left">
+                <LanguageChoice withoutSpace />
+              </div>
+            )}
             <p className={hint}>
               {!inside && "No login. You get a private space for three days, kept with a cookie. "}
               In a practice call you play both sides, so nobody is really called. Calls are in{" "}
-              {callLanguages}. Bengali is new.
+              {callLanguages}. Most of them are new.
             </p>
           </div>
         </section>

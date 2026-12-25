@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
@@ -9,6 +8,7 @@ import { RecordStyle } from "@/components/record-style";
 import { remember, useWords } from "@/components/screens";
 import { VoiceConsent } from "@/components/voice-consent";
 import { api, explain, loadSound, useLoad } from "@/lib/api";
+import { htmlLang } from "@/lib/languages";
 import { type Me, openingFor, type Person, type Style } from "@/lib/people";
 import { field, heading, hint, label, quiet, secondary, title } from "@/lib/ui";
 import type { Words } from "@/lib/words";
@@ -110,7 +110,7 @@ export function VoiceScreen() {
             {openings.map(({ style, recorded, lang, text }) => (
               <li key={style} className="flex flex-col gap-3 py-6">
                 <h3 className="text-2xl font-semibold">{words.styles[style]}</h3>
-                <p lang={lang} className="text-xl">
+                <p lang={htmlLang(lang)} className="text-xl">
                   “{text}”
                 </p>
                 {heard?.style === style && (
@@ -185,14 +185,6 @@ export function VoiceScreen() {
           }, (t) => t.voice.forgetMeFailed)
         }
       />
-      <p className="flex justify-center gap-8">
-        <Link href="/how-it-works" className={`${quiet} flex items-center`}>
-          {t.howItWorks}
-        </Link>
-        <Link href="/privacy" className={`${quiet} flex items-center`}>
-          {t.privacy}
-        </Link>
-      </p>
     </>
   );
 }

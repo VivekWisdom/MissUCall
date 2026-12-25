@@ -7,9 +7,11 @@ import { useWords } from "@/components/screens";
 import { TimesEditor } from "@/components/times-editor";
 import { useLoad } from "@/lib/api";
 import { CALL_LANGUAGE, type CallLanguage } from "@/lib/call-languages";
+import { htmlLang } from "@/lib/languages";
 import {
   AGE_GROUPS,
   type AgeGroup,
+  likelyCallLanguage,
   type Me,
   MINORS,
   type Person,
@@ -103,7 +105,8 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
   const known = !person || RELATIONS.includes(saved);
   const [relation, setRelation] = useState(known ? saved : OTHER);
   const { data: me } = useLoad<Me>("/api/me");
-  const [language, setLanguage] = useState<CallLanguage>(person?.language ?? "hi");
+  const [picked, setLanguage] = useState<CallLanguage | undefined>(person?.language);
+  const language = picked ?? likelyCallLanguage(me ?? undefined);
   const [style, setStyle] = useState<Style>(person?.opening_style ?? "warm");
   const [age, setAge] = useState<AgeGroup | "">(person?.age_group ?? "");
   const adult = age ? !MINORS.includes(age) : (person?.is_adult ?? null);
@@ -159,8 +162,8 @@ export function PersonForm({ person, busy, submit, short, onSubmit }: Props) {
       <Row
         name={t.name}
         note={
-          <Marked text={t.nameHint[language](CALL_LANGUAGE[language].them)}>
-            {(like) => <span lang={language}>{like}</span>}
+          <Marked text={t.nameHint(CALL_LANGUAGE[language].them)}>
+            {(like) => <span lang={htmlLang(language)}>{like}</span>}
           </Marked>
         }
       >

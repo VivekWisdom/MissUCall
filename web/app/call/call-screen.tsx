@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/logo/logo-mark";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 import type { CallLanguage } from "@/lib/call-languages";
+import { htmlLang } from "@/lib/languages";
 import type { LogoState } from "@/lib/logo-motion";
 import { CALL_PAGE } from "@/lib/to-them";
 
@@ -66,7 +67,7 @@ export function CallScreen({ language }: { language: CallLanguage }) {
 
   return (
     <main
-      lang={language}
+      lang={htmlLang(language)}
       className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-between gap-8 px-6 py-14 text-center"
     >
       <div className="flex flex-1 flex-col justify-center gap-4">

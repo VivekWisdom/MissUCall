@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { api } from "@/lib/api";
 import { CALL_LANGUAGE, type CallLanguage } from "@/lib/call-languages";
+import { htmlLang } from "@/lib/languages";
 import type { Person } from "@/lib/people";
-import { chip, hint, label } from "@/lib/ui";
+import { field, hint, label } from "@/lib/ui";
 import { Marked } from "./marked";
 import { useWords } from "./screens";
 
@@ -19,29 +20,28 @@ type Props = {
 
 export function CallLanguagePicker({ title, value, offered, disabled, onChange }: Props) {
   const { callLanguage: t, callLanguages: names } = useWords();
-  const group = useId(); // pages left open but hidden have pickers of their own
   return (
-    <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-3">
-      <legend className={`${label} mb-2`}>{title}</legend>
-      <div className="flex flex-wrap gap-2">
-        {offered.map((one) => (
-          <label key={one} className={chip}>
-            <input
-              type="radio"
-              name={group}
-              required
-              className="sr-only"
-              checked={one === value}
-              onChange={() => onChange(one)}
-            />
-            {CALL_LANGUAGE[one].isNew ? t.newName(names[one]) : names[one]}
-          </label>
-        ))}
-      </div>
+    <div className="flex flex-col gap-2">
+      <label className="flex flex-col gap-2">
+        <span className={label}>{title}</span>
+        <select
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value as CallLanguage)}
+          className={field}
+        >
+          {/* One that was switched off since still shows, so that nothing changes unseen. */}
+          {[...new Set([...offered, value])].map((one) => (
+            <option key={one} value={one} disabled={!offered.includes(one)}>
+              {CALL_LANGUAGE[one].isNew ? t.newName(names[one]) : names[one]}
+            </option>
+          ))}
+        </select>
+      </label>
       {offered.includes(value) && CALL_LANGUAGE[value].isNew && (
         <p className={hint}>{t.isNew(names[value])}</p>
       )}
-    </fieldset>
+    </div>
   );
 }
 
@@ -105,7 +105,7 @@ export function AnswerHint({ person, language }: { person: string; language: Cal
   const { callLanguage: t, callLanguages: names } = useWords();
   return (
     <Marked text={t.answerAs(person, names[language], CALL_LANGUAGE[language].yes)}>
-      {(yes) => <span lang={language}>{yes}</span>}
+      {(yes) => <span lang={htmlLang(language)}>{yes}</span>}
     </Marked>
   );
 }

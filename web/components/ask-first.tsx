@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { htmlLang } from "@/lib/languages";
 import type { Person } from "@/lib/people";
 import { messageAsking } from "@/lib/to-them";
 import { hint, primary, secondary } from "@/lib/ui";
@@ -35,7 +36,7 @@ export function AskFirst({ person, onDone }: { person: Person; onDone: () => voi
       <p className="text-xl">{person.is_adult ? t.adult : t.minor}</p>
       <details className="flex flex-col gap-3">
         <summary className="cursor-pointer text-xl font-semibold">{t.message}</summary>
-        <p lang={person.language} className="border-l-4 border-accent py-1 pl-4 text-xl">
+        <p lang={htmlLang(person.language)} className="border-l-4 border-accent py-1 pl-4 text-xl">
           {text}
         </p>
         <button

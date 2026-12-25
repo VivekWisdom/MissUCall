@@ -1,7 +1,8 @@
-import type { Language } from ".";
+import type { Language } from "../languages.ts";
 
 /**
- * Every word on the screens, in English. `bn.ts` has the same keys, or the type check fails.
+ * Every word on the screens, in English. `bn.ts` has the same keys, or the type check fails. The
+ * other languages are flat lists in `more`: see `flat.ts`.
  * [Square brackets] mark a link, a name in bold or words in another language: see `Marked`.
  */
 export const en = {
@@ -30,6 +31,8 @@ export const en = {
   copied: "Copied",
   /** Between choices, as in "9 AM to 10 AM, or 2 PM to 3 PM". */
   or: ", or ",
+  /** `hour` is from 0 to 23, and `time` is what a 12-hour clock shows, such as "6:30". */
+  clock: (hour: number, time: string) => `${time} ${hour < 12 ? "AM" : "PM"}`,
   /** Shown above text a model wrote in English. Empty when that needs no saying. */
   writtenInEnglish: "",
 
@@ -38,7 +41,7 @@ export const en = {
     /** Empty in English, which needs no warning. */
     isNew: "",
   },
-  nav: { today: "Today", people: "People", voice: "My voice" },
+  nav: { today: "Today", people: "People", voice: "My voice", settings: "Settings" },
   loadFailed: "This page couldn’t load. Try again in a moment.",
 
   welcome: {
@@ -145,7 +148,19 @@ export const en = {
   },
 
   /** The languages a call can be in. `lib/call-languages.ts` has the rest about them. */
-  callLanguages: { hi: "Hindi", en: "English", bn: "Bengali" },
+  callLanguages: {
+    hi: "Hindi",
+    en: "English",
+    bn: "Bengali",
+    ta: "Tamil",
+    te: "Telugu",
+    kn: "Kannada",
+    ml: "Malayalam",
+    mr: "Marathi",
+    gu: "Gujarati",
+    pa: "Punjabi",
+    od: "Odia",
+  },
   callLanguage: {
     newName: (language: string) => `${language} (new)`,
     isNew: (language: string) =>
@@ -166,12 +181,8 @@ export const en = {
 
   personForm: {
     name: "What do you call them?",
-    /** By the language of their calls, with a name in its letters. */
-    nameHint: {
-      hi: (like: string) => `The AI says this too. Hindi script sounds best, like [${like}].`,
-      en: (like: string) => `The AI says this too. English letters sound best, like [${like}].`,
-      bn: (like: string) => `The AI says this too. Bengali script sounds best, like [${like}].`,
-    },
+    nameHint: (like: string) =>
+      `The AI says this too. It sounds best in the letters of the language of their calls, like [${like}].`,
     callLanguage: "Language of their calls",
     relation: "They are your…",
     choose: "Choose",
@@ -520,6 +531,15 @@ export const en = {
 
   keepIt: "Keep it",
 
+  settings: {
+    appHint: "For the words on your screens. Calls have their own language, for each person.",
+    calls: "Languages of calls",
+    callsHint: "What the AI speaks on their next call.",
+    callsWith: (name: string) => `Calls with ${name}`,
+    theirName: "Their name stays as you typed it. In other letters, the AI may say it oddly.",
+    setupAgain: "Go through setup again",
+  },
+
   setup: {
     step: (at: number, of: number) => `Step ${at} of ${of}`,
     later: "Finish later",
@@ -542,10 +562,8 @@ export const en = {
   setupName: {
     title: "What do they call you?",
     label: "Your name, as your family says it",
-    /** `examples` has one `example` for each language. */
-    hint: (examples: string) =>
-      `The call says it aloud. It sounds best in the letters of the call’s language: ${examples}.`,
-    example: (name: string, language: string) => `[${name}] for ${language}`,
+    hint: (like: string) =>
+      `The call says it aloud. It sounds best in the letters of the call’s language, like [${like}].`,
     madeUp: "A made-up name is fine.",
     player: "How a call opens",
     hear: "Hear how it sounds",

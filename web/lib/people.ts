@@ -1,4 +1,5 @@
 import { type CallLanguage, yourNameIn } from "./call-languages";
+import type { Language } from "./languages";
 import type { Slot, Times } from "./times";
 import type { Words } from "./words";
 
@@ -60,7 +61,7 @@ export type Me = {
   consented: boolean;
   styles: Opening[];
   /** Of the screens. */
-  language: "en" | "bn";
+  language: Language;
   /** The ones a person can be called in. */
   call_languages: CallLanguage[];
 };
@@ -72,6 +73,12 @@ type Opening = {
   says: string;
   says_in: Partial<Record<CallLanguage, string>>;
 };
+
+/** What a new person's calls start in. Most families talk in the language someone reads in. */
+export function likelyCallLanguage(me?: Me): CallLanguage {
+  const reads = me?.language ?? "en";
+  return reads !== "en" && me?.call_languages.includes(reads) ? reads : "hi";
+}
 
 /** The words this person hears first in a cloned voice, and the language they are in. */
 export function openingFor({ says, says_in }: Opening, me: Me, person?: Person) {

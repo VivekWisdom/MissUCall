@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useWords } from "@/components/screens";
 import type { CallLanguage } from "@/lib/call-languages";
+import { htmlLang } from "@/lib/languages";
 import { messageWithLink } from "@/lib/to-them";
 import { hint, primary, secondary } from "@/lib/ui";
 
@@ -39,7 +40,7 @@ export function SendLink({ person, language, link, cloned, onSent }: Props) {
     <>
       <details>
         <summary className="cursor-pointer text-lg font-semibold">{t.read}</summary>
-        <p lang={language} className="mt-3 border-l-4 border-accent py-1 pl-4 text-xl wrap-anywhere">
+        <p lang={htmlLang(language)} className="mt-3 border-l-4 border-accent py-1 pl-4 text-xl wrap-anywhere">
           {text}
         </p>
       </details>

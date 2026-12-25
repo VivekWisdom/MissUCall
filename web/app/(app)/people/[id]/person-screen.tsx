@@ -11,6 +11,7 @@ import { Loading } from "@/components/loading";
 import { useWords } from "@/components/screens";
 import { ApiError, api, useLoad } from "@/lib/api";
 import { lastTalked, type Person, relationInside } from "@/lib/people";
+import { dayAndMonth } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../person-form";
 import { type BetterTime, TheirTimes } from "./their-times";
@@ -64,8 +65,7 @@ export function PersonScreen({ id }: { id: string }) {
       .map((note) => ({ text: note.text, when: recap.created_at })),
   );
 
-  const day = (iso: string) =>
-    new Date(iso).toLocaleDateString(words.locale, { day: "numeric", month: "long" });
+  const day = (iso: string) => dayAndMonth(new Date(iso), words);
   const talked = lastTalked(person.days_since, words);
 
   return (

@@ -13,6 +13,7 @@ import { useWords } from "@/components/screens";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
 import { type CallStatus, isMicrophoneDenied, joinCall } from "@/lib/call";
 import type { CallLanguage } from "@/lib/call-languages";
+import { htmlLang } from "@/lib/languages";
 import type { LogoState } from "@/lib/logo-motion";
 import { type Me, openingFor, type Person, type Refusal, type Style } from "@/lib/people";
 import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
@@ -378,7 +379,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
               </label>
             ))}
           </div>
-          <p lang={opening.lang} className="text-xl">
+          <p lang={htmlLang(opening.lang)} className="text-xl">
             “{opening.text}”
           </p>
         </fieldset>

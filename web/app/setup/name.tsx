@@ -5,6 +5,8 @@ import { Marked } from "@/components/marked";
 import { useWords } from "@/components/screens";
 import { api, explain, loadSound } from "@/lib/api";
 import { CALL_LANGUAGE } from "@/lib/call-languages";
+import { htmlLang } from "@/lib/languages";
+import { likelyCallLanguage } from "@/lib/people";
 import { field, hint, label, primary, secondary, title } from "@/lib/ui";
 import type { StepProps } from "./setup-screen";
 
@@ -43,9 +45,7 @@ export function Name({ me, reload, next }: StepProps) {
     }, t.failed);
   }
 
-  const examples = me.call_languages
-    .map((one) => t.example(CALL_LANGUAGE[one].you, words.callLanguages[one]))
-    .join(", ");
+  const likely = likelyCallLanguage(me);
 
   return (
     <form onSubmit={go} className="flex flex-1 flex-col justify-between gap-8">
@@ -68,8 +68,8 @@ export function Name({ me, reload, next }: StepProps) {
             className={field}
           />
           <p className={hint}>
-            <Marked text={t.hint(examples)}>
-              {(example, at) => <span lang={me.call_languages[at]}>{example}</span>}
+            <Marked text={t.hint(CALL_LANGUAGE[likely].you)}>
+              {(example) => <span lang={htmlLang(likely)}>{example}</span>}
             </Marked>
             {me.is_visitor && ` ${t.madeUp}`}
           </p>

@@ -15,8 +15,31 @@ export const CLOSES = "20:00";
 export const INDIA = "Asia/Kolkata";
 const DAY_MS = 86_400_000;
 
+// Chrome has no Odia dates and shows English ones instead. Sunday and January come first.
+const ODIA_DAYS = ["ରବି", "ସୋମ", "ମଙ୍ଗଳ", "ବୁଧ", "ଗୁରୁ", "ଶୁକ୍ର", "ଶନି"];
+const ODIA_MONTHS = [
+  ...["ଜାନୁଆରୀ", "ଫେବୃଆରୀ", "ମାର୍ଚ୍ଚ", "ଅପ୍ରେଲ", "ମଇ", "ଜୁନ"],
+  ...["ଜୁଲାଇ", "ଅଗଷ୍ଟ", "ସେପ୍ଟେମ୍ବର", "ଅକ୍ଟୋବର", "ନଭେମ୍ବର", "ଡିସେମ୍ବର"],
+];
+
+/** "27 December", and "Sunday, 27 December" with the weekday. */
+export function dayAndMonth(moment: Date, t: Words, zone = ownZone(), weekday = false) {
+  if (t.language === "od") {
+    const day = new Date(dateIn(zone, moment)); // midnight in UTC on that date
+    const date = `${day.getUTCDate()} ${ODIA_MONTHS[day.getUTCMonth()]}`;
+    return weekday ? `${ODIA_DAYS[day.getUTCDay()]}ବାର, ${date}` : date;
+  }
+  return moment.toLocaleDateString(t.locale, {
+    timeZone: zone,
+    weekday: weekday ? "long" : undefined,
+    day: "numeric",
+    month: "long",
+  });
+}
+
 /** "Mon" to "Sun". 1 January 2024 was a Monday. */
 export function dayNames(t: Words) {
+  if (t.language === "od") return [...ODIA_DAYS.slice(1), ODIA_DAYS[0]];
   const day = new Intl.DateTimeFormat(t.locale, { weekday: "short", timeZone: "UTC" });
   return [1, 2, 3, 4, 5, 6, 7].map((date) => day.format(Date.UTC(2024, 0, date)));
 }
@@ -72,16 +95,17 @@ export function sameClock(zone: string, moment = new Date()) {
 
 /** "6 PM" or "6:30 PM", and "সন্ধ্যা ৬টা" or "সন্ধ্যা ৬:৩০" in Bengali. */
 export function clockIn(zone: string, moment = new Date(), t: Words) {
-  const time = { timeZone: zone, hour: "numeric", minute: "2-digit" } as const;
-  if (t.language === "en") {
-    return new Intl.DateTimeFormat("en-US", time).format(moment).replace(":00", "");
-  }
-  const parts = new Intl.DateTimeFormat(t.locale, { ...time, hour12: true, dayPeriod: "short" })
-    .formatToParts(moment);
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  // Intl puts the part of the day last, and has bookish words for night and late afternoon.
-  const day = get("dayPeriod").replace("রাত্রি", "রাত").replace("বিকাল", "বিকেল");
-  return `${day} ${get("hour")}${get("minute") === "০০" ? "টা" : `:${get("minute")}`}`;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(moment);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const [hour, minute] = [get("hour"), get("minute")];
+  const digits = (value: number, length = 1) =>
+    new Intl.NumberFormat(t.locale, { minimumIntegerDigits: length }).format(value);
+  return t.clock(hour, digits(hour % 12 || 12) + (minute ? `:${digits(minute, 2)}` : ""));
 }
 
 function clockText(clock: string, t: Words) {
@@ -105,12 +129,7 @@ export function dayIn(zone: string, moment: Date, t: Words) {
 }
 
 export function dateText(date: string, t: Words) {
-  return new Date(date).toLocaleDateString(t.locale, {
-    timeZone: "UTC",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+  return dayAndMonth(new Date(date), t, "UTC", true);
 }
 
 export function daysText(days: number[], t: Words) {

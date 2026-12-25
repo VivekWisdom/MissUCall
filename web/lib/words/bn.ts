@@ -1,4 +1,4 @@
-import type { Words } from ".";
+import type { Words } from "./index.ts";
 
 /** Keeps a line from ending between a name and what is added to it. */
 const JOIN = "\u2060";
@@ -40,13 +40,28 @@ export const bn: Words = {
   copyLink: "লিংক কপি করুন",
   copied: "কপি হয়েছে",
   or: ", বা ",
+  clock: (hour, time) => {
+    const part =
+      hour < 4 || hour >= 20
+        ? "রাত"
+        : hour < 6
+          ? "ভোর"
+          : hour < 12
+            ? "সকাল"
+            : hour < 16
+              ? "দুপুর"
+              : hour < 18
+                ? "বিকেল"
+                : "সন্ধ্যা";
+    return `${part} ${time.includes(":") ? time : `${time}টা`}`;
+  },
   writtenInEnglish: "কল থেকে লেখা নোট আর প্রশ্ন আপাতত ইংরেজিতে আসে।",
 
   choice: {
     label: "অ্যাপের ভাষা",
     isNew: "বাংলাটা নতুন। ভালো বাংলা জানেন এমন কেউ এখনও এটা দেখে দেননি।",
   },
-  nav: { today: "আজ", people: "আপনজন", voice: "আমার গলা" },
+  nav: { today: "আজ", people: "আপনজন", voice: "আমার গলা", settings: "সেটিংস" },
   loadFailed: "পেজটা খুলল না। একটু পরে আবার চেষ্টা করুন।",
 
   welcome: {
@@ -151,7 +166,19 @@ export const bn: Words = {
     friend: "বন্ধু",
   },
 
-  callLanguages: { hi: "হিন্দি", en: "ইংরেজি", bn: "বাংলা" },
+  callLanguages: {
+    hi: "হিন্দি",
+    en: "ইংরেজি",
+    bn: "বাংলা",
+    ta: "তামিল",
+    te: "তেলুগু",
+    kn: "কন্নড়",
+    ml: "মালয়ালম",
+    mr: "মারাঠি",
+    gu: "গুজরাটি",
+    pa: "পাঞ্জাবি",
+    od: "ওড়িয়া",
+  },
   callLanguage: {
     newName: (language) => `${language} (নতুন)`,
     isNew: (language) =>
@@ -171,11 +198,8 @@ export const bn: Words = {
 
   personForm: {
     name: "আপনি ওঁকে কী বলে ডাকেন?",
-    nameHint: {
-      hi: (like) => `AI-ও এই নামেই ডাকবে। হিন্দি হরফে লিখলে সবচেয়ে ভালো শোনায়, যেমন [${like}]।`,
-      en: (like) => `AI-ও এই নামেই ডাকবে। ইংরেজি হরফে লিখলে সবচেয়ে ভালো শোনায়, যেমন [${like}]।`,
-      bn: (like) => `AI-ও এই নামেই ডাকবে। বাংলা হরফে লিখলে সবচেয়ে ভালো শোনায়, যেমন [${like}]।`,
-    },
+    nameHint: (like) =>
+      `AI-ও এই নামেই ডাকবে। ওঁর কলের ভাষার হরফে লিখলে সবচেয়ে ভালো শোনায়, যেমন [${like}]।`,
     callLanguage: "ওঁর কলের ভাষা",
     relation: "উনি আপনার কে হন?",
     choose: "বেছে নিন",
@@ -514,6 +538,15 @@ export const bn: Words = {
 
   keepIt: "না, থাক",
 
+  settings: {
+    appHint: "আপনার স্ক্রিনের লেখার জন্য। কলের ভাষা আলাদা, প্রত্যেকের জন্য নিজের মতো।",
+    calls: "কলের ভাষা",
+    callsHint: "পরের কলে AI যে ভাষায় কথা বলবে।",
+    callsWith: (name) => `${to(name)} কল`,
+    theirName: "নামটা আপনি যেমন লিখেছেন তেমনই থাকবে। অন্য হরফে লেখা থাকলে AI ঠিকমতো নাও বলতে পারে।",
+    setupAgain: "সেটআপ আবার দেখুন",
+  },
+
   setup: {
     step: (at, of) => `${number(of)}টা ধাপের ${number(at)} নম্বর`,
     later: "পরে শেষ করব",
@@ -536,9 +569,8 @@ export const bn: Words = {
   setupName: {
     title: "ওঁরা আপনাকে কী বলে ডাকেন?",
     label: "আপনার নাম, বাড়ির লোক যেভাবে বলেন",
-    hint: (examples) =>
-      `কলে এই নামটা বলা হয়। কল যে ভাষায়, সেই ভাষার হরফে লিখলে সবচেয়ে ভালো শোনায়: ${examples}।`,
-    example: (name, language) => `${language} হলে [${name}]`,
+    hint: (like) =>
+      `কলে এই নামটা বলা হয়। কল যে ভাষায়, সেই ভাষার হরফে লিখলে সবচেয়ে ভালো শোনায়, যেমন [${like}]।`,
     madeUp: "বানানো নাম দিলেও চলবে।",
     player: "কল যেভাবে শুরু হয়",
     hear: "কেমন শোনায়, শুনুন",

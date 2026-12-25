@@ -38,8 +38,8 @@ const KEPT: [string, string][] = [
     "A random key that opens your space. The database holds only a scrambled form of it. There are no ads and no trackers.",
   ],
   [
-    "One note in your browser, if you choose Bengali",
-    "It says to show the screens in Bengali next time. It stays after your space closes, until you choose English, delete everything or clear your browser’s data for this site.",
+    "One note in your browser, if you choose a language other than English",
+    "It says which language to show the screens in next time. It stays after your space closes, until you choose English, delete everything or clear your browser’s data for this site.",
   ],
 ];
 
@@ -151,7 +151,7 @@ export default function PrivacyPage() {
               My voice
             </Link>{" "}
             and choose “Delete everything about me”. Your voices are deleted at Sarvam too, and this
-            browser forgets that you chose Bengali.
+            browser forgets which language you chose.
           </li>
           <li>
             <b className="font-semibold">One voice:</b> delete it in My voice.

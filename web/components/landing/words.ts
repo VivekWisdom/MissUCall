@@ -1,10 +1,10 @@
-import { WORDS } from "@/lib/words";
+import { en } from "@/lib/words/en";
 
 /** What the landing page says. Every promise here is held in code and has a test. */
 
-/** "Hindi, English and Bengali". */
+/** "Hindi, English, Bengali" and so on. */
 export const callLanguages = new Intl.ListFormat("en-GB").format(
-  Object.values(WORDS.en.callLanguages),
+  Object.values(en.callLanguages),
 );
 
 export const STEPS: [string, string][] = [
@@ -62,8 +62,8 @@ export const NOT_YET: [string, string][] = [
     "You send them the link, and it works for an hour. There is no phone line yet.",
   ],
   [
-    `Calls are only in ${callLanguages}.`,
-    "Bengali is new, and no fluent speaker has checked it yet. More languages are planned.",
+    "Most of the languages are new.",
+    "No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. Recap notes are always in English.",
   ],
   ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
   [
@@ -87,7 +87,7 @@ export const SARVAM: [string, string][] = [
   ["Instant Voice Cloning", "Speaks the opening in your voice, and nothing else."],
   [
     "Saaras v4",
-    "Hears what they say in Hindi, English or Bengali, even when Hindi and English are mixed. Also checks your spoken consent before a voice is copied.",
+    "Hears what they say in 11 languages, even when Hindi and English are mixed. Also checks your spoken consent before a voice is copied.",
   ],
   [
     "Prism",

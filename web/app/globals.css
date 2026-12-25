@@ -1,6 +1,16 @@
 @import "tailwindcss";
 
 :root {
+  /* For the scripts that the first font in a list lacks. */
+  --font-scripts:
+    var(--font-bengali),
+    var(--font-tamil),
+    var(--font-telugu),
+    var(--font-kannada),
+    var(--font-malayalam),
+    var(--font-gujarati),
+    var(--font-gurmukhi),
+    var(--font-odia);
   --background: #fdf8f1;
   --foreground: #2b211b;
   --muted: #6b5c51;
@@ -14,22 +24,37 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-danger: var(--danger);
-  --font-sans: var(--font-mukta), var(--font-bengali);
-  --font-display: var(--font-baloo), var(--font-bengali);
+  --font-sans: var(--font-mukta), var(--font-scripts);
+  --font-display: var(--font-baloo), var(--font-scripts);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-mukta), var(--font-bengali), sans-serif;
+  font-family: var(--font-mukta), var(--font-scripts), sans-serif;
 }
 
 @layer base {
   h1,
   h2,
   h3 {
-    font-family: var(--font-baloo), var(--font-bengali), sans-serif;
+    font-family: var(--font-baloo), var(--font-scripts), sans-serif;
   }
+}
+
+/* `Small` writes a word in every language. Only the one its screen is in shows. */
+[data-only="en"]:not([data-screens="en"] *),
+[data-only="hi"]:not([data-screens="hi"] *),
+[data-only="bn"]:not([data-screens="bn"] *),
+[data-only="ta"]:not([data-screens="ta"] *),
+[data-only="te"]:not([data-screens="te"] *),
+[data-only="kn"]:not([data-screens="kn"] *),
+[data-only="ml"]:not([data-screens="ml"] *),
+[data-only="mr"]:not([data-screens="mr"] *),
+[data-only="gu"]:not([data-screens="gu"] *),
+[data-only="pa"]:not([data-screens="pa"] *),
+[data-only="or"]:not([data-screens="or"] *) {
+  display: none;
 }
 
 /* The opening of the logo starts from nothing. If its script never runs, it just appears. */

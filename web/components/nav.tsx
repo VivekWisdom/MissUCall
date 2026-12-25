@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Both } from "./screens";
+import { Small } from "./screens";
 
 const TABS = [
   { href: "/", name: "today" },
   { href: "/people", name: "people" },
   { href: "/voice", name: "voice" },
+  { href: "/settings", name: "settings" },
 ] as const;
 
 export function Nav() {
@@ -22,11 +23,11 @@ export function Nav() {
               <Link
                 href={href}
                 aria-current={here ? "page" : undefined}
-                className={`flex min-h-16 items-center justify-center border-t-4 text-xl font-semibold focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-foreground ${
+                className={`flex min-h-16 items-center justify-center border-t-4 px-1 text-center text-lg leading-tight font-semibold focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-foreground ${
                   here ? "border-accent text-accent" : "border-transparent text-muted"
                 }`}
               >
-                <Both text={(t) => t.nav[name]} />
+                <Small word={name} />
               </Link>
             </li>
           );
