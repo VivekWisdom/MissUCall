@@ -1,15 +1,19 @@
 # Progress
 
-**Now:** M0 to M5, M7, M8 and M10 to M12 are online at https://missucall.vercel.app. M16 part 1, recaps in the user's language, is built but not online. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
+**Now:** M0 to M5, M7, M8 and M10 to M12 are online at https://missucall.vercel.app. M16 part 1, recaps in the user's language, is online too. M16 part 2, live translation, and the film on the landing page are built but not online. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
-**Next, in this order, each after a go-ahead** (see `docs/plan.md`): M16 part 2, live translation; M9, Google sign-in. **Later:** M6 contacts, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls.
+**Next, in this order, each after a go-ahead** (see `docs/plan.md`): M9, Google sign-in; M17, a calendar with reminders by voice. **Later:** M6 contacts, M13 a trial of Sarvam Voice Agents, M14 outgoing phone calls, M15 incoming phone calls.
 
 ## 26 December
 - **M10 is online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
 - On the public link, a call that joined (Gujarati), a stop request (Odia) and an emergency (Tamil) all worked.
 - **Bug found while checking, and fixed:** Chrome has no Odia dates and showed English ones.
-- **M16 part 1 built, not online.** Notes, the mood reason, the suggested question and "call me at seven" are shown in the language of the user's screens, whatever language the call was in. Each line is checked, and one that fails stays as it was. Translations are kept with the call and deleted with it.
-- Tested against a local copy of the database. The new column isn't on the live one yet, and has to go there before the code.
+- **M16 part 1 is online.** A Tamil call read in Hindi worked on the public link. Notes, the mood reason, the suggested question and "call me at seven" are shown in the language of the user's screens, whatever language the call was in. Each line is checked, and one that fails stays as it was. Translations are kept with the call and deleted with it.
+- **M16 part 2 built, not online: live translation.** It is off until the user switches it on for a person. The AI then stays when they join, tells both of them that it does, and says to each what the other said. In test calls (Bengali and English) the translation was heard 1.5 to 1.9 s after a sentence ended. Nothing from it is kept. A stop, an emergency or a button sends the AI away, and the two stay connected.
+- **Bugs found while checking, and fixed:** after someone sent the AI away, it could stay on the call for 10 seconds or more, because a connection to Sarvam was slow to close. Now it stops listening at once and is gone in about 2 seconds. An emergency line also had to wait for the introduction to end; now it cuts in.
+- M17 planned: a calendar of who to call, with reminders made by voice.
+- Its column `translate_calls` isn't on the live database yet, and has to go there before the code.
+- **A film for "How it works", built, not online.** 95 seconds: the idea, setup at speed, then two real practice calls in Hindi with English text, and the recap. Stock voices and made-up names. The file is in git (`web/public/how-it-works.mp4`), and `scripts/video` makes it again.
 - **Bug found while checking, and fixed:** two backend tests talked to the live database. They changed nothing there. Now no test can reach a real service.
 
 ## 25 December

@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 part 1 is built but not online. M6, M9, M13 to M15 and M16 part 2 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 part 1 is online too. M16 part 2 is built but not online. M6, M9, M13 to M15 and M17 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -311,15 +311,15 @@ This suits M15, a line they can call, better than M14.
 - Caller numbers can be faked, so Jumbo never reads out earlier notes on an incoming call.
 - The user is asked to join, as on outgoing calls. A "stop calling me" said here counts too.
 
-## M16: two languages, one family (part 1 built 26 December)
+## M16: two languages, one family (built 26 December)
 
 They speak Bengali, and the user reads and hears Hindi or English.
 
-**Settings.** There is one language for the user, the one their screens are in, chosen in setup or Settings. Recaps follow it too, so there is no second "language I understand" to set. Each person has a language for calls. For part 2, when the two differ, the app offers to translate, with a switch on the person's page.
+**Settings.** There is one language for the user, the one their screens are in, chosen in setup or Settings. Recaps follow it too, so there is no second "language I understand" to set. Each person has a language for calls. When the two differ, the app offers to translate live, with a switch on the person's page. It is off at first, because many people read English screens and still talk Hindi at home.
 
 **Part 1: everything written (built).** Recaps, messages, mood reasons, suggested questions and "call me at seven" arrive in the user's language. The notes are kept in English, and translated after the privacy checks, so a translation can never bring back something private. Sarvam 105B translates them, because it knows from the relation how to speak about someone. Sarvam Translate does what the person said themselves. Prism and plain code check every line, and one that fails stays in English.
 
-**Part 2: the live call.** When the user joins, the AI stays as an interpreter instead of leaving.
+**Part 2: the live call (built).** When the user joins, the AI stays as an interpreter instead of leaving.
 
 - Each side hears the other's real voice, lower, then the translation in Jumbo's voice. Both also see it as text.
 - **The cloned voice is never used for this.** It speaks only the opening and approved messages.
@@ -328,11 +328,41 @@ They speak Bengali, and the user reads and hears Hindi or English.
 - With the same language on both sides, nothing changes: the AI leaves.
 - Off for under 18.
 
-**Measured on 25 December:** Bengali to English took 0.7 s and Bengali to Hindi 1.3 s, and speaking a short line 0.3 s. With the pause that ends a sentence, expect 2 to 3 s behind the speaker (estimate). **Cost:** about ₹4 a minute (estimate), because both sides are heard, translated and spoken.
+**Measured on 26 December:** 105B translates a sentence in about 0.2 s, against 0.6 s for Sarvam Translate, which steps in when 105B fails. In test calls the translation was heard 1.5 to 1.9 s after the sentence ended. **Cost:** about ₹4 a minute (estimate), because both sides are heard, translated and spoken.
 
 **Risks:** the echo of the interpreter being translated again, two people talking at once, and guesses about gender. In the test, Sarvam gave a speaker of unknown gender the feminine form in Hindi.
 
 **Checks:** a live call between two synthetic people in different languages, a stop request and an emergency during translation, proof that nothing from it reaches the database, and that a same-language call still loses the AI.
+
+## M17: a calendar of who to call, filled by voice (planned)
+
+Asked for on 26 December. Today picks one person for now. The calendar shows the days ahead, and the user can add to it by talking.
+
+**The calendar.** A new page, "Calendar", as a list of days, because a month grid is too small on a phone. Each day shows who to call and why. It has three kinds of entry, and only the first is stored as new data:
+
+- **Reminders** the user made: a person, a date, a time, an optional note ("ask about the knee") and an optional repeat (every day, every week).
+- **Times they asked for** on a call ("call me at seven").
+- **Suggestions**, worked out from how often the user wants to talk and the times that suit the person (M11). They look different, and one tap turns one into a reminder.
+
+**Adding one by voice.** The user holds a button and says "remind me to call Mammi on Sunday evening".
+
+- It uses **Sarvam Dictate**, `POST /v2/dictate`, for clips of up to 30 seconds. It returns finished text, and with `output_rules` it also fills in a form as JSON.
+- We send the names of the user's people as its `vocabulary`, and today's date and their time zone in the rules, so that "Sunday" becomes a date.
+- **Nothing is saved from speech alone.** The app shows what it understood in the form, and the user presses Save. Plain code checks the person, the date and the time. A name that matches nobody, or two people, is asked about.
+- The form also works without voice.
+
+**Rules that carry over.** A reminder never calls anyone by itself. It opens the usual screen, so consent, the 9 AM to 8 PM limit and "stop calling me" still decide. Someone who asked for calls to stop drops out of the calendar. The recording isn't kept. Dictation costs money, so it goes through `allow()` with a daily limit.
+
+**How the user is reminded.** In two steps:
+
+1. The entry shows on Today and in the calendar, and "Add to my calendar" gives a file that the phone's own calendar can open and ring for. This needs no permission.
+2. Later, notifications from the website. On an iPhone they work only once the site is on the Home Screen. Writing straight into Google Calendar needs one more Google permission after M9, and Google may have to review the app first (to be checked).
+
+**Work:** a `reminders` table, deleted with the person and the space; `core/reminders.py` for the days ahead; `sarvam/dictate.py`; the page and form in 11 languages; the privacy page.
+
+**Check first:** how well Dictate gets days and times in Hindi, Tamil and Bengali, on a made-up set of sentences. 105B got spoken times wrong in M16. Sarvam's page uses a pre-release SDK for Dictate, so we would call it over plain HTTPS.
+
+**Tests:** a stopped person never appears, a reminder can't skip a calling rule, nothing is saved before the user confirms, and an unknown name is never guessed.
 
 ## Order
 
@@ -351,10 +381,11 @@ They speak Bengali, and the user reads and hears Hindi or English.
 2. M16 part 1, recaps in the user's language.
 3. M16 part 2, live translation.
 4. M9, Google sign-in.
+5. M17, the calendar with reminders by voice. Asked for on 26 December. Better after M9, because a visitor's space lasts three days and a reminder for next week needs an account.
 
 Whatever isn't finished and checked by the end of 27 December stays off for the submission.
 
-**After it:** M6, M13, M14, M15.
+**After it, unless there is time before the 27th ends:** M17. **Then:** M6, M13, M14, M15.
 
 ## How a real person is reached
 

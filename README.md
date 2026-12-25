@@ -2,7 +2,7 @@
 
 Call the ones you miss.
 
-You send someone you love a call link. When they open it, an AI says hello first, in a copy of your voice. If you're both free, it connects you and the AI leaves. If you're busy, an AI companion keeps them company, takes a message, and sends you a recap so that your next call is easy. The aim is more real conversations between people, not more minutes with an AI.
+You send someone you love a call link. When they open it, an AI says hello first, in a copy of your voice. If you're both free, it connects you and the AI leaves. If you're busy, an AI companion keeps them company, takes a message, and sends you a recap so that your next call is easy. If you speak different languages, you can ask the AI to stay and translate. The aim is more real conversations between people, not more minutes with an AI.
 
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
@@ -13,7 +13,7 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 1. You send the person a link, by WhatsApp or any other app. They open it in a browser, with nothing to install, and hear an opening **in a copy of your voice**. It says straight away that it's an AI.
 2. It checks that they're free. If not, it asks for a better time and says goodbye.
 3. You get 25 seconds to join.
-4. **You join:** the AI says one line and leaves the room. It hears nothing after that.
+4. **You join:** the AI says one line and leaves the room. It hears nothing after that. The one exception is live translation, which is off until you switch it on for someone: the AI tells you both that it stays, keeps nothing, and either of you can send it away.
 5. **You don't:** Jumbo takes over. It's an AI with its own voice and says so. It chats, takes messages, and remembers earlier calls. How it talks depends on their age group, and you can have it speak slower or wait longer.
 6. You get a recap: mood and the reason for it, what they shared, what to ask next, and a good time to call.
 

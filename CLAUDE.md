@@ -16,6 +16,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` (`--language ta` and so on for the others; the next two know Hindi, English and Bengali) |
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
+| Make the film again | `scripts/video/record.py <folder>`, `narrate.py <folder>`, `edit.py <folder>`, each with `uv run --project backend --with playwright` (needs the local stack; costs a few Sarvam calls) |
 | Score translated recaps | `uv run --project backend scripts/eval_translation.py` (`--show ta` prints the lines; same limit) |
 | Change the database | `supabase migration new <name> </dev/null`, edit the file, `supabase db push --linked` (without `</dev/null` it waits for input) |
 | Put the last commit online | `scripts/deploy.sh [worker\|web]`. Ask first. Pushing never deploys |
@@ -86,7 +87,10 @@ Each rule needs an automated test.
 - Sample chats (`core/samples.py`) are made up, and the app must always label them.
 - Relations are stored in lower case, because sentences and Jumbo's prompt use them. Capitalise only for display.
 - The landing page (`/welcome`) is what `/` and `/how-it-works` show without the `space` cookie, through `next.config.ts`. Every claim there and on `/privacy` must match the code: when a rule changes, change `components/landing/words.ts` too. The call languages it names come from `callLanguages` in `web/lib/words/en.ts`.
-- `web/public/example-opening.mp3` is the only audio in git: a stock voice and made-up names.
+- `web/public/example-opening.mp3` and `how-it-works.mp4` are the only sound in git: stock voices and made-up names.
+- `scripts/video` makes the film: `record.py` films the app on a local database, `narrate.py` speaks `script.py`, `edit.py` cuts it. The film makes claims too: when a rule or a screen in it changes, film it again.
+- Live translation is the one time the AI stays after the user joins. It is off until the user switches it on for a person (`translate_calls`), and only for adults and two different languages (`wanted()` in `core/interpreter.py`). `ON` there switches it off for everyone.
+- While translating, the companion's session is closed and `worker/interpreter.py` takes over. Each person can hear only their own track. Nothing said is kept, logged or used for a recap. Their words are still checked for a stop or an emergency, and then the AI leaves but the two stay connected. The user's own words are never checked.
 - The product name lives only in `app.config.json`. The logo is drawn from outlines in `web/components/logo/shapes.ts`, so a new name needs a new drawing.
 - The elephant in the logo is Jumbo, the AI. `LogoMark` shows it only while the AI is in the call: use `aiHere`, not the call state alone. Hide the logo when someone may need help.
 - `core/age.py` holds the age groups. They only set where a call starts: speaking slower and waiting longer are saved for each person. The groups in `web/lib/people.ts` must match.
