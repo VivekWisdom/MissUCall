@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M6 is planned, not started. Docs checked the same day.
+Status: M0 to M5 and M7 built, 25 December 2026, and online at https://missucall.vercel.app. M6, M8 and M9 are planned, not started. Docs checked the same day.
 
 ## Transport
 
@@ -143,9 +143,53 @@ Why the added steps:
 - The practice call and voice count towards the visitor's daily limits.
 - Tests: skipping everything still leaves a working app, setup resumes where it stopped, a voice still needs both consents, and a person still needs consent.
 
+## M8: landing page (planned)
+
+What someone sees at `/` before they have a space. Anyone with a space still goes straight to Today, and can reach this page from a link.
+
+1. **What it is,** in one line, with "Try it".
+2. **How a call goes,** with both endings: you join and the AI leaves, or Meera chats and sends a recap.
+3. **What the other person needs:** no app and no account. They open a link you send them. This is the first thing people ask.
+4. **See and hear it:** an example recap and an opening in an AI voice, both labelled as made up.
+5. **The promises:** it always says it's an AI, it asks for consent, "stop calling me" works, private things stay private, and a mood note uses only their words.
+6. **What doesn't work yet,** in plain words.
+7. **What each Sarvam model does.** `/how-it-works` moves in here.
+8. **Privacy page:** what is kept, for how long, who handles it and how to delete it. M9 needs this too, because Google's sign-in screen links to it.
+
+Also a title, description and picture for when the link is shared. The page must load fast and work without a microphone.
+
+**Checks:** it reads well on a phone, "Try it" starts setup, someone with a space skips it, and it claims nothing the app can't do.
+
+## M9: sign in to come back (planned)
+
+The brief ruled out login. The user has since asked for it, so that people can come back to their space.
+
+- **Optional.** "Try it" still works with no login. After setup, the app offers "Keep my space", because by then there is something worth keeping.
+- **Google sign-in through Supabase Auth first.** An email code can follow. Supabase's own email service sends only to the project's team, 2 an hour, so email needs a separate mail provider.
+- **Signing in keeps the space they already have.** Its three-day limit goes. Signing in on another device opens the same space.
+- **If that device already has a different trial space,** the saved one opens and the trial one expires as usual. They are told first.
+- **The database stays closed to browsers.** The API checks the sign-in, then sets the same httpOnly cookie as today.
+- **Daily limits stay.** The code now treats any space without an end date as the owner's, with no limits. "Owner" must become its own field before any space is kept.
+- **Only the sign-in ID goes in our tables,** not the email address. Supabase Auth holds that.
+- **Deleting everything** also deletes the sign-in account and the voice at Sarvam. A kept space unused for 90 days is deleted, with a warning in the app (proposed).
+
+**Needed from the user:** a Google Cloud sign-in client, with its keys entered in Supabase. Showing the app's name and logo on Google's screen needs a check by Google that may take a few business days. Without it the screen shows the Supabase address.
+
+**Checks:** nobody can open another person's space, a signed-in visitor still has limits, signing out closes the space on that device, and deleting leaves nothing behind.
+
+## How a real person is reached
+
+Today the user sends the call link themselves, and the person opens it in a browser. The link works for an hour. Nothing makes their phone ring.
+
+| Option | What it takes | Drawback |
+|---|---|---|
+| Share the link by WhatsApp or SMS from the phone's own share menu | A button | They still have to tap it |
+| Notifications from the website | The person sets it up once. An iPhone needs the site on its Home Screen | Hard for older relatives |
+| A real phone call | A paid number from a provider such as Plivo, and keeping Indian calls inside India. LiveKit's own numbers are US only | Costs money, and phone sound is harder to understand |
+
 ## Later
 
-After M7, and only with a go-ahead, in this order:
+Only with a go-ahead, in this order:
 
 1. **Family messages:** the user approves a message, it plays in their cloned voice, and the person replies by talking.
 2. **A phone line,** so that calls ring a real phone. It needs a paid number.

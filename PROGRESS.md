@@ -2,7 +2,7 @@
 
 **Now:** the app is online at https://missucall.vercel.app, and M7, first-time setup, is built. Next needs a go-ahead.
 
-**Planned, not started** (see `docs/plan.md`): M6, contact sync from a phone. Family messages, the phone line and Sarvam Translate moved to "Later", after M7.
+**Planned, not started** (see `docs/plan.md`): M6, contact sync from a phone; M8, a landing page; M9, sign in to come back. Family messages, the phone line and Sarvam Translate moved to "Later", after M7.
 
 ## 25 December
 - Repo, web app, Python package and Supabase config set up. Vercel project created, with nothing deployed.
@@ -24,6 +24,7 @@
 - Vercel deployed the website by itself on a push, shortly before the go-ahead. That is now off: only `scripts/deploy.sh` deploys.
 - **M7 built.** Setup opens by itself in a new space: how it works, what is kept, name, sound check, voice, people, a practice call, ready. Every step can be skipped, and Today offers a way back.
 - **Bug found while checking M7, and fixed:** if someone hung up before saying anything to Meera, the page said "Writing your recap…" for a minute.
+- **M7 is online,** and the user has tried the app on their phone.
 - The relation is now a dropdown, with wife, husband, daughter, son and more.
 
 ## Measured with synthetic callers in a quiet setting
@@ -46,7 +47,7 @@
 - There is no login. A space belongs to one browser's cookie, so clearing cookies loses it. The owner gets in with a private code.
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
 - The daily clean-up works when called, but hasn't been seen running on its schedule yet.
-- Setup hasn't been tried on a real phone.
+- A real person's phone doesn't ring. The user has to send them the call link, which works for an hour. Some wording in the app suggests otherwise.
 - Calls are in Hindi only.
 - Deleting a real person and adding them again also clears their "stop calling me". Nothing identifies them until there is a phone number (planned in M6).
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.
