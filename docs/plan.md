@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7, M8, M10, M11 and M12 built, 26 December 2026. Online at https://missucall.vercel.app. M16 is online too. M6, M13 to M15 and M17 to M19 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12 and M16 are online at https://missucall.vercel.app, 26 December 2026. M17 and M18 are being built together. M6, M13 to M15, M19 and M20 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -417,6 +417,39 @@ The user photographs a handwritten letter, a note or a family recipe. It becomes
 
 **Tests:** nothing is saved before Save, a refused paper is not kept, the photo is not kept, and deleting removes the text.
 
+## M20: apps for Android and iPhone (planned)
+
+Asked for on 26 December. Not before the deadline.
+
+**Recommendation: one cross-platform app, made with React Native and Expo.** Not two native apps, and not the website in a wrapper.
+
+The reason to have an app is that **their phone can ring**. Today they have to tap a link. On an iPhone that needs Apple's CallKit and a special kind of push message, and on Android its Telecom library.
+
+| Way | For | Against |
+|---|---|---|
+| **React Native with Expo** | One codebase for both. LiveKit has a React Native SDK. A community module, `expo-callkit-telecom`, covers ringing on both and works with LiveKit's. The rules, texts and API stay as they are | The screens are built again. The ringing module is young and made by one author, so test it first |
+| Two native apps (Swift and Kotlin) | Most control over ringing | Everything twice, for a team of one |
+| The website in a wrapper (Capacitor) | Fastest, reuses the screens | We found no ready plugin for ringing. Apple refuses apps that are only a repackaged website (guideline 4.2) |
+
+**In this order:**
+
+1. **The website on the Home Screen,** with notifications. Needs no store. On an iPhone, notifications work only after it is added there.
+2. **A trial of ringing** on one iPhone and one Android phone: locked, in another app, and in silent mode. If this fails, stop.
+3. **The app for the person who is called.** It only rings, connects and has "stop calling me". This is where an app helps most.
+4. The user's screens in the same app.
+
+**Rules that carry over.** Consent, 9 AM to 8 PM and "stop calling me" are decided on our server before a phone rings. The app must not ring for anything else. The opening still says that it is an AI.
+
+**What the stores ask for**
+
+- Both need a developer account, which costs money, so ask first. Check the price then.
+- **Apple:** an app with Google sign-in must also offer a login that protects privacy, such as Sign in with Apple (4.8). It needs a privacy policy with a way to delete data (5.1.1), so the privacy page needs its contact address first. Every such push must show as a call at once.
+- **Google Play:** a personal account made after 13 November 2023 needs a closed test with at least 12 testers for 14 days in a row before the app can go public.
+
+**Goes with:** M6 (contacts, to invite people) and M14 (phone calls, for people without the app).
+
+Sources, read on 26 December: Apple's App Review Guidelines, Google Play's testing requirements, and LiveKit's community forum. What the ringing module can do is its author's word, not tested by us.
+
 ## Order
 
 **Before the deadline (29 December):**
@@ -438,14 +471,14 @@ The user photographs a handwritten letter, a note or a family recipe. It becomes
 **Agreed on 26 December, for the 26th and 27th, one at a time:**
 
 1. Times and numbers in live translation. **Built.**
-2. M9, Google sign-in.
-3. M18, the small version, with Dictate and Token Factory.
+2. M9, Google sign-in. **Built.**
+3. M17 and M18 together: the calendar with reminders by voice, and "This month", on one page.
 4. M19, a letter from home, with Document AI.
 5. If there is time: try `sarvam-105b-conversations` for Jumbo's side of the chat, and switch only if it scores at least as well.
 
 Whatever isn't finished and checked by the end of 27 December stays off for the submission.
 
-**After it:** M17, the calendar with reminders by voice. Then M15 and M14 on Sarvam Voice Agents (M13), and M6.
+**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, and M20, the apps for Android and iPhone.
 
 ## How a real person is reached
 
