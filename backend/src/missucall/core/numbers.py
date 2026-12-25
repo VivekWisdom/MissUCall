@@ -343,6 +343,30 @@ def names_part_of_day(text: str, language: Language) -> bool:
     return bool(re.search(names, _same_letters(text).casefold()))
 
 
+# "Half past", "quarter to" and so on, which can stand between the part of the day and the hour.
+_PARTLY = "साढ़|साडे|पौन|पावण|सवा|সাড়ে|পৌনে|সোয়া|સાડા|પોણા|સવા|ਸਾਢ|ਪੌਣ|ਸਵਾ|ସାଢ|ପୌଣ|ସୱା"
+
+
+def without_added_part(original: str, text: str, source: Language, target: Language) -> str:
+    """Takes out a part of the day next to a time when nobody said it. Models like to add one.
+
+    Elsewhere it stays: in Hindi, dinner is "the night's food".
+    """
+    if not found_in(in_digits(original, source)) or names_part_of_day(original, source):
+        return text
+    text = _same_letters(text)
+    if target is Language.ENGLISH:
+        parts = "morning|afternoon|evening|night"
+        added = (
+            rf"(?<=\d) ?(?:[ap]\.?m\b|(?:in the|at) (?:{parts})\b|tonight\b)"
+            rf"| (?:{parts})(?= at \d)"
+        )
+    else:
+        names = _same_letters(_PARTS[target])
+        added = rf"(?<!\S)(?:{names})[^\s\d,।.?!]*\s+(?=\d|{_same_letters(_PARTLY)})"
+    return re.sub(added, "", text, flags=re.IGNORECASE)
+
+
 def survive(
     original: str, text: str, source: Language, target: Language, *, strict: bool = True
 ) -> bool:
@@ -357,5 +381,5 @@ def survive(
         return False
     if not before or (not after and not strict):
         return True
-    added = names_part_of_day(text, target) and not names_part_of_day(original, source)
-    return before == after and not added
+    same = without_added_part(original, text, source, target) == _same_letters(text)
+    return before == after and same

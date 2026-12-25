@@ -221,6 +221,7 @@ async def live(
     for ask in (chat, translator):
         try:
             text = " ".join((await asyncio.wait_for(ask(), LIVE_SECONDS)).split())
+            text = numbers.without_added_part(said, text, source, target)
         except (ApiError, httpx.HTTPError, TimeoutError) as error:
             logger.warning("live translation failed (%s)", type(error).__name__)
             continue

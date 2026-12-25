@@ -128,3 +128,43 @@ def test_a_kept_number_passes(source, said, target, text):
 def test_a_note_may_have_its_number_in_words():
     assert survive("Turned 72 on Monday.", "सोमवार को बहत्तर साल की हुईं।", EN, HI, strict=False)
     assert not survive("Turned 72.", "27 साल की हुईं।", EN, HI, strict=False)
+
+
+@pytest.mark.parametrize(
+    ("said", "source", "text", "target", "wanted"),
+    [
+        (
+            "Come on Monday at 10:30.",
+            EN,
+            "திங்கட்கிழமை காலை 10:30 மணிக்கு வாங்க.",
+            Language.TAMIL,
+            "திங்கட்கிழமை 10:30 மணிக்கு வாங்க.",
+        ),
+        (
+            "Come on Monday at 10:30.",
+            EN,
+            "सोमवारी सकाळी साडे दहा वाजता या.",
+            Language.MARATHI,
+            "सोमवारी साडे दहा वाजता या.",
+        ),
+        (
+            "सोमवार को 10:30 बजे आना।",
+            HI,
+            "Come on Monday at 10:30 AM.",
+            EN,
+            "Come on Monday at 10:30.",
+        ),
+        ("कल 8 बजे आना।", HI, "Come at 8 in the morning.", EN, "Come at 8."),
+        ("Come at 8.", EN, "সকাল ৮টায় এসো।", Language.BENGALI, "৮টায় এসো।"),
+        ("सोमवार को 8 बजे आना।", HI, "Come Monday morning at 8.", EN, "Come Monday at 8."),
+        ("Dinner is at 8.", EN, "रात का खाना 8 बजे है।", HI, "रात का खाना 8 बजे है।"),
+        ("Dinner is at 8.", EN, "রাতের খাবার ৮টায়।", Language.BENGALI, "রাতের খাবার ৮টায়।"),
+        # They said it themselves, or there is no time in it: nothing is taken out.
+        ("सुबह 8 बजे आना।", HI, "Come at 8 AM.", EN, "Come at 8 AM."),
+        ("नमस्ते!", HI, "Good evening!", EN, "Good evening!"),
+        ("I am at home at 7.", EN, "मैं 7 बजे घर पर हूँ।", HI, "मैं 7 बजे घर पर हूँ।"),
+    ],
+)
+def test_a_time_of_day_that_nobody_said_is_taken_out(said, source, text, target, wanted):
+    assert numbers.without_added_part(said, text, source, target) == wanted
+    assert numbers.survive(said, wanted, source, target)
