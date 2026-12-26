@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from .. import store
-from ..core.week import DAYS, Caller, Change, Free, Kind, Line
+from ..core.week import DAYS, Caller, Change, Free, Kind, Line, Part, Plan
 
 SESSIONS_KEPT = timedelta(days=1)  # at Sarvam
 PLANS_KEPT = timedelta(days=30)  # long enough for last week's pairs
@@ -33,6 +33,9 @@ class SavedPlan:
     left_out: tuple[int, ...]
     reminders: tuple[int, ...]
     session_id: str | None
+    unmet: tuple[int, ...] = ()  # changes that couldn't be followed everywhere, by number
+    fresh: bool = False  # made anew, not from the plan in use
+    earlier: tuple[Line, ...] = ()  # what is left of the plan before it, until this one starts
 
 
 # --- circles
@@ -101,6 +104,60 @@ async def forget_circle(circle_id: int) -> None:
 # --- plans
 
 
+def _write_change(one: Change) -> dict:
+    return {
+        "until": one.until and one.until.isoformat(),
+        "person_id": one.person_id,
+        "caller": one.caller,
+        "days": [day.isoformat() for day in one.days],
+        "part": one.part,
+        "to": one.to,
+    }
+
+
+def _change(one: dict) -> Change:
+    """Those saved before 27 December 2026 have only the first three."""
+    return Change(
+        until=date.fromisoformat(one["until"]) if one["until"] else None,
+        person_id=one["person_id"],
+        caller=one["caller"],
+        days=tuple(date.fromisoformat(day) for day in one.get("days") or []),
+        part=Part(one["part"]) if one.get("part") else None,
+        to=one.get("to"),
+    )
+
+
+def _write_line(one: Line) -> dict:
+    return {
+        "person_id": one.person_id,
+        "caller": one.caller,
+        "day": one.day.isoformat(),
+        "at": one.at.isoformat() if one.at else None,
+        "ask": one.ask,
+    }
+
+
+def _line(one: dict) -> Line:
+    return Line(
+        one["person_id"],
+        one["caller"],
+        date.fromisoformat(one["day"]),
+        datetime.fromisoformat(one["at"]) if one["at"] else None,
+        one["ask"],
+    )
+
+
+def _kept(plan: SavedPlan) -> dict:
+    """The column `lines`, which holds more than the calls."""
+    return {
+        "calls": [_write_line(one) for one in plan.lines],
+        "left_out": list(plan.left_out),
+        "unmet": list(plan.unmet),
+        "fresh": plan.fresh,
+        "earlier": [_write_line(one) for one in plan.earlier],
+    }
+
+
 def _plan(row: dict) -> SavedPlan:
     kept = row["lines"]
     return SavedPlan(
@@ -109,23 +166,14 @@ def _plan(row: dict) -> SavedPlan:
         in_use=row["in_use"],
         starts=date.fromisoformat(row["starts"]),
         timezone=row["timezone"],
-        changes=tuple(
-            Change(date.fromisoformat(one["until"]), one["person_id"], one["caller"])
-            for one in row["changes"]
-        ),
-        lines=tuple(
-            Line(
-                one["person_id"],
-                one["caller"],
-                date.fromisoformat(one["day"]),
-                datetime.fromisoformat(one["at"]) if one["at"] else None,
-                one["ask"],
-            )
-            for one in kept["calls"]
-        ),
+        changes=tuple(_change(one) for one in row["changes"]),
+        lines=tuple(_line(one) for one in kept["calls"]),
         left_out=tuple(kept["left_out"]),
         reminders=tuple(row["reminders"]),
         session_id=row["session_id"],
+        unmet=tuple(kept.get("unmet") or []),
+        fresh=kept.get("fresh", False),
+        earlier=tuple(_line(one) for one in kept.get("earlier") or []),
     )
 
 
@@ -143,9 +191,10 @@ async def save_draft(
     starts: date,
     timezone: str,
     changes: tuple[Change, ...],
-    lines: tuple[Line, ...],
-    left_out: tuple[int, ...],
+    plan: Plan,
     session_id: str | None,
+    *,
+    fresh: bool = False,
 ) -> SavedPlan:
     """There is one at most, so it takes the place of the last."""
     row = {
@@ -153,22 +202,13 @@ async def save_draft(
         "in_use": False,
         "starts": starts.isoformat(),
         "timezone": timezone,
-        "changes": [
-            {"until": one.until.isoformat(), "person_id": one.person_id, "caller": one.caller}
-            for one in changes
-        ],
+        "changes": [_write_change(one) for one in changes],
         "lines": {
-            "calls": [
-                {
-                    "person_id": one.person_id,
-                    "caller": one.caller,
-                    "day": one.day.isoformat(),
-                    "at": one.at.isoformat() if one.at else None,
-                    "ask": one.ask,
-                }
-                for one in lines
-            ],
-            "left_out": list(left_out),
+            "calls": [_write_line(one) for one in plan.lines],
+            "left_out": list(plan.left_out),
+            "unmet": list(plan.unmet),
+            "fresh": fresh,
+            "earlier": [],
         },
         "session_id": session_id,
         "created_at": store._now(),
@@ -182,10 +222,15 @@ def _draft_of(circle_id: int) -> dict:
 
 
 async def use(plan: SavedPlan, reminders: list[int]) -> None:
-    """In place of the one that was in use."""
+    """In place of the one that was in use. `plan` has the lines as they are now."""
     old = {"circle_id": f"eq.{plan.circle_id}", "in_use": "is.true"}
     await store._send("DELETE", "week_plans", params=old)
-    row = {"in_use": True, "reminders": reminders, "session_id": None}
+    row = {"in_use": True, "reminders": reminders, "session_id": None, "lines": _kept(plan)}
+    await store._send("PATCH", "week_plans", params={"id": f"eq.{plan.id}"}, json=row)
+
+
+async def change_lines(plan: SavedPlan) -> None:
+    row = {"lines": _kept(plan)}
     await store._send("PATCH", "week_plans", params={"id": f"eq.{plan.id}"}, json=row)
 
 
@@ -204,9 +249,13 @@ async def old_sessions() -> list[tuple[UUID, str]]:
     return [(UUID(row["id"]), row["session_id"]) for row in rows]
 
 
-async def session_is_gone(plan_id: UUID) -> None:
+async def set_session(plan_id: UUID, session_id: str | None) -> None:
     params = {"id": f"eq.{plan_id}"}
-    await store._send("PATCH", "week_plans", params=params, json={"session_id": None})
+    await store._send("PATCH", "week_plans", params=params, json={"session_id": session_id})
+
+
+async def session_is_gone(plan_id: UUID) -> None:
+    await set_session(plan_id, None)
 
 
 async def forget_old_plans() -> None:

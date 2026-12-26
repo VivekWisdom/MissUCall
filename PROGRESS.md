@@ -4,7 +4,17 @@
 
 **Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
 
+**Built, not online:** the second version of the week plan, on the branch `week-plan`. The whole plan shows in the calendar, and a change can be said in your own words.
+
 **Built but not in use:** messages in your own voice, the week plan's agent, and the phone line for everyone (M32) are switched off. The new Android app (0.2.0) is built and can be installed. The user tried it on 26 December and was satisfied; which steps of the list in `mobile/README.md` were covered isn't written down.
+
+## 27 December
+- **Week plan, second version: built, not online.** No change to the database.
+  - "Use this plan" fills the calendar: your calls as reminders, the others' turns in a lighter style. It opens on the first planned day and says what was added.
+  - "Change something" also takes a sentence, typed or spoken. The agent in Sarvam's Cowork turns it into changes, and code makes the plan. It is off without `PLAN_AGENT_ID`: then only the buttons show.
+  - Checked: 2,053 backend tests and 81 web tests pass. In a real browser at 360×740 in all 11 languages, on a made-up database and with a stand-in for the agent: a plan, a change, each question, using it, and the calendar.
+  - Bugs found while checking, and fixed: "I" and "my" were taken for a relative in Bengali, Kannada, Malayalam and Gujarati, so "I can't on Saturday" became "Mammi can't". One caller could get two calls at the same time. The calendar suggested calling someone on a day when another person had that turn. Sarvam's package made our server start half as slowly again, even with the agent off.
+  - Not proven: the agent in the live app. At Sarvam it has its new job since 27 December, without Web Search and the file skills. On 34 made-up sentences it was tuned on it got all right, and on 31 others 29: one mix-up of who calls for whom, which code now refuses, and one time without an answer. A sentence takes it about 8 seconds. No fluent speaker has read the new texts, or the test sentences outside Hindi and English. Not tried on a real phone, with a screen reader, or with a real microphone.
 
 ## 26 December
 - **A greeting on Today, and who is signed in on Settings. Online since 26 December,** together with the reviewed texts in ten Indian languages, also in the call worker. The new emergency lines there, with 112 said digit by digit, have not been listened to, and no call has gone through this version yet. The phone app needs a new build for its own new texts. Jumbo waves and says hello by name when the app is opened, and petals fall after signing in. Never beside an emergency, and still for people who asked for less motion. After a Google sign-in the first name replaces the made-up one, but never a name they typed. The sign-in text and the privacy page say so. Checked in a browser at 360 px in all 11 languages with a made-up API. Seen on the live site as a new visitor. Not proven: the name from a real Google account, and the phone app. No fluent speaker has read the new texts.
@@ -17,7 +27,7 @@
   - No recap or spoken number was scored, because that costs credits. `scripts/eval_spoken_numbers.py` ran only with pretend answers.
   - No alert to the owner has reached a real browser.
 - **M27 is online, in part:** messages in your own voice (switched off), a week plan for family and friends, and the memory card. Not proven:
-  - The voice has not spoken a message, and the planning agent works at Sarvam since 26 December but found no better plan than our own code, so it stays off (`docs/plan.md`, M27). Two mistakes in our code for it were found and fixed; they are not online, and nothing online uses them.
+  - The voice has not spoken a message, and the planning agent works at Sarvam since 26 December but found no better plan than our own code, so it stays off. It has a new job since 27 December, see above.
   - Not tried: a real iPhone or Android phone, its share menu, or Safari's rule about sound.
 - **M31, the server and web part, is online.** Two accounts connect and ring each other, with own hours, and the user's own phones ring for a call or for help. Not proven:
   - Jumbo's message mode has not been heard or scored in any language.

@@ -28,6 +28,7 @@ class Kind(StrEnum):
     MESSAGE = "message"  # a message spoken in the user's voice, for them to hear and approve
     HEARD = "heard"  # that message played to the person who got it, or their answer written down
     PLAN = "plan"  # a week shared out between callers
+    CHANGE = "change"  # a change to that week in the user's own words. The agent costs credits
     LINE = "line"  # a call to the shared phone number
     RING_OUT = "ring_out"  # Jumbo ringing an ordinary phone
 
@@ -54,6 +55,7 @@ _A_DAY = {
     Kind.MESSAGE: (10, 100),
     Kind.HEARD: (30, 300),
     Kind.PLAN: (20, 300),
+    Kind.CHANGE: (20, 200),
     Kind.LINE: (10, 50),  # ₹3.70 or more for each
     Kind.RING_OUT: (2, 10),  # for the owner too: India's rules count these as automated calls
 }

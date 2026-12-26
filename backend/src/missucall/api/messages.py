@@ -159,7 +159,7 @@ async def write_it_down(request: Request, user: MyUser, person: MyPerson) -> Typ
     from .app import written_down
 
     only_if_on()
-    found = await written_down(user, await said(request), [person])
+    found = await written_down(user, await said(request), [person.name])
     return Typed(text=message.clean(found.text)[: message.LONGEST])
 
 

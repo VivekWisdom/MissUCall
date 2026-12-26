@@ -1,12 +1,11 @@
 """The week's plan: every line is allowed, whoever suggested it, and the agent learns no names."""
 
 import asyncio
-import json
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from itertools import combinations
 from uuid import uuid4
 
-import httpx
 import pytest
 
 from missucall import store
@@ -58,6 +57,16 @@ def at(day, hour, minute=0):
 
 
 GOOD = Line(1, "you", SUNDAY, at(27, 18))
+
+
+def test_nobody_has_two_calls_at_the_same_time():
+    others = [replace(KAMLA, id=n, availability=times("10:00", "12:00")) for n in (1, 2, 3)]
+    alone = replace(YOU, free=(free("08:00", "22:00", days=[6]),))  # only on Sunday
+    plan = week.make(about(people=tuple(others), callers=(alone,)))
+    assert [line.at for line in plan.lines] == [at(27, 10), at(27, 10, 30), at(27, 11)]
+    # With no room for another it is still planned, rather than left out.
+    short = [replace(one, availability=times("10:00", "10:30")) for one in others]
+    assert len(week.make(about(people=tuple(short), callers=(alone,))).lines) == 3
 
 
 # --- one line
@@ -166,14 +175,6 @@ def test_a_caller_in_another_country_is_planned_by_their_own_clock():
     assert week.why_not(about(people=(morning,), callers=(far,)), line) is None
 
 
-def test_a_plan_is_judged_by_the_rules_that_made_it():
-    shared = replace(UNEVEN.lines[1], caller="c1")
-    late = replace(shared, day=SUNDAY + timedelta(days=5), at=at(31, 18) + timedelta(days=1))
-    good = week.cost(TWICE, [GOOD, shared])
-    assert good < week.cost(TWICE, UNEVEN.lines) < week.cost(TWICE, [GOOD, late])
-    assert week.cost(TWICE, []) == 0  # so the number of calls has to be compared as well
-
-
 def test_with_nobody_free_there_is_no_plan():
     busy = replace(YOU, free=(free("02:00", "03:00"),))
     plan = week.make(about(callers=(busy,)))
@@ -201,212 +202,111 @@ def test_the_questions_are_the_ones_in_the_apps_words():
         assert tuple(row.split(":")[0].strip() for row in block.strip().splitlines()) == keys
 
 
-# --- the agent
+# --- what the user changes
+
+ARJUN = Caller("c2", "Arjun", "Asia/Kolkata", (free("08:00", "22:00"),))
+DAYS = [SUNDAY + timedelta(days=n) for n in range(7)]
+OFTEN = replace(KAMLA, every_days=2)
 
 
-class Agent:
-    """Answers like Sarvam's Managed Agents, as far as its pages describe them."""
-
-    def __init__(self, *turns, delete=200):
-        self.turns, self.delete, self.asked = list(turns), delete, []
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        body = json.loads(request.content) if request.content else None
-        self.asked.append((request.method, request.url.path, body))
-        if request.method == "DELETE":
-            return httpx.Response(self.delete)
-        if request.url.path == "/v1/conversations":
-            return httpx.Response(200, json={"id": "session-1"})
-        if request.url.path == "/v1/responses":
-            return httpx.Response(202, json={"responseId": "r1"})
-        if request.url.path.endswith("/tool-results"):
-            # Not JSON: a stream of the rest of the reply. The status says the same afterwards.
-            return httpx.Response(
-                200, text='data: {"type":"start"}', headers={"content-type": "text/event-stream"}
-            )
-        turn = self.turns[0]
-        if isinstance(turn, Exception):
-            raise turn
-        if request.url.path.endswith("/status") and "structuredOutput" not in turn:
-            return httpx.Response(200, json=self.turns.pop(0))
-        if request.url.path.endswith("/status"):
-            return httpx.Response(200, json={"status": "completed"})
-        return httpx.Response(200, json=turn)
+def calls(plan, caller=None):
+    return [(one.day, one.caller) for one in plan.lines if caller in (None, one.caller)]
 
 
-@pytest.fixture
-def agent(monkeypatch):
-    monkeypatch.setenv("PLAN_AGENT_ID", "agent-1")
-    monkeypatch.setattr(planner, "POLL_SECONDS", 0)
-    real = httpx.AsyncClient
-
-    def use(found: Agent) -> Agent:
-        monkeypatch.setattr(
-            planner.httpx,
-            "AsyncClient",
-            lambda **given: real(transport=httpx.MockTransport(found), **given),
-        )
-        return found
-
-    return use
+def test_no_time_on_given_days_leaves_the_other_days():
+    found = about(callers=(YOU,), changes=(Change(caller="you", days=(DAYS[0], DAYS[2])),))
+    assert week.why_not(found, GOOD) is Problem.CALLER_AWAY
+    assert week.why_not(found, Line(1, "you", DAYS[1], at(28, 18))) is None
+    plan = week.make(replace(found, people=(replace(KAMLA, every_days=1),)))
+    assert {day for day, _ in calls(plan)} == set(DAYS) - {DAYS[0], DAYS[2]}
 
 
-FOUND = about(people=(replace(KAMLA, phone_ending="4321"),))
-MINE = week.make(FOUND)
-# Two calls by one caller, though another is free too.
-TWICE = about(people=(replace(KAMLA, every_days=3),))
-UNEVEN = Plan((GOOD, Line(1, "you", SUNDAY + timedelta(days=3), at(30, 18))))
+def test_a_change_leaves_the_calls_it_is_not_about():
+    found = about(people=(OFTEN, GOPAL), callers=(YOU, ASHA, ARJUN))
+    before = week.make(found).lines
+    after = week.make(replace(found, changes=(Change(DAYS[2], caller="c1"),)), before)
+    stay = [one for one in before if one.caller != "c1" or one.day > DAYS[2]]
+    assert stay
+    assert set(stay) <= set(after.lines)  # the day, the time and the question too
+    assert len(after.lines) == len(before)
+    assert week.make(found, before).lines == before  # nothing changed, so nothing moves
 
 
-def says(day="2026-12-29", when="2026-12-29T12:30Z", who="P1", caller="C2"):
-    return {"person": who, "caller": caller, "day": day, "time": when}
+def test_one_caller_takes_over_the_calls_of_another():
+    found = about(people=(OFTEN,), callers=(YOU, ARJUN))
+    before = week.make(found).lines
+    mine = calls(Plan(before), "you")
+    assert mine
+    all_week = Change(DAYS[-1], caller="you", to="c2")
+    plan = week.make(replace(found, changes=(all_week,)), before)
+    assert calls(plan, "you") == [] and not plan.unmet
+    assert [one.day for one in plan.lines] == [one.day for one in before]
+    one_day = Change(caller="you", days=(mine[0][0],), to="c2")
+    plan = week.make(replace(found, changes=(one_day,)), before)
+    assert calls(plan, "you") == mine[1:]
+    assert (mine[0][0], "c2") in calls(plan)
 
 
-FIRST = says("2026-12-27", "2026-12-27T12:30Z", caller="C1")
-SHARED = [FIRST, says("2026-12-30", "2026-12-30T12:30Z")]  # the second one by the other caller
+def test_taking_over_works_beside_no_time_on_the_same_days():
+    """ "I have exams on Monday, so give mine to Arjun", understood as two changes."""
+    found = about(people=(OFTEN,), callers=(YOU, ARJUN))
+    before = week.make(found).lines
+    day = calls(Plan(before), "you")[0][0]
+    both = (Change(caller="you", days=(day,)), Change(caller="you", days=(day,), to="c2"))
+    plan = week.make(replace(found, changes=both), before)
+    assert (day, "c2") in calls(plan)
 
 
-def improve(found=FOUND, plan=MINE, **given):
-    return asyncio.run(planner.improve(found, plan, **given))
+def test_someone_who_is_never_free_takes_nothing_over_and_we_say_so():
+    night = Caller("c3", "Dev", "Asia/Kolkata", (free("21:00", "23:00"),))
+    found = about(callers=(YOU, night), changes=(Change(DAYS[-1], caller="you", to="c3"),))
+    plan = week.make(found, (GOOD,))
+    assert plan.lines == () and plan.left_out == (1,) and plan.unmet == (0,)
 
 
-def test_the_agent_is_off_without_its_setting(agent, monkeypatch):
-    talks = agent(Agent({"structuredOutput": {"lines": [says()]}}))
-    monkeypatch.delenv("PLAN_AGENT_ID")
-    assert improve() is None
-    assert talks.asked == []
+ANY_TIME = replace(KAMLA, availability=times("09:00", "20:00"))
 
 
-def test_an_earlier_session_never_stays_behind(agent, monkeypatch):
-    talks = agent(Agent())
-    assert improve(plan=Plan(()), session="session-0") is None
-    monkeypatch.delenv("PLAN_AGENT_ID")
-    assert improve(session="session-0") is None
-    assert [each[:2] for each in talks.asked] == [("DELETE", "/v1/conversations/session-0")] * 2
+@pytest.mark.parametrize(("part", "hour"), [("morning", 9), ("afternoon", 12), ("evening", 17)])
+def test_a_wish_picks_the_part_of_the_day(part, hour):
+    wish = Change(DAYS[-1], person_id=1, part=week.Part(part))
+    found = about(people=(ANY_TIME,), callers=(ARJUN,), changes=(wish,))
+    plan = week.make(found, week.make(replace(found, changes=())).lines)
+    assert [one.at for one in plan.lines] == [at(27, hour)] and not plan.unmet
 
 
-def test_a_better_plan_is_used_once_every_line_passed(agent):
-    talks = agent(Agent({"structuredOutput": {"lines": SHARED}}))
-    found = improve(TWICE, UNEVEN)
-    assert found.session_id == "session-1"
-    assert [(line.caller, line.at) for line in found.plan.lines] == [
-        ("you", at(27, 18)),
-        ("c1", at(30, 18)),
+def test_a_wish_never_widens_what_is_allowed():
+    """Her good times are in the evening, so the call stays there and we say so."""
+    wish = Change(DAYS[-1], person_id=1, part=week.Part.MORNING)
+    found = about(changes=(wish,))
+    plan = week.make(found, (GOOD,))
+    assert plan.lines == (replace(GOOD, ask=plan.lines[0].ask),)
+    assert plan.unmet == (0,)
+    for changed in ({"stopped_at": "2026-12-01T10:00:00+00:00"}, {"consent_at": None}):
+        nobody = replace(found, people=(replace(KAMLA, **changed),))
+        assert week.make(nobody, (GOOD,)).lines == ()
+    unknown = replace(ANY_TIME, availability={"usual": [], "once": [], "away": []})
+    [line] = week.make(replace(found, people=(unknown,), callers=(ARJUN,))).lines
+    assert line.at is None  # still nobody's guess
+
+
+def test_every_line_passes_whatever_is_changed():
+    people = (OFTEN, GOPAL, replace(ANY_TIME, id=3, every_days=1))
+    found = about(people=people, callers=(YOU, ASHA, ARJUN))
+    before = week.make(found).lines
+    options = [
+        Change(DAYS[3], person_id=1),
+        Change(caller="c1", days=(DAYS[1], DAYS[4])),
+        Change(DAYS[-1], person_id=3, part=week.Part.EVENING),
+        Change(DAYS[-1], caller="you", to="c1"),
+        Change(caller="c2", days=(DAYS[2],), to="you"),
     ]
-    assert found.plan.lines[0].ask in week.FAMILY_ASKS
-    assert "endUserId" not in json.dumps(talks.asked)
-
-
-@pytest.mark.parametrize(
-    "lines",
-    [
-        # Sarvam's agent did this on 26 December: a call every day for someone due every third.
-        [says(f"2026-12-{day}", f"2026-12-{day}T12:30Z", caller="C1") for day in range(27, 32)],
-        [*SHARED, says("2027-01-02", "2027-01-02T12:30Z", caller="C1")],
-        [FIRST],
-        [FIRST, says("2026-12-30", "2026-12-30T12:30Z", caller="C1")],  # the same as ours
-        [FIRST, says("2027-01-02", "2027-01-02T12:30Z")],  # shared, but three days late
-    ],
-    ids=["every day", "one more", "one less", "the same", "late"],
-)
-def test_a_plan_that_is_no_better_leaves_our_own(agent, lines):
-    talks = agent(Agent({"structuredOutput": {"lines": lines}}))
-    assert improve(TWICE, UNEVEN) is None
-    assert talks.asked[-1][0] == "DELETE"
-
-
-def test_the_plan_may_reach_someone_ours_left_out(agent):
-    """And still nobody else is called more often."""
-    both = about(people=(replace(KAMLA, every_days=7), replace(GOPAL, availability=times())))
-    only = Plan((GOOD,), left_out=(2,))
-    more = says("2026-12-28", "2026-12-28T12:30Z", who="P2")
-    agent(Agent({"structuredOutput": {"lines": [FIRST, more]}}))
-    assert improve(both, only).plan.left_out == ()
-
-
-def test_the_agent_gets_labels_and_never_a_name_or_a_number(agent):
-    talks = agent(Agent({"structuredOutput": {"lines": [says()]}}))
-    child = replace(GOPAL, name="Chintu", is_adult=False)
-    named = about(people=(FOUND.people[0], child))
-    improve(named, week.make(named))
-    sent = json.dumps(talks.asked)
-    for secret in ("Kamla", "Chintu", "Rohan", "Asha", "mother", "4321", "Asia", "P2", "mood"):
-        assert secret not in sent
-    told = json.loads(talks.asked[1][2]["message"]["parts"][0]["text"])
-    assert set(told) == {"week", "people", "callers", "could_be", "plan"}
-    assert told["people"] == {"P1": {"every_days": 7, "days_since_last_talk": None}}
-
-
-@pytest.mark.parametrize(
-    "answer",
-    [
-        {"lines": [says(who="P9")]},
-        {"lines": [says(caller="C9")]},
-        {"lines": [says(when="2026-12-29T18:30Z")]},  # midnight
-        {"lines": [says(when="2026-12-29T12:30")]},  # which clock?
-        {"lines": [says(day="2027-02-01", when=None)]},
-        {"lines": []},
-        {"lines": "P1"},
-        "a plan in words",
-        None,
-    ],
-)
-def test_a_bad_plan_leaves_our_own_and_the_session_is_deleted(agent, answer):
-    talks = agent(Agent({"structuredOutput": answer}))
-    assert improve() is None
-    assert talks.asked[-1][:2] == ("DELETE", "/v1/conversations/session-1")
-
-
-@pytest.mark.parametrize(
-    "turn",
-    [
-        {"status": "failed", "error": {"code": "schema_mismatch"}},
-        {"status": "stopped"},
-        {"status": "requires_action", "requiredActions": []},
-        httpx.ReadTimeout("slow"),
-    ],
-)
-def test_no_answer_leaves_our_own_plan(agent, turn):
-    talks = agent(Agent(turn))
-    assert improve() is None
-    assert talks.asked[-1][0] == "DELETE"
-
-
-def test_an_agent_that_takes_too_long_is_not_waited_for(agent, monkeypatch):
-    monkeypatch.setattr(planner, "SECONDS", 0.05)
-    talks = agent(Agent(*[{"status": "in_progress"}] * 100_000))
-    assert improve() is None
-    assert talks.asked[-1][0] == "DELETE"
-
-
-def test_check_plan_tells_the_agent_what_is_wrong(agent):
-    bad = {"lines": [says(), says()]}
-    call = {
-        "type": "function_call",
-        "requestId": "q1",
-        "toolCallId": "t1",
-        "name": "check_plan",
-        "arguments": json.dumps(bad),
-    }
-    waiting = {"status": "requires_action", "requiredActions": [call]}
-    talks = agent(Agent(waiting, {"structuredOutput": {"lines": SHARED}}))
-    assert improve(TWICE, UNEVEN)
-    [given] = [body for _, path, body in talks.asked if path.endswith("/tool-results")]
-    assert given["requestId"] == "q1"
-    assert json.loads(given["results"][0]["output"]) == [
-        {"line": 2, "problem": "second_call_that_day"}
-    ]
-
-
-def test_every_built_in_tool_is_off_and_the_model_is_sarvams():
-    assert planner.SETTINGS["model"] == "sarvam-105b"
-    tools = planner.SETTINGS["builtin_tools"]
-    assert set(tools) >= {"web_search", "sandbox", "code_mode", "subagents", "schedules"}
-    assert not any(tools.values())
-    assert [one["name"] for one in planner.SETTINGS["functions"]] == ["check_plan"]
-    # Sarvam adds about 9,000 tokens of its own to every step. With less, it can't check its plan.
-    assert planner.SETTINGS["limits"]["max_tokens_per_turn"] >= 10_000 * (planner.CHECKS + 1)
-    assert planner.SETTINGS["reasoning"] == "none"  # 23 seconds with it, 4 without
+    for size in range(1, len(options) + 1):
+        for chosen in combinations(options, size):
+            changed = replace(found, changes=chosen)
+            plan = week.make(changed, before)
+            assert every_line_passes(changed, plan)
+            assert len(plan.lines) <= week.MOST_CALLS
 
 
 # --- the API
@@ -433,10 +333,10 @@ def world(monkeypatch, client, database):  # noqa: F811
     async def plans_of(_user_id):
         return data["plans"]
 
-    async def save_draft(circle_id, starts, zone, changes, lines, left_out, session):
+    async def save_draft(circle_id, starts, zone, changes, plan, session, *, fresh=False):
         data["plans"] = [one for one in data["plans"] if one.in_use]
         made = kept.SavedPlan(
-            uuid4(), circle_id, False, starts, zone, changes, lines, left_out, (), session
+            uuid4(), circle_id, False, starts, zone, changes, plan.lines, plan.left_out, (), session
         )
         data["plans"].append(made)
         return made
@@ -498,7 +398,7 @@ def test_a_plan_is_only_looked_at_until_the_user_chooses_it(world):
     assert draft["lines"] and world["reminders"] == []
     asks = {line["ask"]: "Ask this" for line in draft["lines"]}
     body = {"id": draft["id"], "asks": asks}
-    assert world["client"].post("/api/circles/1/plan/use", json=body).status_code == 204
+    assert world["client"].post("/api/circles/1/plan/use", json=body).status_code == 200
     mine = [line for line in draft["lines"] if line["caller"] == "you"]
     assert len(world["reminders"]) == len(mine) > 0
     assert {one.note for one in world["reminders"]} == {"Ask this"}
@@ -509,6 +409,7 @@ def test_a_new_plan_takes_the_place_of_the_old_ones_reminders(world):
     made(world)
     for _ in range(2):
         draft = world["client"].post("/api/circles/1/plan", json=WANTED).json()
+        assert draft["lines"]
         world["client"].post("/api/circles/1/plan/use", json={"id": draft["id"]})
     mine = [line for line in draft["lines"] if line["caller"] == "you"]
     assert len(world["reminders"]) == len(mine)
@@ -521,7 +422,11 @@ def test_keeping_the_old_one_drops_the_draft_and_its_session(world):
     world["plans"][0] = replace(world["plans"][0], session_id="session-1")
     assert world["client"].delete("/api/circles/1/plan/draft").status_code == 204
     assert world["gone"] == [("session", "session-1")]
-    assert world["client"].get("/api/circles/1/plan").json() == {"in_use": None, "draft": None}
+    assert world["client"].get("/api/circles/1/plan").json() == {
+        "in_use": None,
+        "draft": None,
+        "can_say": False,
+    }
 
 
 def test_deleting_a_circle_touches_nobody_in_it(world, monkeypatch):

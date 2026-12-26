@@ -277,6 +277,7 @@ class EntryView(BaseModel):
     date: date
     time: str | None  # "18:30"
     outside_hours: bool  # the app can't ring them then
+    ask_time: bool = False  # from a week plan, which knew no time that suits
     reminder: ReminderView | None
 
 
@@ -289,6 +290,7 @@ class TalkedView(BaseModel):
 class CalendarView(BaseModel):
     ahead: list[EntryView]
     talked: list[TalkedView]  # days in the last month when they talked
+    planned: list[circles.PlannedCall]  # calls that others make, from a week plan
 
 
 class SavedReminder(BaseModel):
@@ -950,7 +952,7 @@ async def suggest(user: MyUser) -> TodayView:
 # --- the calendar
 
 
-def entry_view(entry: reminders.Entry) -> EntryView:
+def entry_view(entry: reminders.Entry, *, ask_time: bool = False) -> EntryView:
     mine = entry.reminder
     return EntryView(
         person_id=entry.person.id,
@@ -959,6 +961,7 @@ def entry_view(entry: reminders.Entry) -> EntryView:
         date=entry.day,
         time=entry.at and f"{entry.at:%H:%M}",
         outside_hours=entry.outside_hours,
+        ask_time=ask_time,
         reminder=mine
         and ReminderView(id=mine.id, starts=mine.on_date, note=mine.note, repeat=mine.repeat),
     )
@@ -968,14 +971,21 @@ def entry_view(entry: reminders.Entry) -> EntryView:
 async def read_calendar(user: MyUser, timezone: TimeZone) -> CalendarView:
     """The days ahead, and those they talked on, by the user's own clock."""
     zone = ZoneInfo(timezone)
-    found, mine = await asyncio.gather(store.people_of(user.id), store.reminders_of(user.id))
+    found, mine, plans = await asyncio.gather(
+        store.people_of(user.id), store.reminders_of(user.id), circles.in_use(user.id)
+    )
+    planned = circles.in_calendar(plans, [person for person, _ in found], zone)
     ahead = reminders.coming(found, mine, datetime.now(UTC), zone)
     shown = {person.id: person for person, _ in found if not person.stopped_at}
     talks = await store.talks_with(list(shown))
     days = dict.fromkeys((who, when.astimezone(zone).date()) for who, when in talks)
     return CalendarView(
-        ahead=[entry_view(one) for one in ahead],
+        ahead=[
+            entry_view(one, ask_time=one.at is None and circles.is_planned(plans, one.reminder))
+            for one in ahead
+        ],
         talked=[TalkedView(person_id=who, name=shown[who].name, date=day) for who, day in days],
+        planned=planned,
     )
 
 
@@ -1050,8 +1060,9 @@ async def edit_reminder(user: MyUser, reminder: MyReminder, edit: ReminderEdit) 
 
 
 @app.delete("/api/reminders/{reminder_id}", status_code=204)
-async def forget_reminder(reminder: MyReminder) -> None:
+async def forget_reminder(user: MyUser, reminder: MyReminder) -> None:
     await store.forget_reminder(reminder.id)
+    await circles.reminder_is_gone(user.id, reminder)
 
 
 @app.get("/api/reminders/{reminder_id}/file")
@@ -1103,10 +1114,10 @@ Spoken = Annotated[bytes, Depends(spoken)]
 
 
 async def written_down(
-    user: store.User, clip: bytes, people: list[Person], rules: str | None = None
+    user: store.User, clip: bytes, names: list[str], rules: str | None = None
 ) -> dictate.Written:
     await allow(limits.Kind.DICTATE, user)
-    found = await dictate.write_down(clip, [person.name for person in people], rules)
+    found = await dictate.write_down(clip, names, rules)
     if not found.text:
         raise voice.BadRecording(voice.Problem.SILENT, "We couldn't hear anything. Try again.")
     return found
@@ -1117,7 +1128,8 @@ async def hear_reminder(user: MyUser, clip: Spoken, timezone: TimeZone) -> Heard
     """Fills in the form. It saves nothing: the user checks it and sends it."""
     people = [person for person, _ in await store.people_of(user.id) if not person.stopped_at]
     now = datetime.now(ZoneInfo(timezone))
-    found = await written_down(user, clip, people, reminders.form_rules(people, now))
+    names = [person.name for person in people]
+    found = await written_down(user, clip, names, reminders.form_rules(people, now))
     draft = reminders.read_form(found.form, people, now)
     return HeardReminder(
         said=found.text,
@@ -1135,8 +1147,8 @@ async def hear_reminder(user: MyUser, clip: Spoken, timezone: TimeZone) -> Heard
 @app.post("/api/people/{person_id}/moments/hear")
 async def hear_moment(user: MyUser, person: MyPerson, clip: Spoken) -> HeardMoment:
     """Writes it down for the user to correct. It saves nothing."""
-    people = [one for one, _ in await store.people_of(user.id)]
-    found = await written_down(user, clip, people or [person])
+    names = [one.name for one, _ in await store.people_of(user.id)]
+    found = await written_down(user, clip, names or [person.name])
     return HeardMoment(text=month.clean_moment(found.text), rough=found.rough)
 
 

@@ -9,11 +9,11 @@ import { Loading } from "@/components/loading";
 import { Record } from "@/components/record";
 import { useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
-import { type Calendar, type Draft, dayHeading, EMPTY, isOn } from "@/lib/calendar";
+import { type Calendar, type Draft, dayHeading, EMPTY, isOn, toShow } from "@/lib/calendar";
 import type { Person } from "@/lib/people";
 import { dateIn, ownZone } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary } from "@/lib/ui";
-import { PlannedCard, Suggested, TalkedCard } from "./cards";
+import { PlannedCard, Suggested, TalkedCard, TheirCard } from "./cards";
 import { Days } from "./days";
 import { ReminderForm } from "./reminder-form";
 import { ThisMonth } from "./this-month";
@@ -22,14 +22,20 @@ type Heard = Omit<Draft, "id"> & { said: string };
 
 const SUGGESTED = 3; // good days to come
 
-export function CalendarScreen() {
+type Props = {
+  openOn: string | null;
+  /** How many calls a plan has just put here. */
+  added: { yours: number; others: number };
+};
+
+export function CalendarScreen({ openOn, added }: Props) {
   const words = useWords();
   const t = words.calendar;
   const zone = encodeURIComponent(ownZone());
   const { data, failed, reload } = useLoad<Calendar>(`/api/calendar?timezone=${zone}`);
   const { data: people, failed: noPeople, reload: again } = useLoad<Person[]>("/api/people");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [chosen, setDay] = useState<string | null>(null);
+  const [chosen, setDay] = useState(openOn);
   const [letters, setLetters] = useState(0);
 
   if (!data || !people) {
@@ -71,25 +77,37 @@ export function CalendarScreen() {
   // Read only once there is something to show: the page is built ahead, on no particular day.
   const today = dateIn(ownZone());
   const day = chosen ?? today;
-  const { ahead, talked } = data;
+  const { talked } = data;
+  const ahead = toShow(data);
   const planned = (date: string) => ahead.filter((entry) => isOn(entry, date));
   const talks = (date: string) => talked.filter((talk) => talk.date === date);
+  const theirs = (date: string) => data?.planned.filter((call) => call.date === date) ?? [];
 
   function marks(date: string) {
     const here = planned(date);
     const before = talks(date);
+    const calls = theirs(date);
     return {
       reminder: here.some((entry) => entry.reminder),
       suggested: here.some((entry) => !entry.reminder),
       talked: before.length > 0,
-      names: [...new Set([...here, ...before].map((one) => one.name))],
+      others: calls.length > 0,
+      names: [
+        ...new Set([...here, ...before].map((one) => one.name)),
+        ...calls.map((one) => words.family.theyCall(one.caller_name, one.name)),
+      ],
     };
   }
 
-  const [entries, before] = [planned(day), talks(day)];
+  const [entries, before, calls] = [planned(day), talks(day), theirs(day)];
   const later = ahead.filter((entry) => !entry.reminder && !entries.includes(entry));
   return (
     <>
+      {added.yours + added.others > 0 && (
+        <p role="status" className="text-xl">
+          {words.family.added(added.yours, added.others)}
+        </p>
+      )}
       <Days day={day} today={today} marks={marks} onDay={setDay} />
 
       <section className="flex flex-col gap-3">
@@ -101,7 +119,7 @@ export function CalendarScreen() {
             </button>
           )}
         </header>
-        {!entries.length && !before.length && <p className="text-xl">{t.empty}</p>}
+        {!entries.length && !before.length && !calls.length && <p className="text-xl">{t.empty}</p>}
         <ul className="flex flex-col gap-3">
           {entries.map((entry) => (
             <li key={`${entry.kind}-${entry.reminder?.id ?? entry.person_id}`}>
@@ -111,6 +129,11 @@ export function CalendarScreen() {
                 onChange={setDraft}
                 onDone={refresh}
               />
+            </li>
+          ))}
+          {calls.map((call) => (
+            <li key={`theirs-${call.circle_id}-${call.person_id}-${call.their_day}`}>
+              <TheirCard call={call} onGone={refresh} />
             </li>
           ))}
           {before.map((talk) => (

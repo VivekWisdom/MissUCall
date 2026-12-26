@@ -27,6 +27,10 @@ PARENTS = {
     ("user_devices", "sessions"): ("session_key", "key"),
     ("browsers", "users"): ("user_id", "id"),
     ("account_invites", "people"): ("person_id", "id"),
+    ("circles", "users"): ("user_id", "id"),
+    ("circle_people", "circles"): ("circle_id", "id"),
+    ("circle_people", "people"): ("person_id", "id"),
+    ("week_plans", "circles"): ("circle_id", "id"),
 }
 
 DEFAULTS = {
@@ -80,6 +84,14 @@ DEFAULTS = {
         "direct_id": None,
         "rings_until": None,
         "answered_at": None,
+    },
+    "reminders": lambda: {"set_at": now()},
+    "week_plans": lambda: {
+        "id": str(uuid4()),
+        "in_use": False,
+        "reminders": [],
+        "session_id": None,
+        "created_at": now(),
     },
     "moments": lambda: {"created_at": now(), "for_jumbo": None, "told_at": None},
 }

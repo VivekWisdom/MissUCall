@@ -43,7 +43,7 @@ const KEPT: [string, string][] = [
   ],
   [
     "If you share calls out in a week plan",
-    "For each other person who makes calls, a first name, a time zone and when they’re usually free. Your own free times, the group’s name, who is away until when, and the plan. We contact none of them. A plan goes in the daily clean-up once it’s old, and the group stays until you delete it.",
+    "For each other person who makes calls, a first name, a time zone and when they’re usually free. Your own free times, the group’s name, the changes you make, such as who is away until when, and the plan. When you use a plan, your own calls become reminders and the others’ calls show in your calendar. We contact none of them. A plan goes in the daily clean-up once it’s old, and the group stays until you delete it.",
   ],
   [
     "If someone you call uses the phone app",
@@ -108,7 +108,7 @@ const NEVER: string[] = [
 const HANDLERS: [string, string, string][] = [
   [
     "Sarvam",
-    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them with no end date, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice, and speaks a message in it if you approve one. The week plan is made without it. If its planning agent is switched on, that gets labels such as P1 in place of names, how often you’d like to talk, good times, days since the last talk and who is free when. If people can ring a phone number that Jumbo answers, Sarvam carries and holds those calls, so it knows the caller’s number too.",
+    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them with no end date, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice, and speaks a message in it if you approve one. The week plan is made without it. If it has a box where you say a change in your own words, an agent at Sarvam reads what you send there. We put labels such as P1 in place of the names in the group, and take out phone numbers and links first. A name we don’t know stays in, so leave out anything private. The agent also gets the days, who calls whom, and the changes so far, all with labels. We don’t keep the sentence, and we ask Sarvam to delete that conversation when you use or drop the plan, or in the daily clean-up once it’s a day old. If people can ring a phone number that Jumbo answers, Sarvam carries and holds those calls, so it knows the caller’s number too.",
     "https://www.sarvam.ai/privacy-policy",
   ],
   [

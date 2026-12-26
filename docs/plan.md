@@ -482,16 +482,17 @@ A simple page the other person can keep. One large button opens WhatsApp with a 
 
 One line the user picks becomes an image for the phone's share menu, with a preview first. It reminds the user to share only what the other person would be happy with.
 
-## M27: family together: messages in your voice, circles, the week plan (built, not online)
+## M27: family together: messages in your voice, circles, the week plan (first version online, second not yet)
 
-**Built on 26 December, not online and never run against Sarvam.**
+**Built on 26 December. The first version of the week plan is online, the second is not yet.**
 - **Messages** work as below, off until `OWN_VOICE_MESSAGES=1`. They arrive by a link, not yet in the phone app, and go to one person, not to a circle. No sound is kept: it is made again each time, at most 5 times for each message.
 - **Family and Friends** with the plan in plain code, under Calendar. The People tab keeps its name.
-- **The agent** exists at Sarvam since 26 December and works, but stays off (`PLAN_AGENT_ID` isn't set), because it didn't make a better plan. "Change something" has only buttons, so the agent never gets free text.
-  - Tried with made-up families. Our own code reads its answer, a turn takes about 6 s, and by Sarvam's prices it costs about ₹0.20. Deleted sessions also left the agent's list (seen once).
-  - A search on our own computer found no better plan than ours for 3 of the 4 families that get one. In the fourth ("a son in Dubai", our score 11, best 6) the agent gave a plan as good as ours, not a better one.
-  - Before the last fix it once planned a call every day for someone due every second day. Code now refuses more calls than ours has, and uses its plan only if `week.cost` is lower.
-  - Pretend answers had hidden two mistakes: Sarvam answers a tool result with a stream, and it adds about 9,000 tokens of its own to every step, so our limit of 8,000 stopped the agent before it could check anything.
+- **The whole plan in the calendar** (second version). "Use this plan" makes reminders of the user's own calls, as before, and shows the others' calls on their day in a lighter style.
+- **The agent has a new job** (second version). It was first made to improve our plan. It works, but a search on our own computer found no better plan than ours for 3 of 4 families, and in the fourth the agent only matched it. Now it does what code can't: it understands a change in the user's own words, such as "Kavya is travelling till Thursday". Code still makes every plan. It stays off (`PLAN_AGENT_ID` isn't set) until the new version is at Sarvam and has been tried.
+  - Known from the first version: a turn takes about 6 s and costs about ₹0.20. Sarvam answers a tool result with a stream, and adds about 9,000 tokens of its own to every step.
+  - Sarvam attaches Web Search and four file skills to a new agent, whatever its settings say. `scripts/plan_agent.py make` takes them away and deploys nothing while one is left. The settings also refuse every tool but ours.
+  - The first test of the new job (27 December, 34 sentences) gave no change at all: 31 questions and 3 times no answer. Nothing unsafe came back. Since then every field of its answer has a value, "none" in place of null, it says first what it understood, and the instructions have examples. Then `scripts/plan_agent.py compare` tried the same 34 sentences three ways: with a little thinking first 34 were right (7.5 s in the middle, 14.4 s at most), without thinking 19, and without `try_changes` or thinking 27, with days and people it had guessed. So it thinks first. These sentences were used to fix it, so only the other 31 say how good it is: 29 were right (8.1 s in the middle), all 27 everyday ones among them. In one with three wishes it mixed up who takes over from whom, and one got no answer within 25 s, which changes nothing. Code now refuses calls that would go to someone who has no time then.
+  - It is a **Cowork** agent (Managed Agents): made through that API, it is listed in the user's account under Cowork > Agents.
 - **Club is left out.** It needs its own list of questions, written and checked in 11 languages by someone fluent.
 
 Three parts. Messages in the user's voice come first, because they need no circle. Then circles with the week plan, as described below. The memory card (M26) goes with them.
@@ -544,7 +545,7 @@ Asked for on 26 December, then checked against Sarvam's pages and our code.
 |---|---|
 | JSON in a fixed shape? | Yes. One retry, then the turn fails with `schema_mismatch`, and we use our own plan |
 | "Change something" in the same conversation? | Yes, a session remembers. It runs one turn at a time |
-| A new package? | Not needed. It is plain HTTP, so `httpx` is enough |
+| A new package? | The first version used plain HTTP. The second uses Sarvam's own `sarvam-managed-agents`, loaded only when it is needed |
 | Which model? | Set `sarvam-105b`. The default is an open DeepSeek model, which our rules allow only for "This month" |
 | No web access and no tools? | **Must be set.** A new agent has every built-in tool on, web search included |
 | Can we delete a session? | Yes, but **not one made with an end user ID**: that fails with `404`. So we don't use end user IDs. Our server knows whose session it is |
@@ -553,29 +554,29 @@ Asked for on 26 December, then checked against Sarvam's pages and our code.
 
 ### Changed from the first idea, and why
 
-- **Code makes the plan first, the agent improves it.** The rules are exact, so code can always follow them. Sarvam itself advises a plain model call when one reply is enough. The agent earns its place by understanding changes in the user's own words, and by calling one function of ours, `check_plan`, to correct itself before it answers. It has no other tool.
+- **Code makes the plan first, the agent improves it.** The rules are exact, so code can always follow them. Sarvam itself advises a plain model call when one reply is enough. The agent earns its place by understanding changes in the user's own words, and by calling one function of ours, `try_changes`, to correct itself before it answers. It has no other tool.
 - **Each caller needs a time zone.** Without it, "free after 7" means nothing for someone in Dubai.
 - **Good times can be unknown.** Empty means the user hasn't said, never "any time". Such a call gets a day and "ask them what time suits", not an invented time.
 - **Kept lines stay out of the first version.** They are only for the user, and the switch they have is for Jumbo, not for sending to the family. Questions come from our fixed list.
 - **"Ask about her tulsi" can't be a question.** It isn't on the list, and it shows someone's gender. Club needs a new list, checked in 11 languages.
-- **Changes by buttons first:** who, away or busy, until when. In free text a name can be misspelt, or belong to someone we don't know, and would then reach the agent. An unknown name is asked about, as with spoken reminders, and nothing is sent until it is clear.
+- **Changes by buttons first, and they stay.** In free text a name can be misspelt, or belong to someone we don't know. Names in the circle are found by their sound, in any script, and become labels. If a word could be two people, the user is asked and nothing is sent. A name that isn't in the circle can't be known, so it does reach the agent: the box and `/privacy` say so.
 - **"My people" has no limit of 8,** because a space holds 20 people. It is the whole list. Other circles hold up to 8.
 - **Renaming the tab touches more than the tab:** 11 languages, old links, the texts now being checked, and the film if the tab shows in it. So it comes last.
 
 ### Rules, each with a test
 
-- The agent gets labels such as P1 and C2, how often, good times, days since the last talk and the callers' free times. Never a name, the circle's name, a number, a recap, a mood, a private or `avoid` note, a letter or a kept line. Nobody under 18.
+- The agent gets the user's sentence with labels such as P1 and C2 in place of names, the days, who calls whom, and the changes so far. Never a name from the circle, the circle's name, a number, a recap, a mood, a private or `avoid` note, a letter or a kept line. Nobody under 18.
 - Code drops a line with an unknown person, someone who said stop, no recorded yes, a time outside 9 AM to 8 PM or their good times, a date to avoid, a caller who isn't free, or a second call to someone that day.
-- Bad JSON, a timeout or no answer gives the plan made by code.
+- Bad JSON, a timeout or no answer changes nothing, and the user has the buttons.
 - A circle's name is shown as typed and never spoken, translated or sent to a model.
 - Deleting a circle never deletes people, consent, calls or a stop.
 - We don't know when two other people last talked, and never guess. Never show who called least. No scores or guilt.
 - Plans and changes go through `allow()`, with a daily limit for each visitor and for everyone.
 - `/privacy` says that callers' first names and free times are kept, and what Sarvam gets.
 
-**Before it goes online:** 5 made-up families, two of them across time zones and one with nobody free. Report how many plans passed uncorrected, how long they took and what they cost. The same for Friends and Club when they are built.
+**Before the agent is switched on:** `scripts/plan_agent.py try` with 65 made-up sentences, 5 in each language and 10 difficult ones. Tune on one half and report the other. At least 9 of 10 are right or lead to a fair question, and no unsafe change gets through.
 
-**Not in it:** shared accounts, invitations, group calls, or contacting anyone in a circle. Call it Managed Agents, not Cowork, unless the user says that Sarvam has confirmed it counts.
+**Not in it:** shared accounts, invitations, group calls, or contacting anyone in a circle. A connector (MCP server) for Cowork comes later at best: it would open family data to other agents, and needs its own sign-in and consent.
 
 Sources: Sarvam's pages on [structured outputs](https://docs.sarvam.ai/managed-agents/features/structured-outputs.md), [sessions](https://docs.sarvam.ai/managed-agents/features/sessions-and-history.md), [end users](https://docs.sarvam.ai/managed-agents/features/end-users.md), [built-in tools](https://docs.sarvam.ai/managed-agents/features/built-in-tools.md), [models](https://docs.sarvam.ai/managed-agents/features/models.md) and [data kept](https://docs.sarvam.ai/api/platform/data-retention.md).
 
