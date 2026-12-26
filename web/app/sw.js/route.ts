@@ -11,10 +11,12 @@ async function script() {
   await Promise.all(ALL_LANGUAGES.map(loadWords));
   const texts = Object.fromEntries(
     ALL_LANGUAGES.map((language) => {
-      const { notify, numbers, account } = wordsIn(language) ?? en;
+      const { notify, numbers, account, family } = wordsIn(language) ?? en;
       const { someone, emergency, rang, chatted, asked, works } = notify;
-      const direct = account.callsYou;
-      const says = { emergency, rang, chatted, asked, direct, test: works, broken: numbers.broken };
+      const says = {
+        ...{ emergency, rang, chatted, asked, test: works },
+        ...{ direct: account.callsYou, broken: numbers.broken, answered: family.answered },
+      };
       return [language, { lang: htmlLang(language), someone, says }];
     }),
   );

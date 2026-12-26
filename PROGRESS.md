@@ -12,6 +12,10 @@
   - The open line was tested with a stand-in for the room, not in a real call between two browsers.
   - The new texts in ten Indian languages need a fluent reader.
 - **M33 is built, not online:** the owner's page of counts, alerts when something breaks, a second try at a recap, a stop that can't be lost, and recap conversations in eight more languages.
+- **M27 is built, not online:** messages in your own voice (switched off), a week plan for family and friends, and the memory card. Not proven:
+  - The migration has run on no database, and nothing here has reached Sarvam: not the spoken message, its translation, the check of an answer, nor the planning agent. Whether a deleted session also leaves Sarvam's log is open.
+  - The screens were only seen in Chrome with a pretend API. Not tried: a real iPhone or Android phone, its share menu, or Safari's rule about sound.
+  - No fluent speaker has read the new texts in 10 languages, including the fixed line before a message.
   - Not proven: the migration hasn't run on a database, and no alert has reached a real browser.
   - No recap or spoken number was scored, because that costs credits. `scripts/eval_spoken_numbers.py` ran only with pretend answers.
   - No fluent speaker has read the new texts or the made-up conversations.

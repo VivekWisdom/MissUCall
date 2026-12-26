@@ -19,6 +19,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Check the notes drafted from letters | `uv run --project backend scripts/eval_letter_note.py` (same limit) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (`--language ta` for the others, `--sample 3` for a small, cheap run; same limit) |
 | Check how spoken numbers sound | `uv run --project backend scripts/eval_spoken_numbers.py` (`--language ta` for one, `--pretend` calls nothing; same limit) |
+| Make or try the week plan's agent | `uv run --project backend scripts/plan_agent.py make`, then `try` (both use Sarvam, so ask first; `try --pretend` calls nothing) |
 | Make the film again | `scripts/video/record.py <folder>`, `narrate.py <folder>`, `edit.py <folder>`, each with `uv run --project backend --with playwright` (needs the local stack; costs a few Sarvam calls) |
 | Check spoken reminders in 11 languages | `uv run --project backend scripts/eval_dictate.py` |
 | Check which photographed papers are refused | `uv run --project backend scripts/eval_letter.py` |
@@ -32,7 +33,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 ## Rules that must hold in code, not only in prompts
 
 - Every call starts with the spoken AI disclosure. It is a fixed template that no model can rewrite or skip.
-- The cloned voice speaks only the opening and messages the user typed or approved. Never open conversation.
+- The cloned voice speaks only the opening and messages the user approved after hearing them. Never open conversation.
 - Users clone only their own voice, after a recorded consent sentence and a ticked box. Store the time.
 - Never call anyone without recorded consent. "Stop calling me" blocks all later calls.
 - Asked whether it is the user, or "Are you a real person?", the AI always says it is an AI.
@@ -153,3 +154,10 @@ Each rule needs an automated test.
 - The app (`mobile/`) shows only our own site in its web view, and hears only that origin (`logic/bridge.ts`, matching `web/lib/phone-app.ts`). The sign-in verifier comes from the web view's WebCrypto, never `Math.random`. A ring's `kind` is `call`, `direct` or `help`; missing means `call`. A paired phone rings only for `call`, a signed-in one only for the others.
 - Commits here use the private GitHub address set in this repo's git config. Never commit with another email.
 - Never backdate or pad commits.
+- Messages in the user's own voice (`core/message.py`, `api/messages.py`) are off without `OWN_VOICE_MESSAGES=1`. An approval fits only the exact text, language and voice they heard, for an hour. Listening again checks the same hash before it speaks. No model writes or suggests one.
+- Jumbo's fixed line (`before_message`) and the message are one clip, so the line can't be skipped. The clip is never saved. The code in the link sits after the `#` and is stored only as a keyed hash.
+- `why_not_call` decides whether a message may be sent, `why_not_reach` (the same without calling hours) whether its link still opens. An answer is checked for a stop and an emergency before anything is passed on, and a stop there is final.
+- A message belongs to the voice it was approved in. The database deletes it with the voice, or when that voice is recorded again.
+- A circle (`core/week.py`, `api/circles.py`) never contacts anyone. Its callers are first names of adults, a time zone and free times. A plan has only adults who said yes, and a day without a time when we don't know what suits. Never show who called least.
+- The plan always comes from plain code first. Sarvam's planning agent (`sarvam/planner.py`) is off without `PLAN_AGENT_ID`, gets only labels such as P1 and C2, and code checks every line it gives back. Any failure gives the plan made by code. Its sessions are deleted when a plan is used, dropped or a day old. Never send it a name, a note, a mood or free text.
+- The memory card (`lib/card.ts`) is drawn in the browser from one kept line. It has no name on it and is never uploaded.

@@ -40,6 +40,19 @@ export async function loadSound(path: string) {
   return URL.createObjectURL(await response.blob());
 }
 
+/** The same for a sound that has to be asked for with something. Also gives the reply's headers. */
+export async function askForSound(path: string, json: unknown) {
+  const response = await fetch(path, {
+    method: "POST",
+    body: JSON.stringify(json),
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!response.ok) {
+    throw new ApiError(response.status, (await response.json().catch(() => null))?.detail);
+  }
+  return { url: URL.createObjectURL(await response.blob()), headers: response.headers };
+}
+
 /** What to tell the user. Recordings come back with a list of plain reasons, and a code. */
 export function explain(error: unknown, otherwise: string, t: Words) {
   const limit = limitReached(error, t);

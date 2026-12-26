@@ -73,7 +73,7 @@ export function VoiceScreen() {
           {words.nav.settings}
         </Link>
         <h1 className={title}>{t.title}</h1>
-        <p className="text-xl text-muted">{t.about}</p>
+        <p className="text-xl text-muted">{me.can_send_messages ? words.family.voiceAbout : t.about}</p>
         {me.is_visitor && <p className={hint}>{t.aboutCopy}</p>}
       </header>
 

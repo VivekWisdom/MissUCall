@@ -25,6 +25,9 @@ class Kind(StrEnum):
     NOTE = "note"  # a short note about a letter, drafted for Jumbo
     INVITE = "invite"  # a link that connects two accounts
     DIRECT = "direct"  # ringing another account. No AI, but their phone rings
+    MESSAGE = "message"  # a message spoken in the user's voice, for them to hear and approve
+    HEARD = "heard"  # that message played to the person who got it, or their answer written down
+    PLAN = "plan"  # a week shared out between callers
 
 
 class TooMany(StrEnum):
@@ -46,6 +49,9 @@ _A_DAY = {
     Kind.NOTE: (20, 200),
     Kind.INVITE: (20, 500),
     Kind.DIRECT: (40, 1000),
+    Kind.MESSAGE: (10, 100),
+    Kind.HEARD: (30, 300),
+    Kind.PLAN: (20, 300),
 }
 
 

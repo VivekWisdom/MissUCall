@@ -197,6 +197,19 @@ def nearest_usual(person: Person, moment: datetime) -> datetime:
     return min(near, key=lambda at: abs(at - moment), default=moment)
 
 
+def good_times_on(person: Person, day: date, now: datetime) -> list[Slot] | None:
+    """Their good times on one day. None when we don't know, as in `good_today`."""
+    times, zone = _of(person)
+    times = without_past(times, zone, now)
+    if not (times.usual or times.once or times.avoids(day.isoformat())):
+        return None
+    return _on(times, zone, day)
+
+
+def avoids(person: Person, day: date) -> bool:
+    return _of(person)[0].avoids(day.isoformat())
+
+
 def is_away(person: Person, moment: datetime) -> bool:
     times, zone = _of(person)
     return times.avoids(moment.astimezone(zone).date().isoformat())

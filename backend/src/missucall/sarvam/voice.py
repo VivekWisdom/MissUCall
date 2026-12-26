@@ -1,5 +1,7 @@
-"""Clips rendered before they are needed. The cloned voice can only say the fixed opening."""
+"""Clips rendered before they are needed. The cloned voice can only say the fixed opening, and a
+message that the user approved after hearing it (`core/message.py`)."""
 
+import array
 import base64
 import hashlib
 import io
@@ -22,6 +24,7 @@ from ..config import PRIVATE, app_name
 from ..core import decisions, lines
 from ..core.age import USUAL_PACE
 from ..core.language import Language, code
+from ..core.message import Message
 from ..core.openings import Style, Voice, pick_voice
 from . import prism
 
@@ -124,7 +127,7 @@ async def cloned_opening(
     language: Language,
     pace: float = USUAL_PACE,
 ) -> Clip:
-    """The only thing the cloned voice can say, in whichever language the call is."""
+    """The only thing the cloned voice says on a call, in whichever language that is."""
     text = lines.opening(user, person, language, chosen.style, cloned=True)
     # On a host the API can't reach the worker's disk to delete a clip with its voice. So each
     # call there gets its own copy, and `drop` deletes it straight after.
@@ -140,6 +143,55 @@ async def cloned_opening(
         )
         _save(path, response.audio_b64 or response.audio)
     return Clip(text, path, new)
+
+
+async def in_own_voice(sarvam: AsyncSarvamAI, message: Message, pace: float) -> bytes:
+    """A message in the user's cloned voice, word for word. It is never written to a disk."""
+    response = await sarvam.voice_cloning.convert(
+        voice_id=message.voice_id,
+        text=message.says,
+        language_code=code(message.language),
+        pace=pace,
+        enable_qc=True,
+    )
+    return base64.b64decode(response.audio_b64 or response.audio)
+
+
+GAP_SECONDS = 0.6  # between Jumbo and the message
+
+
+def _samples(clip: bytes) -> tuple[array.array, int]:
+    with wave.open(io.BytesIO(clip)) as found:
+        if found.getnchannels() != 1 or found.getsampwidth() != 2:
+            raise ValueError("not 16-bit mono")
+        return array.array("h", found.readframes(found.getnframes())), found.getframerate()
+
+
+def _at_rate(samples: array.array, rate: int, wanted: int) -> array.array:
+    if rate == wanted or len(samples) < 2:
+        return samples
+    step, last = rate / wanted, len(samples) - 1
+    made = array.array("h")
+    for n in range(int(last / step)):
+        at = n * step
+        low = int(at)
+        made.append(round(samples[low] + (samples[low + 1] - samples[low]) * (at - low)))
+    return made
+
+
+def joined(first: bytes, then: bytes) -> bytes:
+    """One clip from two, so that nobody can play the second without the first."""
+    (before, rate), (after, other) = _samples(first), _samples(then)
+    wanted = max(rate, other)
+    made = io.BytesIO()
+    with wave.open(made, "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(2)
+        clip.setframerate(wanted)
+        clip.writeframes(_at_rate(before, rate, wanted).tobytes())
+        clip.writeframes(bytes(2 * int(GAP_SECONDS * wanted)))
+        clip.writeframes(_at_rate(after, other, wanted).tobytes())
+    return made.getvalue()
 
 
 def drop(clip: Clip) -> None:

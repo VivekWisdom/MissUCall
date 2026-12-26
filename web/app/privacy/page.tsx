@@ -38,6 +38,14 @@ const KEPT: [string, string][] = [
     "The copy is saved at Sarvam. We keep its ID and the time you agreed.",
   ],
   [
+    "If you send a message in your voice",
+    "Off for now. If it’s switched on: what you wrote, what the voice says, their answer in words, and when each was sent, heard and answered. Not the sound. It’s made again each time they listen. The code in the link is held only in a scrambled form. After 7 days the link stops working, and after 30 days the message and its answer are deleted. Deleting your voice deletes them at once.",
+  ],
+  [
+    "If you share calls out in a week plan",
+    "For each other person who makes calls, a first name, a time zone and when they’re usually free. Your own free times, the group’s name, who is away until when, and the plan. We contact none of them. A plan goes in the daily clean-up once it’s old, and the group stays until you delete it.",
+  ],
+  [
     "If someone you call uses the phone app",
     "Whether it’s an iPhone or an Android phone, the address that Apple or Google gives it for ringing, when it was paired and when it last rang. Their key to the app, and the code in the link you send them, are held only in a scrambled form. The code goes when it’s used or replaced, or in the daily clean-up once it has ended.",
   ],
@@ -89,13 +97,14 @@ const NEVER: string[] = [
   "What you say to each other. The AI leaves when you join. If you asked it to translate, it hears you both, but it writes no notes and no recap from that.",
   "Anything they ask Jumbo to keep private. AI models check for this, and if they can’t tell, the note is left out.",
   "Your voice recordings. They go to Sarvam to make the copy, or to write down what you said, and the app doesn’t save them.",
+  "Memory cards. The picture is made in your browser, and only you can send it.",
   "Photos of letters. They go to Sarvam to be read, and the app saves only the text you approve. It refuses a page that looks medical, or like a bank or identity paper.",
 ];
 
 const HANDLERS: [string, string, string][] = [
   [
     "Sarvam",
-    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them with no end date, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice. If people can ring a phone number that Jumbo answers, Sarvam carries and holds those calls, so it knows the caller’s number too.",
+    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them with no end date, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice, and speaks a message in it if you approve one. The week plan is made without it. If its planning agent is switched on, that gets labels such as P1 in place of names, how often you’d like to talk, good times, days since the last talk and who is free when. If people can ring a phone number that Jumbo answers, Sarvam carries and holds those calls, so it knows the caller’s number too.",
     "https://www.sarvam.ai/privacy-policy",
   ],
   [

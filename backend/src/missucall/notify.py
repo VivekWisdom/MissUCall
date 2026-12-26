@@ -54,6 +54,7 @@ class Kind(StrEnum):
     CHATTED = "chatted"  # the user rang, and Jumbo kept them company
     DIRECT = "direct"  # another account is ringing right now
     ASKED = "asked"  # they were busy and named a better time
+    ANSWERED = "answered"  # they answered a message in the user's voice
     TEST = "test"
     BROKEN = "broken"  # only for the owner; see faults.py
 
@@ -63,6 +64,7 @@ class Note:
     kind: Kind
     person: Person | None = None  # None: a number that isn't on the user's list
     call_id: str = ""  # a later one about the same call replaces it
+    joinable: bool = True  # False when it wasn't said on a call, so there is no line to join
 
     def payload(self, language: str) -> bytes:
         """Everything a browser is told."""
@@ -81,7 +83,7 @@ class Note:
         # After the #, so that a call's ID reaches no server log.
         if self.kind is Kind.DIRECT:
             return f"/talk#{self.call_id}"
-        if self.kind is Kind.EMERGENCY and self.call_id:
+        if self.kind is Kind.EMERGENCY and self.call_id and self.joinable:
             return f"/help#{self.call_id}"
         if self.kind is Kind.BROKEN:
             return "/numbers"

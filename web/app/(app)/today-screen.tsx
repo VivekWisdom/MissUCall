@@ -8,6 +8,7 @@ import { GoodToday } from "@/components/good-today";
 import { Loading } from "@/components/loading";
 import { NotificationOffer } from "@/components/notifications";
 import { OtherCalls } from "@/components/other-calls";
+import { Answers } from "@/components/voice-message";
 import { useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
 import { type Entry, whenText } from "@/lib/calendar";
@@ -104,6 +105,7 @@ export function TodayScreen() {
       <div className="flex flex-1 flex-col justify-center gap-4">
         {unfinished}
         <OtherCalls />
+        <Answers />
         {planned}
         {data.setup === "done" && <NotificationOffer />}
         <h1 className={title}>{t.caughtUp}</h1>
@@ -138,6 +140,7 @@ export function TodayScreen() {
     <>
       {!urgent && unfinished}
       <OtherCalls />
+      <Answers />
       {!urgent && planned}
       {!urgent && data.setup === "done" && <NotificationOffer />}
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">

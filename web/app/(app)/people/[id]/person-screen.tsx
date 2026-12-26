@@ -11,6 +11,7 @@ import { Loading } from "@/components/loading";
 import { Moments } from "@/components/moments";
 import { useWords } from "@/components/screens";
 import { Thread } from "@/components/thread";
+import { VoiceMessage } from "@/components/voice-message";
 import { ApiError, api, useLoad } from "@/lib/api";
 import { langOf } from "@/lib/languages";
 import { lastTalked, type Person, relationInside } from "@/lib/people";
@@ -140,6 +141,8 @@ export function PersonScreen({ id }: { id: string }) {
           </button>
         )}
       </div>
+
+      <VoiceMessage person={person} />
 
       <Thread
         person={person}

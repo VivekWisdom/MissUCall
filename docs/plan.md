@@ -478,17 +478,23 @@ After a real talk, one press makes it weekly, at a time that suits them, with a 
 
 A simple page the other person can keep. One large button opens WhatsApp with a short message in their language and the app's link. They choose who gets it and press send. No login, nothing stored, and no names in the web address.
 
-## M26: a memory card (merged into M27)
+## M26: a memory card (built with M27, not online)
 
 One line the user picks becomes an image for the phone's share menu, with a preview first. It reminds the user to share only what the other person would be happy with.
 
-## M27: family together: messages in your voice, circles, the week plan (planned)
+## M27: family together: messages in your voice, circles, the week plan (built, not online)
+
+**Built on 26 December, not online and never run against Sarvam.**
+- **Messages** work as below, off until `OWN_VOICE_MESSAGES=1`. They arrive by a link, not yet in the phone app, and go to one person, not to a circle. No sound is kept: it is made again each time, at most 5 times for each message.
+- **Family and Friends** with the plan in plain code, under Calendar. The People tab keeps its name.
+- **The agent** is written and tested with pretend answers only, off until `PLAN_AGENT_ID` is set. `scripts/plan_agent.py` makes it and tries 5 made-up families, which costs money. "Change something" has only buttons, so the agent never gets free text.
+- **Club is left out.** It needs its own list of questions, written and checked in 11 languages by someone fluent.
 
 Three parts. Messages in the user's voice come first, because they need no circle. Then circles with the week plan, as described below. The memory card (M26) goes with them.
 
 ### Messages in your own voice
 
-Asked for on 26 December, as part of this milestone. Nothing is built.
+Asked for on 26 December, as part of this milestone.
 
 1. The user types or speaks a short message to one person, or later to a circle.
 2. If the other person's language is different, the app translates it and shows it back in the user's language too.
@@ -508,7 +514,7 @@ Asked for on 26 December, as part of this milestone. Nothing is built.
 ### Circles and the week plan
 
 
-Asked for on 26 December, then checked against Sarvam's pages and our code. Nothing is built.
+Asked for on 26 December, then checked against Sarvam's pages and our code.
 
 **Why.** In many families everyone calls the parents on Sunday and nobody on Wednesday. The app knows when each person likes to be called and when the user last talked to them. A plan for one week shares the calls out. The aim is more real calls, not more time in the app.
 

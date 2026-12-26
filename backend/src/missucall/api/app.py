@@ -71,9 +71,10 @@ from ..sarvam import letter as reader
 from ..sarvam import month as chooser
 from ..stores import accounts as linked
 from ..stores import help as alerts
+from ..stores import messages as own_messages
 from ..stores import own_phones
 from ..stores import trust as stops
-from . import accounts, direct, my_hours, own_phone, phone, trust
+from . import accounts, circles, direct, messages, my_hours, own_phone, phone, trust
 from . import help as helping
 
 logger = logging.getLogger("missucall.api")
@@ -86,6 +87,8 @@ app.include_router(own_phone.router)
 app.include_router(my_hours.router)
 app.include_router(accounts.router)
 app.include_router(direct.router)
+app.include_router(messages.router)
+app.include_router(circles.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
@@ -393,6 +396,7 @@ class Me(BaseModel):
     can_translate: bool  # whether the AI may stay on a call to translate
     can_ring_phones: bool  # whether the phone app is ready, so that people can be invited to it
     sees_numbers: bool  # only the owner: how many calls ended in a real talk, and what broke
+    can_send_messages: bool  # in their own cloned voice
     notify_key: str | None  # for this user's browsers. None: there are no notifications
 
 
@@ -1479,6 +1483,7 @@ async def me(user: MyUser) -> Me:
         can_translate=interpreter.ON,
         can_ring_phones=bool(push.services()),
         sees_numbers=user.is_owner,
+        can_send_messages=messages.is_on(),
         notify_key=notify.public_key(),
     )
 
@@ -1530,6 +1535,7 @@ async def forget_everything(user: store.User) -> None:
     for saved in user.voices:
         await voice.forget(sarvam, saved.voice_id)
         await store.forget_voice(saved.voice_id)
+    await circles.forget_sessions(user.id)
     if user.auth_user_id:
         await sign_in.forget_account(user.auth_user_id)
     await store.forget_user(user.id)
@@ -1774,6 +1780,8 @@ async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, in
     await alerts.forget_old()
     await own_phones.forget_old_codes()
     await linked.forget_old_invites()
+    await own_messages.forget_old()
+    await circles.tidy_up()
     deleted = await forget_expired(50)
     await stops.forget_old_faults()
     if lost := await stops.give_up_on_lost_recaps():

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALL_LANGUAGES } from "./languages.ts";
-import { APP_PAGE, messageToConnect, messageWithApp } from "./to-them.ts";
+import { APP_PAGE, MESSAGE_PAGE, messageToConnect, messageWithApp } from "./to-them.ts";
 
 test("every invitation to the app names the right people, and is worded in every language", () => {
   const seen = new Set<string>();
@@ -28,4 +28,16 @@ test("the invitation to connect names them and says how long it works, in every 
     assert.match(message, /7|৭/);
   }
   assert.equal(new Set(seen).size, ALL_LANGUAGES.length);
+});
+
+test("a message in the user's voice says before and after the press that an AI speaks", () => {
+  for (const language of ALL_LANGUAGES) {
+    const page = MESSAGE_PAGE[language];
+    assert.match(page.ready("Rohan"), /Rohan/, language);
+    assert.match(page.about("Rohan"), /AI.*AI/, language);
+    assert.match(page.about("Rohan"), /Rohan/, language);
+    assert.match(page.answerAbout("Rohan"), /AI.*Rohan/, language);
+    assert.match(page.sent("Rohan"), /Rohan/, language);
+    assert.match(page.invite("Mammi"), /Mammi.*AI.*AI.*7/, language);
+  }
 });
