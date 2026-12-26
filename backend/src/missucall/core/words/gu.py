@@ -5,6 +5,7 @@ from .shape import CallWords, Chat, Examples, Intro, Notes, Opening, Style
 
 WORDS = CallWords(
     companion="જંબો",
+    before_message="હું {name} છું, એક AI. {user} તરફથી તમારા માટે એક સંદેશો આવ્યો છે. હવે એ {user}ના અવાજની AI કૉપીમાં સાંભળશો.",
     opening=Opening(
         disclosure="આ {user}નો AI આસિસ્ટન્ટ છે",
         in_their_voice=", જે {user}ના જ અવાજમાં બોલે છે",

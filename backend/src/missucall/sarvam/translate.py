@@ -171,6 +171,18 @@ async def into(
     return found
 
 
+async def message(
+    sarvam: AsyncSarvamAI, source: Language, target: Language, said: str
+) -> str | None:
+    """Someone's own words, for the other one to read or hear. None if any check failed."""
+    try:
+        found = await asyncio.wait_for(_said(sarvam, target, source, said), SECONDS)
+    except TimeoutError:
+        logger.warning("translation took too long")
+        return None
+    return found.get(said)
+
+
 async def _means_the_same(sarvam: AsyncSarvamAI, said: str, text: str) -> bool:
     """Once "I'll call at 8:45" came back as "I will not call at 8:45".
 

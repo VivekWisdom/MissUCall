@@ -265,6 +265,11 @@ def deleting(world, monkeypatch):
     monkeypatch.setattr(store, "forget_voice", step("voice"))
     monkeypatch.setattr(sign_in, "forget_account", step("account"))
     monkeypatch.setattr(store, "forget_user", step("space"))
+
+    async def no_plans(_user_id):
+        return []
+
+    monkeypatch.setattr(module.circles.kept, "plans_of", no_plans)
     return world
 
 

@@ -76,6 +76,7 @@ class Examples:
 @dataclass(frozen=True)
 class CallWords:
     companion: str  # her name
+    before_message: str  # said by her before a message in the user's cloned voice; never skipped
     opening: Opening
     lines: Mapping[Line, str]  # spoken by the companion, never in the cloned voice
     intro: Intro

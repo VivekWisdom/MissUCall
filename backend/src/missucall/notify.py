@@ -52,6 +52,7 @@ class Kind(StrEnum):
     RANG = "rang"  # they rang, and Jumbo answered
     CHATTED = "chatted"  # the user rang, and Jumbo kept them company
     ASKED = "asked"  # they were busy and named a better time
+    ANSWERED = "answered"  # they answered a message in the user's voice
     TEST = "test"
     BROKEN = "broken"  # only for the owner; see faults.py
 

@@ -23,6 +23,9 @@ class Kind(StrEnum):
     MONTH = "month"  # an open model choosing the moments for one person
     LETTER = "letter"  # a photographed page being read
     NOTE = "note"  # a short note about a letter, drafted for Jumbo
+    MESSAGE = "message"  # a message spoken in the user's voice, for them to hear and approve
+    HEARD = "heard"  # that message played to the person who got it, or their answer written down
+    PLAN = "plan"  # a week shared out between callers
 
 
 class TooMany(StrEnum):
@@ -42,6 +45,9 @@ _A_DAY = {
     Kind.MONTH: (30, 500),
     Kind.LETTER: (10, 100),  # a page costs ₹0.50, also when it is refused
     Kind.NOTE: (20, 200),
+    Kind.MESSAGE: (10, 100),
+    Kind.HEARD: (30, 300),
+    Kind.PLAN: (20, 300),
 }
 
 

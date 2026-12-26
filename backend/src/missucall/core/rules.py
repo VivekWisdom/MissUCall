@@ -78,6 +78,13 @@ def why_not_call(person: Person, now: datetime) -> Refusal | None:
     return None
 
 
+def why_not_reach(person: Person, now: datetime) -> Refusal | None:
+    """The same for what is not a ring, such as a link they open when they like: calling hours don't
+    count, and everything else does."""
+    reason = why_not_call(person, now)
+    return None if reason is Refusal.OUTSIDE_HOURS else reason
+
+
 def may_ring(person: Person, now: datetime) -> bool:
     """Whether their own phone may ring. Any phone can be paired, also for the practice person, so
     consent and calling hours count for everyone here."""
