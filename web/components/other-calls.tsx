@@ -7,6 +7,7 @@ import { langOf } from "@/lib/languages";
 import type { Me } from "@/lib/people";
 import { clockIn, dayAndMonth, ownZone } from "@/lib/times";
 import { hint, quiet } from "@/lib/ui";
+import { Fold } from "./fold";
 import { useWords } from "./screens";
 
 type OtherCall = {
@@ -24,13 +25,23 @@ type OtherCall = {
 
 const REFRESH_MS = 30_000; // an emergency shows up here too
 
-/** Calls that Jumbo took on the phone: first from the user's people, then from other numbers. */
-export function OtherCalls() {
+type Around = {
+  /** Who to call. It goes between the people who rang and the calls from other numbers. */
+  children: React.ReactNode;
+  /** Who to call is someone who may need help, so it comes before the other calls. */
+  urgentChild?: boolean;
+};
+
+/**
+ * Calls that Jumbo took on the phone. Emergencies first and open, then who rang from the user's
+ * people, a line each, and the calls from other numbers as one line at the end.
+ */
+export function OtherCalls(props: Around) {
   const { data: me } = useLoad<Me>("/api/me");
-  return me?.has_line ? <List /> : null;
+  return me?.has_line ? <List {...props} /> : props.children;
 }
 
-function List() {
+function List({ children, urgentChild }: Around) {
   const words = useWords();
   const t = words.line;
   const { data: calls, failed, reload } = useLoad<OtherCall[]>("/api/line/calls");
@@ -74,11 +85,9 @@ function List() {
     );
   }
 
-  if (!calls) return failed ? <p className="text-xl text-danger">{words.loadFailed}</p> : null;
-  if (!calls.length) return null;
-  const urgentFirst = [...calls].sort((a, b) => Number(b.urgent) - Number(a.urgent));
-  const known = urgentFirst.filter((call) => call.name);
-  const others = urgentFirst.filter((call) => !call.name);
+  const urgent = calls?.filter((call) => call.urgent) ?? [];
+  const known = calls?.filter((call) => !call.urgent && call.name) ?? [];
+  const others = calls?.filter((call) => !call.urgent && !call.name) ?? [];
   const box = "rounded-2xl border-2 border-foreground/20 px-5 py-4";
 
   function from(call: OtherCall) {
@@ -87,21 +96,26 @@ function List() {
     return call.phone_ending ? t.ending(call.phone_ending) : t.hidden;
   }
 
-  function show(call: OtherCall, index: number) {
+  function show(call: OtherCall) {
     const at = new Date(call.created_at);
     return (
       <details
         key={call.id}
-        open={index === 0 || call.urgent}
-        className="border-t border-foreground/10 py-2 first-of-type:mt-3"
+        open={call.urgent}
+        className="border-t border-foreground/10 py-1 first-of-type:mt-2"
       >
         <summary className="min-h-12 cursor-pointer py-2 text-xl">
           <span className={call.urgent ? "font-semibold text-danger" : "font-semibold"}>
             {from(call)}
           </span>
-          <span className={`block ${hint}`}>
+          <span className={hint}>
+            {" · "}
             {dayAndMonth(at, words)}, {clockIn(ownZone(), at, words)}
           </span>
+          {/* Never folded away. */}
+          {call.may_have_stopped && (
+            <span className="block text-danger">{words.whyNot.may_have_stopped}</span>
+          )}
         </summary>
         <div className="flex flex-col items-start gap-2 pb-2">
           {call.urgent ? (
@@ -111,9 +125,6 @@ function List() {
             </>
           ) : (
             said(call)
-          )}
-          {call.may_have_stopped && (
-            <p className="text-xl text-danger">{words.whyNot.may_have_stopped}</p>
           )}
           {call.name ? (
             <Link href={`/people/${call.person_id}`} className={`${quiet} flex items-center`}>
@@ -129,24 +140,31 @@ function List() {
     );
   }
 
+  const failure = error && (
+    <p role="alert" className="text-xl text-danger">
+      {words.didntSave}
+    </p>
+  );
+  const rang = known.length > 0 && (
+    <section className={box}>
+      <h2 className="text-xl font-semibold">{t.rang}</h2>
+      {known.map(show)}
+    </section>
+  );
   return (
     <>
-      {known.length > 0 && (
-        <section className={box}>
-          <h2 className="text-xl font-semibold">{t.rang}</h2>
-          {known.map(show)}
-        </section>
+      {!calls && failed && <p className="text-xl text-danger">{words.loadFailed}</p>}
+      {urgent.length > 0 && (
+        <section className="rounded-2xl border-2 border-danger px-5 py-2">{urgent.map(show)}</section>
       )}
+      {failure}
+      {urgentChild && children}
+      {rang}
+      {!urgentChild && children}
       {others.length > 0 && (
-        <section className={box}>
-          <h2 className="text-xl font-semibold">{t.others}</h2>
-          {error && (
-            <p role="alert" className="text-xl text-danger">
-              {words.didntSave}
-            </p>
-          )}
-          {others.map(show)}
-        </section>
+        <Fold title={`${t.others} (${others.length})`}>
+          <div>{others.map(show)}</div>
+        </Fold>
       )}
     </>
   );

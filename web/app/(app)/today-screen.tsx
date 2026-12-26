@@ -102,17 +102,18 @@ export function TodayScreen() {
   if (!suggestion) {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
-        {unfinished}
-        <OtherCalls />
-        {planned}
+        <OtherCalls>
+          <h1 className={title}>{t.caughtUp}</h1>
+          {next_up && (
+            <p className="text-xl text-muted">{t.nextUp(next_up.name, next_up.in_days)}</p>
+          )}
+          <Link href="/people" className={quiet}>
+            {t.callAnyway}
+          </Link>
+          {planned}
+        </OtherCalls>
         {data.setup === "done" && <NotificationOffer />}
-        <h1 className={title}>{t.caughtUp}</h1>
-        {next_up && (
-          <p className="text-xl text-muted">{t.nextUp(next_up.name, next_up.in_days)}</p>
-        )}
-        <Link href="/people" className={quiet}>
-          {t.callAnyway}
-        </Link>
+        {unfinished}
       </div>
     );
   }
@@ -134,12 +135,8 @@ export function TodayScreen() {
     }
   }
 
-  return (
+  const who = (
     <>
-      {!urgent && unfinished}
-      <OtherCalls />
-      {!urgent && planned}
-      {!urgent && data.setup === "done" && <NotificationOffer />}
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
         <h1 className={`${title} ${urgent ? "text-danger" : ""}`}>
           {calling
@@ -151,15 +148,6 @@ export function TodayScreen() {
         <p className="text-2xl">
           {calling ? t.callThem : because(suggestion, words)}
         </p>
-        {question && !urgent && (
-          <div className="border-l-4 border-accent pl-4">
-            <p lang={langOf(question)} className="text-2xl font-semibold">
-              {question}
-            </p>
-            {words.translated && <p className={hint}>{words.translated}</p>}
-          </div>
-        )}
-        {!calling && !urgent && !person.is_practice && <GoodToday person={person} />}
         {person.is_practice && suggestion.reason !== "never" && !calling && (
           <p className={hint}>{t.practice}</p>
         )}
@@ -218,6 +206,29 @@ export function TodayScreen() {
           )}
         </div>
       )}
+      {/* Below the buttons, so that they are in view without scrolling. */}
+      {((question && !urgent) || (!calling && !urgent && !person.is_practice)) && (
+        <div className="flex flex-col gap-4">
+          {question && !urgent && (
+            <div className="border-l-4 border-accent pl-4">
+              <p lang={langOf(question)} className="text-2xl font-semibold">
+                {question}
+              </p>
+              {words.translated && <p className={hint}>{words.translated}</p>}
+            </div>
+          )}
+          {!calling && !urgent && !person.is_practice && <GoodToday person={person} />}
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      <OtherCalls urgentChild={urgent}>{who}</OtherCalls>
+      {!urgent && planned}
+      {!urgent && data.setup === "done" && <NotificationOffer />}
+      {!urgent && unfinished}
     </>
   );
 }
