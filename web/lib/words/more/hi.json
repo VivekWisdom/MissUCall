@@ -639,5 +639,6 @@
   "question.friends.ten": "दस साल की उम्र में बड़े होकर क्या बनने का सपना था?",
   "question.friends.badAt": "ऐसा कौन सा आसान काम है, जो बिल्कुल नहीं आता?",
   "question.friends.quote": "किस फ़िल्म के सारे डायलॉग याद हैं?",
-  "question.friends.tomorrow": "अगर कल कहीं भी जाना हो, तो कहाँ?"
+  "question.friends.tomorrow": "अगर कल कहीं भी जाना हो, तो कहाँ?",
+  "declutter.theirSettings": "{0} की सेटिंग"
 }

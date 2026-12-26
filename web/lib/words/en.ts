@@ -849,4 +849,8 @@ export const en = {
     paper: "This looks like a medical, bank or identity paper, so the app won’t keep it.",
     failed: "That didn’t work. Please try again.",
   },
+  /** Names for the lines that open with a tap. */
+  declutter: {
+    theirSettings: (name: string) => `${name}’s settings`,
+  },
 };

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AskFirst } from "@/components/ask-first";
+import { CallsWith } from "@/components/calls-with";
 import { Confirm } from "@/components/confirm";
+import { Fold } from "@/components/fold";
 import { LoadFailed } from "@/components/load-failed";
 import { type Mood, type Recap, RecapBody } from "@/components/recap-body";
 import { Loading } from "@/components/loading";
@@ -13,7 +15,7 @@ import { useWords } from "@/components/screens";
 import { Thread } from "@/components/thread";
 import { ApiError, api, useLoad } from "@/lib/api";
 import { langOf } from "@/lib/languages";
-import { lastTalked, type Person, relationInside } from "@/lib/people";
+import { lastTalked, type Me, type Person, relationInside } from "@/lib/people";
 import { dayAndMonth } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../person-form";
@@ -37,6 +39,7 @@ export function PersonScreen({ id }: { id: string }) {
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [changes, setChanges] = useState(0); // to what they kept
+  const { data: me } = useLoad<Me>("/api/me");
 
   if (!person) {
     if (failed instanceof ApiError && [404, 422].includes(failed.status)) {
@@ -73,6 +76,14 @@ export function PersonScreen({ id }: { id: string }) {
 
   const day = (iso: string) => dayAndMonth(new Date(iso), words);
   const talked = lastTalked(person.days_since, words);
+  const [newest, ...older] = person.recaps;
+  const sampled = person.recaps.some((recap) => recap.is_sample);
+  const marks = (recap: Detail["recaps"][number]) => (
+    <>
+      {recap.is_sample && <span className={`${hint} font-normal`}> · {t.sample}</span>}
+      {recap.incoming && <span className={`${hint} font-normal`}> · {words.line.rang}</span>}
+    </>
+  );
 
   return (
     <>
@@ -135,134 +146,157 @@ export function PersonScreen({ id }: { id: string }) {
         )}
       </div>
 
-      <Thread
-        person={person}
-        version={`${person.days_since} ${changes}`}
-        samples={person.recaps
-          .filter((recap) => recap.is_sample)
-          .flatMap((recap) => recap.notes.map((note) => note.text))}
-      />
-
-      {!person.is_practice && !person.stopped && (
-        <TheirTimes
-          person={person}
-          better={person.better_time}
-          busy={busy}
-          onSave={(availability, then) =>
-            send(
-              () => api(path, { method: "PATCH", json: { availability } }),
-              () => {
-                then?.();
-                reload();
-              },
-            )
-          }
-        />
-      )}
-
-      <TheirNumber person={person} onDone={reload} />
-
-      {!person.stopped && <AppInvite person={person} />}
-
-      {person.trend.length > 0 && (
-        <section className="flex flex-col gap-1">
-          <h2 className={heading}>{t.moodLately}</h2>
-          <p className="text-xl">
-            {person.trend
-              .map((mood, i) => (i ? words.moods[mood].toLowerCase() : words.moods[mood]))
-              .join(words.recap.then)}
-          </p>
-          <p className={hint}>{t.moodLatelyHint}</p>
-        </section>
-      )}
-
-      <Moments person={person} onChange={() => setChanges((now) => now + 1)} />
-
-      {stories.length > 0 && (
+      {newest && (
         <section className="flex flex-col gap-3">
-          <h2 className={heading}>{t.stories}</h2>
-          <ul className="flex flex-col gap-3 text-xl">
-            {stories.map(({ text, when }) => (
-              <li key={text}>
-                <span lang={langOf(text)}>{text}</span> <span className={hint}>{day(when)}</span>
-              </li>
-            ))}
-          </ul>
+          <h2 className={heading}>
+            {day(newest.created_at)}
+            {marks(newest)}
+          </h2>
+          {newest.is_sample && <p className={hint}>{t.samples}</p>}
+          <RecapBody recap={newest} person={person.name} past />
         </section>
       )}
 
-      {person.recaps.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className={heading}>{t.chats}</h2>
-          {person.recaps.some((recap) => recap.is_sample) && (
-            <p className={hint}>{t.samples}</p>
-          )}
-          {person.recaps.map((recap, index) => (
-            <details key={recap.id} open={index === 0} className="border-t border-foreground/10 py-3">
-              <summary className="min-h-12 cursor-pointer text-xl font-semibold">
-                {day(recap.created_at)}
-                {recap.is_sample && <span className={`${hint} font-normal`}> · {t.sample}</span>}
-                {recap.incoming && (
-                  <span className={`${hint} font-normal`}> · {words.line.rang}</span>
-                )}
-              </summary>
-              <div className="pt-3 pb-2">
-                <RecapBody recap={recap} person={person.name} past />
-              </div>
-            </details>
-          ))}
-        </section>
-      )}
+      <div>
+        <Thread
+          person={person}
+          version={`${person.days_since} ${changes}`}
+          samples={person.recaps
+            .filter((recap) => recap.is_sample)
+            .flatMap((recap) => recap.notes.map((note) => note.text))}
+        />
 
-      <section className="flex flex-col gap-3">
-        {editing ? (
-          <>
-            <h2 className={heading}>{t.details}</h2>
-            <PersonForm
-              person={person}
-              busy={busy}
-              submit={words.save}
-              onSubmit={(values) =>
-                send(
-                  () => api(path, { method: "PATCH", json: values }),
-                  () => {
-                    setEditing(false);
-                    reload();
-                  },
-                )
-              }
-            />
-            <button type="button" onClick={() => setEditing(false)} className={quiet}>
-              {words.cancel}
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => setEditing(true)} className={secondary}>
-            {t.edit}
-          </button>
-        )}
-        {!person.is_practice && person.consent_at && !person.stopped && !person.may_have_stopped && (
-          <Confirm
-            ask={t.noLongerAgrees}
-            warning={t.noLongerAgreesWarning(person.name)}
-            confirm={t.takeBackYes}
+        {!person.is_practice && !person.stopped && (
+          <TheirTimes
+            person={person}
+            better={person.better_time}
             busy={busy}
-            onConfirm={() => send(() => api(`${path}/consent`, { method: "DELETE" }))}
+            onSave={(availability, then) =>
+              send(
+                () => api(path, { method: "PATCH", json: { availability } }),
+                () => {
+                  then?.();
+                  reload();
+                },
+              )
+            }
           />
         )}
-        <Confirm
-          ask={person.is_practice ? t.startOver : t.remove(person.name)}
-          warning={person.is_practice ? t.startOverWarning : t.removeWarning(person.name)}
-          confirm={t.deleteEverything}
-          busy={busy}
-          onConfirm={() =>
-            send(
-              () => api(path, { method: "DELETE" }),
-              () => router.push("/people"),
-            )
-          }
-        />
-      </section>
+
+        <Fold title={words.moment.title}>
+          <Moments person={person} onChange={() => setChanges((now) => now + 1)} />
+        </Fold>
+
+        {(older.length > 0 || stories.length > 0 || person.trend.length > 0) && (
+          <Fold title={t.chats}>
+            {sampled && <p className={hint}>{t.samples}</p>}
+            {person.trend.length > 0 && (
+              <section className="flex flex-col gap-1">
+                <h2 className={heading}>{t.moodLately}</h2>
+                <p className="text-xl">
+                  {person.trend
+                    .map((mood, i) => (i ? words.moods[mood].toLowerCase() : words.moods[mood]))
+                    .join(words.recap.then)}
+                </p>
+                <p className={hint}>{t.moodLatelyHint}</p>
+              </section>
+            )}
+
+            {stories.length > 0 && (
+              <section className="flex flex-col gap-3">
+                <h2 className={heading}>{t.stories}</h2>
+                <ul className="flex flex-col gap-3 text-xl">
+                  {stories.map(({ text, when }) => (
+                    <li key={text}>
+                      <span lang={langOf(text)}>{text}</span>{" "}
+                      <span className={hint}>{day(when)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {older.length > 0 && (
+              <section className="flex flex-col gap-2">
+                {older.map((recap) => (
+                  <details key={recap.id} className="border-t border-foreground/10 py-3">
+                    <summary className="min-h-12 cursor-pointer text-xl font-semibold">
+                      {day(recap.created_at)}
+                      {marks(recap)}
+                    </summary>
+                    <div className="pt-3 pb-2">
+                      <RecapBody recap={recap} person={person.name} past />
+                    </div>
+                  </details>
+                ))}
+              </section>
+            )}
+          </Fold>
+        )}
+
+        <Fold title={words.declutter.theirSettings(person.name)}>
+          <TheirNumber person={person} onDone={reload} />
+
+          {!person.stopped && <AppInvite person={person} />}
+
+          {me && !editing && (
+            <section className="flex flex-col gap-3">
+              <h2 className={heading}>{words.settings.calls}</h2>
+              <p className={hint}>{words.settings.callsHint}</p>
+              <CallsWith key={person.language} person={person} offered={me.call_languages} />
+              {!person.is_practice && <p className={hint}>{words.settings.theirName}</p>}
+            </section>
+          )}
+
+          {editing ? (
+            <>
+              <h2 className={heading}>{t.details}</h2>
+              <PersonForm
+                person={person}
+                busy={busy}
+                submit={words.save}
+                onSubmit={(values) =>
+                  send(
+                    () => api(path, { method: "PATCH", json: values }),
+                    () => {
+                      setEditing(false);
+                      reload();
+                    },
+                  )
+                }
+              />
+              <button type="button" onClick={() => setEditing(false)} className={quiet}>
+                {words.cancel}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setEditing(true)} className={secondary}>
+              {t.edit}
+            </button>
+          )}
+          {!person.is_practice && person.consent_at && !person.stopped && !person.may_have_stopped && (
+            <Confirm
+              ask={t.noLongerAgrees}
+              warning={t.noLongerAgreesWarning(person.name)}
+              confirm={t.takeBackYes}
+              busy={busy}
+              onConfirm={() => send(() => api(`${path}/consent`, { method: "DELETE" }))}
+            />
+          )}
+          <Confirm
+            ask={person.is_practice ? t.startOver : t.remove(person.name)}
+            warning={person.is_practice ? t.startOverWarning : t.removeWarning(person.name)}
+            confirm={t.deleteEverything}
+            busy={busy}
+            onConfirm={() =>
+              send(
+                () => api(path, { method: "DELETE" }),
+                () => router.push("/people"),
+              )
+            }
+          />
+        </Fold>
+      </div>
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { Fold } from "@/components/fold";
 import { useWords } from "@/components/screens";
 import { TimesEditor } from "@/components/times-editor";
 import type { Person } from "@/lib/people";
@@ -15,7 +16,7 @@ import {
   sameClock,
   type Times,
 } from "@/lib/times";
-import { heading, hint, primary, quiet, secondary } from "@/lib/ui";
+import { hint, primary, quiet, secondary } from "@/lib/ui";
 
 /** A time from their last call. The user decides whether it goes in. */
 export type BetterTime = { once: Times["once"][number]; said: string | null };
@@ -56,8 +57,8 @@ export function TheirTimes({ person, better, busy, onSave }: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className={heading}>{t.title}</h2>
+    // A time heard on their last call waits for a yes or no, so it shows.
+    <Fold title={t.title} open={Boolean(better)}>
       {!sameClock(zone) && <p className={hint}>{t.clockThere(clockIn(zone, undefined, words))}</p>}
       {editing ? (
         <form onSubmit={save} className="flex flex-col gap-6">
@@ -143,6 +144,6 @@ export function TheirTimes({ person, better, busy, onSave }: Props) {
           </button>
         </>
       )}
-    </section>
+    </Fold>
   );
 }

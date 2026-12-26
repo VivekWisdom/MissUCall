@@ -639,5 +639,6 @@
   "question.friends.ten": "दहा वर्षांचं असताना मोठेपणी काय व्हायचं होतं?",
   "question.friends.badAt": "असं कोणतं सोपं काम आहे, जे अजिबात जमत नाही?",
   "question.friends.quote": "कोणत्या चित्रपटाचे सगळे संवाद पाठ आहेत?",
-  "question.friends.tomorrow": "उद्या कुठेही जाता आलं, तर कुठे?"
+  "question.friends.tomorrow": "उद्या कुठेही जाता आलं, तर कुठे?",
+  "declutter.theirSettings": "{0} यांचे सेटिंग"
 }

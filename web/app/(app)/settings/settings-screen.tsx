@@ -1,16 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { CallLanguagePicker } from "@/components/call-language";
+import { CallsWith } from "@/components/calls-with";
 import { Chevron } from "@/components/chevron";
 import { KeepSpace } from "@/components/keep-space";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { NotificationSettings } from "@/components/notifications";
 import { LanguageChoice, useWords } from "@/components/screens";
-import { api, useLoad } from "@/lib/api";
-import type { CallLanguage } from "@/lib/call-languages";
+import { useLoad } from "@/lib/api";
 import type { Me, Person } from "@/lib/people";
 import { heading, hint, quiet, secondary, title } from "@/lib/ui";
 
@@ -75,43 +73,5 @@ export function SettingsScreen() {
         </Link>
       </p>
     </>
-  );
-}
-
-function CallsWith({ person, offered }: { person: Person; offered: CallLanguage[] }) {
-  const words = useWords();
-  const [language, setLanguage] = useState(person.language);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function change(wanted: CallLanguage) {
-    setLanguage(wanted);
-    setBusy(true);
-    setFailed(false);
-    try {
-      await api(`/api/people/${person.id}`, { method: "PATCH", json: { language: wanted } });
-    } catch {
-      setLanguage(language);
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <CallLanguagePicker
-        title={words.settings.callsWith(person.name)}
-        value={language}
-        offered={offered}
-        disabled={busy}
-        onChange={change}
-      />
-      {failed && (
-        <p role="alert" className="text-xl text-danger">
-          {words.didntSave}
-        </p>
-      )}
-    </div>
   );
 }
