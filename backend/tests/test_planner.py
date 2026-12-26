@@ -3,6 +3,8 @@ the server. What it is sent, what it may change, and that a failure changes noth
 
 import json
 import logging
+import subprocess
+import sys
 import time
 from datetime import UTC, date, datetime, timedelta
 
@@ -221,7 +223,8 @@ def test_no_name_of_the_circle_is_ever_sent(home, cowork):
     ):
         assert secret not in sent, secret
     [told] = talks.sent()
-    assert set(told) == {"week", "plan", "changes", "sentence"}
+    assert set(told) == {"today", "week", "plan", "changes", "sentence"}
+    assert told["today"] == str(home.starts - timedelta(days=1))
     assert set(told["plan"][0]) == {"day", "caller", "person"}
     assert told["week"][0] == {"day": str(home.starts), "weekday": f"{home.starts:%A}"}
 
@@ -455,3 +458,10 @@ def test_a_newer_change_replaces_only_the_one_about_the_same_thing():
     assert planner.merged((away, wish), (later,)) == (wish, later)
     handed = Change(until, caller="c1", to="you")
     assert planner.merged((away,), (handed,)) == (away, handed)
+
+
+def test_the_api_wakes_up_without_sarvams_package():
+    """It takes about half as long to load as everything else, and a phone call waits for our server."""
+    look = "import sys, missucall.api.app; print('sarvam_managed_agents' in sys.modules)"
+    ran = subprocess.run([sys.executable, "-c", look], capture_output=True, text=True, check=True)
+    assert ran.stdout.strip() == "False"

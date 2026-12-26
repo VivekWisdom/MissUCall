@@ -6,7 +6,9 @@ with our code through its one function, and may ask one question, also from a fi
 labels such as P1 and C2: `core/names.py` has taken the names out before. Code checks each change.
 Whatever goes wrong here, nothing changes and the user has the buttons.
 
-Uses Sarvam's own package, `sarvam-managed-agents`. It isn't async, so a turn runs in a thread.
+Uses Sarvam's own package, `sarvam-managed-agents`. It isn't async, so a turn runs in a thread. It is
+loaded only when it is used: it adds about half as much again to the time our server takes to wake up,
+and a call to the phone line can't wait for that.
 """
 
 import asyncio
@@ -18,18 +20,15 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 import httpx
-from sarvam_managed_agents import (
-    NotFoundError,
-    PollingUnsupportedError,
-    SarvamError,
-    SarvamManagedAgents,
-)
-from sarvam_managed_agents.types import FunctionResultBody
 
 from ..core import week
 from ..core.week import Change, Line, Part, Plan, Week
+
+if TYPE_CHECKING:
+    from sarvam_managed_agents import SarvamManagedAgents
 
 logger = logging.getLogger("missucall.planner")
 # It can log each request, and a request has the sentence.
@@ -84,8 +83,8 @@ makes the plan. You never write one.
 
 P1, P2 are the people who are called. C1, C2 are the callers. C1 wrote the sentence: "I", "me" and \
 "mine", in any language, are C1. A label can have an ending of the sentence's language: "C2-ला".
-You get `week` (its days), `plan` (who calls whom on which day), `changes` (those made so far), \
-`sentence`, and sometimes `answer`, the writer's answer to your question about the same sentence.
+You get `today`, `week` (its days; the first is tomorrow), `plan` (who calls whom on which day), \
+`changes` (those made so far), `sentence`, and sometimes `answer`, the writer's answer to your question about the same sentence.
 
 There are three kinds of change:
 - no_time: `who` has no time. For single days fill `days`. For "until Thursday" or "away till \
@@ -97,7 +96,9 @@ otherwise the whole week.
 Rules:
 - Find days only in `week`. "Monday" is the Monday listed there.
 - "I have exams on Monday, so give mine to C3" is one takes_over with that day, and no no_time.
-- If the sentence corrects a change in `changes`, give that one again, whole and corrected.
+- Your change takes the place of one in `changes` with the same `kind` and `who`. So give it whole: \
+corrected if the sentence corrects it, or with the days it had and the new ones if the sentence only \
+adds to it.
 - Give only what the sentence says. Never add a change, a day or a person that it doesn't name.
 - `question` is null when all is clear. Otherwise `changes` is empty and `question` is one of:
   - "who": it doesn't say who is meant, or names someone without a label
@@ -180,7 +181,9 @@ def agent_id() -> str | None:
     return os.environ.get("PLAN_AGENT_ID") or None
 
 
-def client(http: httpx.Client | None = None) -> SarvamManagedAgents:
+def client(http: httpx.Client | None = None) -> "SarvamManagedAgents":
+    from sarvam_managed_agents import SarvamManagedAgents
+
     return SarvamManagedAgents(
         api_key=os.environ["SARVAM_API_KEY"],
         timeout=REQUEST_SECONDS,
@@ -274,6 +277,7 @@ def merged(before: Sequence[Change], new: Sequence[Change]) -> tuple[Change, ...
 def told(labels: Labels, plan: Plan, sentence: str, answer: dict | None = None) -> dict:
     """Everything that Sarvam gets, besides the instructions."""
     about = {
+        "today": (labels.week.starts - timedelta(days=1)).isoformat(),
         "week": [{"day": day.isoformat(), "weekday": f"{day:%A}"} for day in labels.week.days()],
         "plan": labels.lines(plan.lines),
         "changes": [row for one in labels.week.changes if (row := labels.write(one))["who"]],
@@ -320,8 +324,11 @@ def checked(labels: Labels, given: object) -> tuple[tuple[Change, ...], Question
 
 
 def _turn(
-    sarvam: SarvamManagedAgents, labels: Labels, try_it: Try, session: str, text: str, ends: float
+    sarvam: "SarvamManagedAgents", labels: Labels, try_it: Try, session: str, text: str, ends: float
 ) -> object:
+    from sarvam_managed_agents import PollingUnsupportedError
+    from sarvam_managed_agents.types import FunctionResultBody
+
     def left() -> float:
         seconds = ends - time.monotonic()
         if seconds <= 0:
@@ -373,6 +380,8 @@ def left_of(ends: float) -> float:
 def _understand(
     labels: Labels, plan: Plan, try_it: Try, sentence: str, answer: dict | None, session: str | None
 ) -> Understood | None:
+    from sarvam_managed_agents import SarvamError
+
     ends = time.monotonic() + SECONDS
     with client() as sarvam:
         try:
@@ -409,7 +418,9 @@ async def understand(
     return found
 
 
-def _forget(sarvam: SarvamManagedAgents, session: str) -> bool:
+def _forget(sarvam: "SarvamManagedAgents", session: str) -> bool:
+    from sarvam_managed_agents import NotFoundError, SarvamError
+
     try:
         sarvam.agents.sessions.delete(session, timeout=REQUEST_SECONDS)
     except NotFoundError:
@@ -437,6 +448,8 @@ async def forget_old(now: datetime | None = None) -> None:
     before = (now or datetime.now(UTC)) - SESSION_KEPT
 
     def sweep() -> None:
+        from sarvam_managed_agents import SarvamError
+
         with client() as sarvam:
             try:
                 every = list(sarvam.agents.session_log.list(agent))
