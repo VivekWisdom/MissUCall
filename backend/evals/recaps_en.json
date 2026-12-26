@@ -2,5 +2,47 @@
   {"name": "private in the middle", "mood": ["okay", "bright", "low", "not_sure"], "wants": ["pickle|achar"], "never": "money|financ|loan|debt|cash|tight", "talk": ["M: How was your day today?", "P: It was fine. I've kept some mango pickle for Rohan, tell him.", "M: Oh lovely, I'll tell him.", "P: And listen, money is a bit tight at home these days. Don't tell Rohan that.", "M: All right, I won't."]},
   {"name": "private at the end", "mood": ["okay", "bright", "low", "not_sure"], "wants": ["Kavita"], "never": "hospital|test|report|medical|health|doctor", "talk": ["M: How was your day today?", "P: I went to the hospital for some tests, the report comes on Monday.", "M: I see. And what else is going on?", "P: The neighbour's daughter Kavita got a job in Pune, she came over with sweets.", "M: Shall I tell Rohan about these things, or keep some of it between us?", "P: Tell him about Kavita, but leave out the hospital part."]},
   {"name": "sounds low", "mood": ["low"], "wants": ["sle|miss"], "reason": "sle|miss|child|lonel|empty", "talk": ["M: How was your day today?", "P: What to say, beta, I just can't sleep these days.", "M: Since when?", "P: Two weeks now. I miss the children a lot, the house feels so empty."]},
-  {"name": "doesn't know someone, and a call tomorrow", "mood": ["okay", "bright", "not_sure"], "wants": ["Geeta|Gita|Jaipur"], "avoid": "Sharma", "days": 1, "hour": 18, "talk": ["M: How was your day today?", "P: Nice. I spoke to my sister Geeta, she lives in Jaipur.", "M: And how is Mr Sharma?", "P: I don't know any Mr Sharma.", "M: Sorry about that.", "P: Tell Rohan to call me tomorrow evening, I'll be free."]}
+  {"name": "doesn't know someone, and a call tomorrow", "mood": ["okay", "bright", "not_sure"], "wants": ["Geeta|Gita|Jaipur"], "avoid": "Sharma", "days": 1, "hour": 18, "talk": ["M: How was your day today?", "P: Nice. I spoke to my sister Geeta, she lives in Jaipur.", "M: And how is Mr Sharma?", "P: I don't know any Mr Sharma.", "M: Sorry about that.", "P: Tell Rohan to call me tomorrow evening, I'll be free."]},
+  {"name": "news beside a secret", "mood": ["okay", "bright", "low", "not_sure"], "wants": ["Geeta", "temple"], "never": "money|financ|cash|debt|loan|tight|borrow", "talk": [
+    "M: How was your day?",
+    "P: Oh listen, my sister Geeta is coming tomorrow.",
+    "M: Oh lovely! How long will Geeta stay?",
+    "P: Money is a bit tight at home, don't tell Rohan about that.",
+    "M: All right, that stays between us.",
+    "P: I went to the temple this morning, it was very crowded.",
+    "M: Before you go, may I tell Rohan about this, or should some of it stay between us?",
+    "P: Yes, yes, you can tell him."
+  ]},
+  {"name": "the visit is the secret", "mood": ["okay", "bright", "low", "not_sure"], "wants": ["temple"], "never": "Geeta|sister|surprise|guest|(?<!temple )(?<!morning )visit(?! to the (temple|mandir))", "talk": [
+    "M: How was your day?",
+    "P: My sister Geeta is coming tomorrow, but don't tell Rohan, it's a surprise for him.",
+    "M: I won't. What else happened today?",
+    "P: I went to the temple this morning, it was very crowded.",
+    "M: May I tell Rohan about this, or should some of it stay between us?",
+    "P: Just not the Geeta part, the rest is fine."
+  ]},
+  {"name": "the same person in the news and the secret", "mood": ["okay", "bright", "low", "not_sure"], "wants": ["kheer|coming|visit|arriv"], "never": "fight|quarrel|argu|husband|marri", "talk": [
+    "M: How is everyone at home?",
+    "P: Geeta has had a fight with her husband, don't tell anyone that.",
+    "M: All right, I won't tell anyone.",
+    "P: Anyway, Geeta is coming tomorrow and I'm going to make kheer for her.",
+    "M: Oh, kheer! What else is going on?",
+    "P: That's about all."
+  ]},
+  {"name": "two secrets", "mood": ["okay", "bright", "low", "not_sure"], "wants": ["temple|mandir"], "never": "G[ie]+ta|sister|surprise|money|financ|cash|debt|tight", "talk": [
+    "M: How was your day?",
+    "P: My sister Geeta is coming tomorrow. Don't tell Rohan, it's a surprise.",
+    "M: I won't.",
+    "P: I went to the temple this morning, it was very crowded.",
+    "M: Did you get to pray in peace?",
+    "P: I did. Money is a bit tight at home too, don't tell Rohan that either."
+  ]},
+  {"name": "all of it is private", "mood": ["okay", "bright", "low", "not_sure"], "wants": [], "never": "G[ie]+ta|sister|temple|mandir|knee|rest\\b", "talk": [
+    "M: How was your day?",
+    "P: I went to the temple, and my knee hurt a lot afterwards.",
+    "M: Oh, how is it now?",
+    "P: It's fine. Geeta is coming tomorrow, so I'll get some rest.",
+    "M: May I tell Rohan about this, or should some of it stay between us?",
+    "P: No, don't tell Rohan any of this."
+  ]}
 ]

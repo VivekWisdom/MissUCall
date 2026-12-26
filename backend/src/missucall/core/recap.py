@@ -51,6 +51,7 @@ class Recap:
 
 
 # Thresholds. When unsure, a note stays private, a note is dropped, and a mood isn't guessed.
+KEEP = 0.5  # asked to keep this one private? In tests, secrets scored 0.64 or more
 PRIVATE = 0.05  # low: in tests, notes about something else scored 0.03 or less
 ASKED_PRIVACY = 0.6
 NO_PRIVACY = 0.3  # below this, they plainly asked for nothing to be kept private
@@ -113,6 +114,17 @@ def private_questions(count: int) -> dict:
         "or hint at it, even partly? No if {note} is about something else."
     )
     return _per_note(count, {"type": "noul", "instructions": instructions})
+
+
+def keep_questions(count: int) -> dict:
+    """Asked with the conversation, so it also finds a secret that 105B didn't list."""
+    instructions = (
+        "Did the person ask to keep what {note} says private, or not to pass it on? Yes also if "
+        "they asked it about everything they had told. No if they asked it only about something "
+        "else, even if they said that right before or after what {note} says."
+    )
+    asked = _per_note(count, {"type": "noul", "instructions": instructions})
+    return {f"keep_{key}": question for key, question in asked.items()}
 
 
 def said_questions(count: int) -> dict:
@@ -202,6 +214,11 @@ def may_share(flagged_private: bool, subjects: Sequence[str], answer: Mapping | 
     if flagged_private:
         return False
     return not subjects or (answer is not None and answer["noul"] < PRIVATE)
+
+
+def asked_to_keep(answer: Mapping | None) -> bool:
+    """A failed check counts as yes."""
+    return answer is None or answer["noul"] >= KEEP
 
 
 def is_true(answer: Mapping | None) -> bool:

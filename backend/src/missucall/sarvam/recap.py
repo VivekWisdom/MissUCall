@@ -83,6 +83,14 @@ _NOTES = fields_of(
     call_back=_CALL_BACK,
 )
 
+_LOOK = fields_of(private={"type": "boolean"})
+_LOOK_PROMPT = """Someone told a friend a few things, and asked to keep some of them private. You \
+get what they asked to keep private, and one note about them. Decide whether the note gives away \
+any of it.
+private: true if the note is about one of the private things, mentions it, or would let the reader \
+guess it. True if they asked to keep everything private. False if the note is only about \
+something else."""
+
 
 def _call_back_rule(language: Language) -> str:
     return f"""call_back: when they said a phone call would suit them. `hour` is 0 to 23: \
@@ -167,8 +175,33 @@ async def _notes(sarvam: AsyncSarvamAI, talk: Talk) -> dict:
     return found
 
 
+async def _look_again(
+    sarvam: AsyncSarvamAI, subjects: Sequence[str], raw: Sequence[dict]
+) -> Sequence[dict]:
+    """With the chat in view, 105B also marks harmless news said right beside a secret. So it looks
+    at each marked note again, by itself. Prism still checks them all afterwards."""
+    if not subjects:
+        return raw
+    named = "\n".join(f"- {subject}" for subject in subjects)
+
+    async def look(note: dict) -> dict:
+        if not note["private"]:
+            return note
+        text = f"Private:\n{named}\n\nNote:\n{note['text']}"
+        try:
+            return note | await _write(sarvam, _LOOK_PROMPT, text, _LOOK)
+        except RecapError:
+            return note
+
+    return await asyncio.gather(*map(look, raw))
+
+
 async def _check(
-    sarvam: AsyncSarvamAI, talk: Talk, subjects: Sequence[str], raw: Sequence[dict]
+    sarvam: AsyncSarvamAI,
+    talk: Talk,
+    subjects: Sequence[str],
+    raw: Sequence[dict],
+    careful: bool,
 ) -> tuple[Note, ...]:
     """The notes that may be shared, after a second model has checked every one."""
     if not raw:
@@ -185,7 +218,10 @@ async def _check(
         ask(recap.private_questions(len(raw)), private_subjects="; ".join(subjects))
         if subjects
         else nothing(),
-        ask(recap.said_questions(len(raw)), conversation=talk.written()),
+        ask(
+            recap.said_questions(len(raw)) | (recap.keep_questions(len(raw)) if careful else {}),
+            conversation=talk.written(),
+        ),
         ask(recap.repeat_questions(len(raw)), known="\n".join(f"- {old}" for old in talk.known))
         if talk.known
         else nothing(),
@@ -199,6 +235,7 @@ async def _check(
         )
         for key, note in zip(notes, raw, strict=True)
         if recap.may_share(note["private"], subjects, private.get(key))
+        and not (careful and recap.asked_to_keep(said.get(f"keep_{key}")))
         and recap.is_true(said.get(key))
         and not recap.is_old(note["text"], talk.known, repeats.get(key))
     )
@@ -246,15 +283,17 @@ async def write(sarvam: AsyncSarvamAI, talk: Talk) -> Recap:
         prism.ask_safely(CHECK_SECONDS, sarvam, recap.CHAT_QUESTIONS, chat),
     )
     raw = found["notes"]
-    if recap.asked_for_nothing_private(answers):
+    careful = not recap.asked_for_nothing_private(answers)
+    if not careful:
         raw = [note | {"private": False} for note in raw]
         subjects = []
     else:
         # A note flagged private also names a subject, for checking the others against.
         subjects = [subject for subject in found["private_subjects"] if subject.strip()]
+        raw = await _look_again(sarvam, subjects, raw)
         subjects += [note["text"] for note in raw if note["private"]]
     unclear = recap.nothing_is_safe(subjects, answers)
-    shared = () if unclear else await _check(sarvam, talk, subjects, raw)
+    shared = () if unclear else await _check(sarvam, talk, subjects, raw, careful)
     kept_private = unclear or bool(subjects)
     enough = recap.said_enough(talk.said)
     if not enough:  # from a word or two, 105B makes up news, times and questions

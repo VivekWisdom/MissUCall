@@ -36,6 +36,8 @@ def write(monkeypatch, *, private=0.9, asked=0.95, subjects=("money",), flagged=
         if schema is None:
             seen.append(text)
             return {"text": "Ask how the temple visit went."}
+        if schema is writer._LOOK:
+            return {"private": options.get("look", True)}
         return {
             "private_subjects": list(subjects),
             "avoid": [],
@@ -57,7 +59,8 @@ def write(monkeypatch, *, private=0.9, asked=0.95, subjects=("money",), flagged=
             return {"note_1": choice("low"), "note_2": choice("okay")}
         if "reveal" in questions["note_1"]["instructions"]:
             return {"note_1": yes_no(private), "note_2": yes_no(0.02)}
-        return {"note_1": yes_no(0.95), "note_2": yes_no(0.95)}
+        kept = {"keep_note_1": yes_no(options.get("keep", 0.9)), "keep_note_2": yes_no(0.1)}
+        return {"note_1": yes_no(0.95), "note_2": yes_no(0.95)} | kept
 
     monkeypatch.setattr(writer, "_write", _write)
     monkeypatch.setattr(writer.prism, "ask_safely", ask_safely)
@@ -78,6 +81,45 @@ def test_either_model_can_keep_a_note_private(monkeypatch, flagged, private):
     assert "money" not in everything(found)
     assert "money" not in seen_by_question_writer
     assert [note.text for note in found.notes] == [PUBLIC]
+
+
+def test_a_secret_missing_from_the_list_is_still_kept(monkeypatch):
+    """105B listed something else, so only the question about the chat itself can find it."""
+    options = {"flagged": False, "private": 0.0, "subjects": ("a surprise",)}
+    assert [note.text for note in write(monkeypatch, **options)[0].notes] == [PUBLIC]
+    assert [note.text for note in write(monkeypatch, **options, asked=0.4)[0].notes] == [PUBLIC]
+
+
+@pytest.mark.parametrize(
+    ("answers", "shared"),
+    [
+        ({"look": False, "private": 0.0, "keep": 0.1}, True),  # news said beside a secret
+        ({"look": True, "private": 0.0, "keep": 0.1}, False),
+        ({"look": False, "private": 0.06, "keep": 0.1}, False),
+        ({"look": False, "private": 0.0, "keep": 0.5}, False),
+    ],
+)
+def test_a_note_marked_by_mistake_needs_every_check_to_be_shared(monkeypatch, answers, shared):
+    found, _ = write(monkeypatch, subjects=("a surprise",), **answers)
+    assert (SECRET in [note.text for note in found.notes]) is shared
+
+
+def test_a_marked_note_is_looked_at_by_itself(monkeypatch):
+    looked = []
+
+    async def _write(_sarvam, _system, text, _schema):
+        looked.append(text)
+        if PUBLIC in text:
+            raise writer.RecapError
+        return {"private": False}
+
+    monkeypatch.setattr(writer, "_write", _write)
+    raw = [{"text": SECRET, "private": True}, {"text": PUBLIC, "private": True}]
+    found = asyncio.run(writer._look_again(None, ["a surprise"], raw))
+    assert [note["private"] for note in found] == [False, True]  # no answer: it stays private
+    assert not any(SECRET in text and PUBLIC in text for text in looked)
+    assert not any(line in text for text in looked for line in TALK)
+    assert asyncio.run(writer._look_again(None, [], raw)) == raw
 
 
 def test_a_private_reason_is_not_given_away_by_the_mood(monkeypatch):

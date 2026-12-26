@@ -92,7 +92,8 @@
 - A roundabout request such as "why tell anyone how I seem?" does not turn off the mood note. A direct one does. The user can also turn it off on the person's page.
 - If someone says fewer than 12 words, the recap keeps only direct messages, because the model makes up news from less.
 - A private thing is not saved, so Jumbo forgets it too.
-- When someone keeps one worry private, the recap sometimes holds back a harmless one too.
+- Recaps and secrets, 26 December (`build/recap-keeps-news`, not online yet). Harmless news said beside a secret went missing in 7 of 18 made-up chats in Hindi, English and Bengali, and now in 0 of 27. Harder chats also found a leak in the version online: after "don't tell him any of this", 105B's list missed something and the recap showed it, in 2 of 49 recaps. With the new question to Prism, nothing private came out in 178 recaps. Local calls: `remembers` passed 6 of 6 times.
+- In the other eight call languages the recap still sometimes holds back harmless news beside a secret, about as often as before (8 of 32 tries, 7 of 32 before).
 - Jumbo sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
 - Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
 - If the call breaks off while the recap is being written, there is no second try.

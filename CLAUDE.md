@@ -63,7 +63,8 @@ Each rule needs an automated test.
 - `core/availability.py` holds the times that suit someone. It only narrows `core/rules.py`. Empty means the user hasn't said, never "any time". Outside those times the API needs `confirmed`. Don't read `people.good_time`.
 - Transcripts stay in memory and are dropped once the recap is written. Private things are never saved, not even marked as private.
 - `core/recap.py` drops private notes first. The mood reason and the question are built only from what is left. 105B and Prism must both agree that a note may be shared, and a failed check keeps it out.
-- Ask Prism about a note's privacy without the conversation. With it, safe notes scored as private too.
+- 105B's list of what is private can miss something, so Prism is asked twice: does a note match the list (without the conversation, or safe notes score as private too), and did they ask to keep this very note private (`keep_questions`, with it). Never drop the second: "tell him none of this" leaked without it.
+- With the chat in view, 105B also marks harmless news said beside a secret. `_look_again` shows it each marked note alone. Never add a note to the list of secrets before that, or it is compared with itself.
 - Jumbo brings up earlier notes, so `is_old` drops a note that only repeats one. Test any change to the notes prompt with `eval_recap.py`: one rewording made harmless notes count as private.
 - Recap work runs in `after_call`, once the AI has left the room.
 - Notes stay in English in the database, because Jumbo's memory uses them. The API translates what the user may already see, when they open it, into the language of their screens (`core/translation.py`), and keeps it in `calls.translations`. A line that fails a check is shown as it was. `avoid` notes never get there.
