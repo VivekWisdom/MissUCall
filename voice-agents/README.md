@@ -35,7 +35,6 @@ In `.env` and on Vercel, never here: `LINE_USER_ID` (whose line it is), `LINE_HO
 
 ## Not proven yet
 
-- Whether `user_identifier` is Sarvam's name for the caller's number. Its docs show only the label "User Identifier", and it saves any name without a complaint. If it is wrong, every caller is treated as unknown and Jumbo only takes a message.
 - Whether a caller's own number survives call forwarding.
 - Whether the transcript arrives in the caller's language or only in English.
 - How long after a call the summary appears.

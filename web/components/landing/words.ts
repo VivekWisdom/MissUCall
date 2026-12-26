@@ -133,6 +133,10 @@ export const SARVAM: [string, string][] = [
     "Reads a letter or a recipe from home that you photograph. You correct the text before it’s saved.",
   ],
   [
+    "Voice Agents",
+    "Answers a phone number when you can’t pick up, takes a message, and chats with people on your list. One number so far.",
+  ],
+  [
     "DeepSeek on Token Factory",
     "An open model, running at Sarvam. Picks the moments for This month from lines you can already see, and gives them a title.",
   ],
