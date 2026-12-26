@@ -57,6 +57,40 @@ def test_everyday_words_and_weekdays_are_not_names():
         assert hide(said, known).text == said
 
 
+@pytest.mark.parametrize(
+    "said",
+    [
+        "শনিবার আমি পারব না",  # "I" in Bengali, near Mammi
+        "আমার ফোনগুলো",
+        "ಸೋಮವಾರ ನನಗೆ ಆಗಲ್ಲ",  # "to me" in Kannada, near Nani
+        "ഞാൻ ചെയ്തോളാം",
+        "நான் பண்றேன்",
+        "શનિવારે મને નહીં ફાવે",
+        "ਮੈਨੂੰ ਟਾਈਮ ਨਹੀਂ",
+        "मी गावाला जाणार",  # "to the village" in Marathi, near Kavya
+        "ಮನೆ",
+        "మా ఊరు",
+    ],
+)
+def test_i_and_my_are_never_a_relative(said):
+    known = [
+        Known("P1", "Mammi", "mother"),
+        Known("P2", "Nani", "grandmother"),
+        Known("C2", "Kavya"),
+        Known("C3", "Manu"),
+    ]
+    assert hide(said, known).text == said
+
+
+def test_an_everyday_word_that_sounds_just_like_a_name_is_asked_about():
+    """Bengali for "they" is also Tara. Sent as it is, it could be her name."""
+    known = [Known("P1", "Tara"), Known("C2", "Kavya")]
+    found = hide("তারা ব্যস্ত", known)
+    assert (found.unclear, found.could_be) == ("তারা", ("P1",))
+    assert hide("তারা ব্যস্ত", known, {said_as("তারা"): "P1"}).text == "P1 ব্যস্ত"
+    assert hide("তারা ব্যস্ত", FAMILY).text == "তারা ব্যস্ত"
+
+
 def test_when_two_people_fit_nothing_is_replaced_and_the_user_chooses():
     known = [Known("C2", "Kavya"), Known("C3", "Kavia"), Known("P1", "Amma", "mother")]
     found = hide("Amma, காவ்யா is busy", known)
