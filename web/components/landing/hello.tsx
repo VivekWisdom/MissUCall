@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { Held } from "./string-phone";
 import { HELLOS } from "./words";
 
-/** The top of the page. Jumbo says hello by itself three times, then again whenever it's pressed. */
+/**
+ * The top of the page. Jumbo says hello once in every language, ends where it began, and says
+ * another whenever it's pressed.
+ */
 export function Hello({ children, ...held }: React.ComponentProps<typeof Held>) {
   const [said, setSaid] = useState(0);
   const [pressed, setPressed] = useState(0);
@@ -12,7 +15,7 @@ export function Hello({ children, ...held }: React.ComponentProps<typeof Held>) 
 
   useEffect(() => {
     if (pressed || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timers = [1, 2].map((next) => setTimeout(() => setSaid(next), next * 1800));
+    const timers = HELLOS.map((_, at) => setTimeout(() => setSaid(at + 1), (at + 1) * 1800));
     return () => timers.forEach(clearTimeout);
   }, [pressed]);
 
