@@ -6,10 +6,11 @@ Usage:
     uv run --project backend scripts/plan_agent.py make             # a new version
     uv run --project backend scripts/plan_agent.py tidy             # deletes every session of it
     uv run --project backend scripts/plan_agent.py try --half tune  # then `--half report`
+    uv run --project backend scripts/plan_agent.py compare          # `try` with each way to set it up
 
 Without PLAN_AGENT_ID in .env, they use your only agent called week-plan.
-All but the first reach Sarvam. `make` and `tidy` change something there and `try` costs credits, so
-ask first. Never run `tidy` while the agent is on: it also ends what users have just begun.
+All but the first reach Sarvam. `make`, `tidy` and `compare` change something there, and `try` and
+`compare` cost credits, so ask first. Never run `tidy` while the agent is on: it also ends what users have just begun.
 
 `try` says the made-up sentences in `backend/evals/week_changes.json`. Tune the instructions on one
 half only, and report the other. Each session is deleted afterwards. See docs/plan.md, M27.
@@ -23,6 +24,7 @@ import os
 import statistics
 import time
 from collections import Counter
+from contextvars import ContextVar
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -117,6 +119,31 @@ def hidden(one: dict, about: Week) -> tuple[planner.Labels, names.Hidden]:
     return labels, names.hide(one["said"], known)
 
 
+SAID: ContextVar[list] = ContextVar("said")  # what the agent wrote, for one sentence
+
+
+def listen() -> None:
+    """Keeps what the agent writes before our code reads it, to see why an answer isn't right."""
+    turn, tried, checked = planner._turn, planner.tried, planner.checked
+
+    def _turn(*given):
+        try:
+            return turn(*given)
+        except Exception as error:
+            SAID.get().append(f"{type(error).__name__}: {error}"[:200])
+            raise
+
+    def _tried(labels, try_it, given):
+        SAID.get().append({"tried": given})
+        return tried(labels, try_it, given)
+
+    def _checked(labels, given):
+        SAID.get().append(given)
+        return checked(labels, given)
+
+    planner._turn, planner.tried, planner.checked = _turn, _tried, _checked
+
+
 async def ask(one: dict, room: asyncio.Semaphore) -> tuple[str, str, float]:
     """How it went, what came back, and how long it took."""
     about = family(one["names"])
@@ -130,14 +157,17 @@ async def ask(one: dict, room: asyncio.Semaphore) -> tuple[str, str, float]:
     if found.unclear:
         return ASKED, f"who is {found.unclear}?", 0.0
     async with room:
+        wrote: list = []
+        SAID.set(wrote)
         started = time.perf_counter()
         said = await planner.understand(about, make(about.changes), make, found.text)
         took = time.perf_counter() - started
         if said is None:
-            return MISSED, "", took
+            return MISSED, _short(wrote), took
         gone = await planner.forget(said.session_id)
     back = str(said.question or [planner.Labels(about).write(change) for change in said.changes])
     back += "" if gone else "  SESSION NOT DELETED"
+    back += f"\n    wrote {_short(wrote)}"
     wanted = one["means"]
     if said.question:
         same = said.question == wanted
@@ -149,13 +179,17 @@ async def ask(one: dict, room: asyncio.Semaphore) -> tuple[str, str, float]:
     return RIGHT if right else WRONG, back, took
 
 
-async def try_them(half: str | None, pretend: bool) -> None:
+def _short(wrote: list) -> str:
+    return " | ".join(json.dumps(one, ensure_ascii=False) for one in wrote)
+
+
+async def try_them(half: str | None, pretend: bool = False) -> str:
     chosen = sentences(half)
     if pretend:
         for one in chosen:
             _, found = hidden(one, family(one["names"]))
             print(f"{one['id']:7} {found.unclear or found.text}\n        {one['means']}")
-        return
+        return ""
     room = asyncio.Semaphore(AT_ONCE)
     results = await asyncio.gather(*(ask(one, room) for one in chosen))
     for one, (how, back, took) in zip(chosen, results, strict=True):
@@ -174,6 +208,9 @@ async def try_them(half: str | None, pretend: bool) -> None:
     if took:
         print(f"seconds: {statistics.median(took):.1f} in the middle, {max(took):.1f} at most")
     print("See the cost on Sarvam's dashboard.")
+    count = Counter(how for how, *_ in results)
+    slow = f"{statistics.median(took):.1f} s, {max(took):.1f} s at most" if took else ""
+    return f"{dict(count)}, {slow}"
 
 
 # --- the agent itself
@@ -243,17 +280,55 @@ def look() -> bool:
     return fine and not other and not any(extras.values())
 
 
-def make(new: bool) -> None:
+def ways() -> dict[str, tuple[str, dict]]:
+    """Ways to set it up: as in `planner.py`, thinking first, or answering without our function."""
+    tools = planner.SETTINGS["tool_policy"]
+    final = [rule for rule in tools["rules"] if rule["match"] == "final_answer"]
+    return {
+        "as it is": (planner.INSTRUCTIONS, planner.SETTINGS),
+        "thinks first": (
+            planner.INSTRUCTIONS,
+            planner.SETTINGS | {"reasoning": "low", "max_output_tokens": 3000},
+        ),
+        "without trying": (
+            planner._WITHOUT_TRYING,
+            planner.SETTINGS | {"functions": [], "tool_policy": tools | {"rules": final}},
+        ),
+    }
+
+
+def compare(half: str) -> None:
+    """Each way goes live, one after the other, and tries the same sentences. Ours is live at the end.
+    Never while the agent is on in the app."""
+    from sarvam_managed_agents import SarvamError
+
+    came = {}
+    try:
+        for name, (instructions, settings) in ways().items():
+            print(f"\n=== {name}")
+            try:
+                make(False, instructions, settings)
+                came[name] = asyncio.run(try_them(half))
+            except SarvamError as error:
+                came[name] = f"Sarvam refused it: {error}"[:300]
+    finally:
+        print("\n=== and back to ours")
+        make(False)
+    for name, line in came.items():
+        print(f"{name}: {line}")
+
+
+def make(
+    new: bool, instructions: str = planner.INSTRUCTIONS, settings: dict = planner.SETTINGS
+) -> None:
     """The agent there gets a new version. Only `--new` makes another, so there is never one too many."""
     with planner.client() as sarvam:
         if not new:
             agent = _needed_agent()
-            sarvam.agents.instructions.replace(agent, data=planner.INSTRUCTIONS)
-            sarvam.agents.settings.update(agent, body=planner.SETTINGS)
+            sarvam.agents.instructions.replace(agent, data=instructions)
+            sarvam.agents.settings.update(agent, body=settings)
         else:
-            made = sarvam.agents.create(
-                name=NAME, instructions=planner.INSTRUCTIONS, settings=planner.SETTINGS
-            )
+            made = sarvam.agents.create(name=NAME, instructions=instructions, settings=settings)
             agent = made.id
         extras = _extras(sarvam, agent)
         for one in extras["apps"]:
@@ -278,7 +353,7 @@ def tidy() -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="The agent for changes to the week's plan")
-    parser.add_argument("what", choices=["look", "make", "tidy", "try"])
+    parser.add_argument("what", choices=["look", "make", "tidy", "try", "compare"])
     parser.add_argument("--half", choices=["tune", "report"], help="which sentences (default: all)")
     parser.add_argument("--pretend", action="store_true", help="only what it would be sent")
     parser.add_argument("--new", action="store_true", help="with `make`: make another agent")
@@ -288,10 +363,14 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.WARNING)
     if not chosen.pretend and not chosen.new:
         find()
+    if chosen.what in ("try", "compare"):
+        listen()
     if chosen.what == "try":
         if not chosen.pretend:
             _needed_agent()
         asyncio.run(try_them(chosen.half, chosen.pretend))
+    elif chosen.what == "compare":
+        compare(chosen.half or "tune")
     elif chosen.what == "look":
         raise SystemExit(0 if look() else "Not as it should be: run `make` after a yes.")
     elif chosen.what == "make":

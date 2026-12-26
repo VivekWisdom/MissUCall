@@ -19,7 +19,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Check the notes drafted from letters | `uv run --project backend scripts/eval_letter_note.py` (same limit) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (`--language ta` for the others, `--sample 3` for a small, cheap run; same limit) |
 | Check how spoken numbers sound | `uv run --project backend scripts/eval_spoken_numbers.py` (`--language ta` for one, `--pretend` calls nothing; same limit) |
-| The agent for changes to the week's plan | `uv run --project backend scripts/plan_agent.py try --pretend` calls nothing, `look` only reads. `make`, `tidy` and `try --half tune` change something at Sarvam or cost credits, so ask first |
+| The agent for changes to the week's plan | `uv run --project backend scripts/plan_agent.py try --pretend` calls nothing, `look` only reads. `make`, `tidy`, `compare` and `try --half tune` change something at Sarvam or cost credits, so ask first |
 | Make the film again | `scripts/video/record.py <folder>`, `narrate.py <folder>`, `edit.py <folder>`, each with `uv run --project backend --with playwright` (needs the local stack; costs a few Sarvam calls) |
 | Check spoken reminders in 11 languages | `uv run --project backend scripts/eval_dictate.py` |
 | Check which photographed papers are refused | `uv run --project backend scripts/eval_letter.py` |

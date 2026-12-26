@@ -92,14 +92,13 @@ class Cowork:
         return [json.loads(one["message"]["parts"][0]["text"]) for one in bodies]
 
 
-def change(kind="no_time", who="C2", days=(), until=None, part=None, to=None):
-    days = [str(day) for day in days]
-    until = until and str(until)
+def change(kind="no_time", who="C2", days=(), until="none", part="none", to="none"):
+    days, until = [str(day) for day in days], str(until)
     return {"kind": kind, "who": who, "days": days, "until": until, "part": part, "to": to}
 
 
-def says(*changes, question=None):
-    return {"says": {"changes": list(changes), "question": question}}
+def says(*changes, question="none"):
+    return {"says": {"meaning": "", "changes": list(changes), "question": question}}
 
 
 @pytest.fixture
@@ -465,3 +464,22 @@ def test_the_api_wakes_up_without_sarvams_package():
     look = "import sys, missucall.api.app; print('sarvam_managed_agents' in sys.modules)"
     ran = subprocess.run([sys.executable, "-c", look], capture_output=True, text=True, check=True)
     assert ran.stdout.strip() == "False"
+
+
+def test_every_field_of_its_answer_has_a_value():
+    """While `question` could be null, 34 sentences in a row came back without a change."""
+    assert "null" not in json.dumps([planner.SETTINGS, planner.INSTRUCTIONS])
+
+
+def test_its_examples_are_what_we_allow(home):
+    rows = [json.loads(row) for row in planner.INSTRUCTIONS.splitlines() if row.startswith("{")]
+    callers = [week.Caller(key, key, ZONE, ()) for key in (week.YOU, "c1", "c2")]
+    monday = datetime(2030, 3, 3, tzinfo=UTC)
+    about = week.Week(week.Kind.FAMILY, date(2030, 3, 4), monday, (), tuple(callers))
+    labels = planner.Labels(about)
+    labels.people = {"P1": 1}
+    assert len(rows) == 8
+    for row in rows:
+        changes, question = planner.checked(labels, row)
+        assert len(changes) == len(row["changes"])
+        assert (question or "none") == row["question"]
