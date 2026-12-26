@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { LetterFromHome } from "@/components/letter-from-home";
 import { LoadFailed } from "@/components/load-failed";
@@ -147,6 +148,14 @@ export function CalendarScreen() {
           <Suggested entries={later} people={people} onChange={setDraft} />
         </section>
       )}
+
+      <section className="flex flex-col gap-3">
+        <h2 className={heading}>{words.family.weekTitle}</h2>
+        <p className="text-xl">{words.family.weekAbout}</p>
+        <Link href="/calendar/week" className={secondary}>
+          {words.family.makePlan}
+        </Link>
+      </section>
 
       <LetterFromHome people={people} onKept={() => setLetters(letters + 1)} />
 

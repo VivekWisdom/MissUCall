@@ -6,6 +6,7 @@ export type Times = {
   once: { date: string; from: string; to: string }[];
   away: { from: string; to: string }[];
 };
+export type Usual = Times["usual"];
 /** Two moments, as the API sends them. */
 export type Slot = { start: string; end: string };
 
@@ -196,11 +197,15 @@ export function nextDate(days: number[], zone: string) {
 }
 
 /** What to put right before saving, or null. The API checks again. */
-export function problemWith({ usual, once, away }: Times, { times: t }: Words) {
+export function problemWith(
+  { usual, once, away }: Times,
+  { times: t }: Words,
+  anyHour = false, // for someone who makes calls, where it may be night for the other
+) {
   if (usual.some(({ days }) => !days.length)) return t.noDays;
   for (const { from, to } of [...usual, ...once]) {
     if (!from || !to) return t.noClock;
-    if (from < OPENS || to > CLOSES) return t.outsideHours;
+    if (!anyHour && (from < OPENS || to > CLOSES)) return t.outsideHours;
     if (to <= from) return t.wrongOrder;
   }
   if (once.some(({ date }) => !date)) return t.noDate;

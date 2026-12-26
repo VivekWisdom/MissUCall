@@ -9,9 +9,11 @@ import {
   nextDate,
   OPENS,
   type Times,
+  type Usual,
 } from "@/lib/times";
 import { field, hint, label, quiet, secondary } from "@/lib/ui";
 import { useWords } from "./screens";
+
 
 type Props = {
   value: Times;
@@ -59,13 +61,16 @@ function Pick({
 /** Used for the usual times and the one-off ones, which both have a from and a to. */
 function Clocks<T extends { from: string; to: string }>({
   time,
+  anyHour,
   onChange,
 }: {
   time: T;
+  anyHour?: boolean;
   onChange: (time: T) => void;
 }) {
   const t = useWords().timesEditor;
-  const limits = { type: "time", min: OPENS, max: CLOSES } as const;
+  const hours = anyHour ? {} : { min: OPENS, max: CLOSES };
+  const limits = { type: "time", ...hours } as const;
   return (
     <div className="flex gap-2">
       <Pick {...limits} name={t.from} value={time.from} onChange={(from) => onChange({ ...time, from })} />
@@ -76,6 +81,79 @@ function Clocks<T extends { from: string; to: string }>({
 
 function Mine({ text }: { text: string | null }) {
   return text && <p className={hint}>{text}</p>;
+}
+
+/** The usual times alone. Someone who makes calls may do so at any hour of their own day. */
+export function UsualTimes({
+  value,
+  onChange,
+  zone,
+  anyHour,
+}: {
+  value: Usual;
+  onChange: (value: Usual) => void;
+  zone?: string;
+  anyHour?: boolean;
+}) {
+  const words = useWords();
+  const t = words.timesEditor;
+  function change(at: number, to?: Usual[number]) {
+    const list = [...value];
+    list.splice(at, 1, ...(to ? [to] : []));
+    onChange(list);
+  }
+  return (
+    <>
+      {value.map((time, at) => (
+        <fieldset key={at} className={card}>
+          <legend className="sr-only">{t.usualNumber(at + 1)}</legend>
+          <div className="grid grid-cols-4 gap-2">
+            {dayNames(words).map((name, one) => (
+              <label key={name} className={day}>
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={time.days.includes(one)}
+                  onChange={(event) =>
+                    change(at, {
+                      ...time,
+                      days: event.target.checked
+                        ? [...time.days, one].sort()
+                        : time.days.filter((other) => other !== one),
+                    })
+                  }
+                />
+                {name}
+              </label>
+            ))}
+            <label className={day}>
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={time.days.length === ALL.length}
+                onChange={(event) =>
+                  change(at, { ...time, days: event.target.checked ? ALL : [] })
+                }
+              />
+              {t.allDays}
+            </label>
+          </div>
+          <Clocks anyHour={anyHour} time={time} onChange={(to) => change(at, to)} />
+          {zone && <Mine text={forYou(nextDate(time.days, zone), time, zone, words)} />}
+          <button type="button" className={quiet} onClick={() => change(at)}>
+            {t.remove}
+          </button>
+        </fieldset>
+      ))}
+      <button
+        type="button"
+        className={secondary}
+        onClick={() => change(value.length, { days: [], from: "", to: "" })}
+      >
+        {value.length ? t.addAnotherUsual : t.addUsual}
+      </button>
+    </>
+  );
 }
 
 /** Nothing is filled in beforehand, so that no time is ever a guess. */
@@ -96,54 +174,7 @@ export function TimesEditor({ value, onChange, zone }: Props) {
 
       <section className="flex flex-col gap-3">
         <h3 className={label}>{t.usual}</h3>
-        {value.usual.map((time, at) => (
-          <fieldset key={at} className={card}>
-            <legend className="sr-only">{t.usualNumber(at + 1)}</legend>
-            <div className="grid grid-cols-4 gap-2">
-              {dayNames(words).map((name, one) => (
-                <label key={name} className={day}>
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={time.days.includes(one)}
-                    onChange={(event) =>
-                      change("usual", at, {
-                        ...time,
-                        days: event.target.checked
-                          ? [...time.days, one].sort()
-                          : time.days.filter((other) => other !== one),
-                      })
-                    }
-                  />
-                  {name}
-                </label>
-              ))}
-              <label className={day}>
-                <input
-                  type="checkbox"
-                  className="sr-only"
-                  checked={time.days.length === ALL.length}
-                  onChange={(event) =>
-                    change("usual", at, { ...time, days: event.target.checked ? ALL : [] })
-                  }
-                />
-                {t.allDays}
-              </label>
-            </div>
-            <Clocks time={time} onChange={(to) => change("usual", at, to)} />
-            {zone && <Mine text={forYou(nextDate(time.days, zone), time, zone, words)} />}
-            <button type="button" className={quiet} onClick={() => change("usual", at)}>
-              {t.remove}
-            </button>
-          </fieldset>
-        ))}
-        <button
-          type="button"
-          className={secondary}
-          onClick={() => change("usual", value.usual.length, { days: [], from: "", to: "" })}
-        >
-          {value.usual.length ? t.addAnotherUsual : t.addUsual}
-        </button>
+        <UsualTimes value={value.usual} onChange={(usual) => onChange({ ...value, usual })} zone={zone} />
       </section>
 
       <section className="flex flex-col gap-3">
