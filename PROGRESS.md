@@ -1,15 +1,15 @@
 # Progress
 
-**Now:** M0 to M5, M7 to M12, M16 to M19, M21 to M23, M29, and the web and server parts of M27, M30, M31 and M33 are online at https://missucall.vercel.app, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
+**Now:** M0 to M5, M7 to M12, M16 to M19, M21 to M23, M29, and the web and server parts of M27, M30, M31 and M33 are online at https://missucall.vercel.app and https://www.elefonto.com, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
 **Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
-
-**Built, not online:** the second version of the week plan, on the branch `week-plan`. The whole plan shows in the calendar, and a change can be said in your own words.
 
 **Built but not in use:** messages in your own voice, the week plan's agent, and the phone line for everyone (M32) are switched off. The new Android app (0.2.0) is built and can be installed. The user tried it on 26 December and was satisfied; which steps of the list in `mobile/README.md` were covered isn't written down.
 
 ## 27 December
-- **Week plan, second version: built, not online.** No change to the database.
+- **https://www.elefonto.com shows the same app.** `elefonto.com` leads there, and Supabase accepts both for signing in with Google. A space is kept per address, unless the user signs in. Not proven: a real sign-in there. The phone line, notifications and the Android app still use missucall.vercel.app.
+- **Week plan, second version: online since 27 December, with its agent off.** No change to the database. Seen on both addresses as a new visitor, through the API only: a group can be made, and a change in one's own words is refused as off.
+  - `PLAN_AGENT_ID` was added to Vercel's settings on 27 December, after the version before. This one was deployed with `-e PLAN_AGENT_ID=`, which keeps the agent off. The next plain `scripts/deploy.sh web` switches it on.
   - "Use this plan" fills the calendar: your calls as reminders, the others' turns in a lighter style. It opens on the first planned day and says what was added.
   - "Change something" also takes a sentence, typed or spoken. The agent in Sarvam's Cowork turns it into changes, and code makes the plan. It is off without `PLAN_AGENT_ID`: then only the buttons show.
   - Checked: 2,053 backend tests and 81 web tests pass. In a real browser at 360×740 in all 11 languages, on a made-up database and with a stand-in for the agent: a plan, a change, each question, using it, and the calendar.

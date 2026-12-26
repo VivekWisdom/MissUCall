@@ -210,11 +210,11 @@ function Changes(props: ChangesProps) {
                   <button
                     type="button"
                     disabled={busy}
-                    aria-label={`${words.timesEditor.removeDates}: ${text}`}
+                    aria-label={`${words.moment.remove}: ${text}`}
                     className={quiet}
                     onClick={() => onChange(plan.changes.filter((one) => one !== change))}
                   >
-                    {words.timesEditor.removeDates}
+                    {words.moment.remove}
                   </button>
                 </li>
               )
