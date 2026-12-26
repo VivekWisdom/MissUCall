@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { useEffect, useState } from "react";
 import { ActivityIndicator } from "react-native";
 import type { Invite } from "../logic/api";
@@ -126,7 +127,7 @@ function Agree({
       <Title>{t.hello(person)}</Title>
       <Line>{t.whoRings(user)}</Line>
       <Line>{t.aiFirst(user)}</Line>
-      <Line>{adult ? t.aiChats(user) : t.aiConnects}</Line>
+      <Line>{adult ? t.aiChats(user, Constants.expoConfig?.name ?? "") : t.aiConnects}</Line>
       <Line>{t.hours}</Line>
       <Line>{t.canStop}</Line>
       {!adult && <Line>{t.parentToo}</Line>}

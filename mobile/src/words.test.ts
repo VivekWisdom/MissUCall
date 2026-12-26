@@ -10,7 +10,7 @@ const KEYS = Object.keys(wordsFor("en")) as (keyof Words)[];
 const NAME = "Rohan";
 const say = (language: Language, key: keyof Words) => {
   const words = wordsFor(language)[key];
-  return typeof words === "function" ? words(NAME) : words;
+  return typeof words === "function" ? words(NAME, app.name) : words;
 };
 
 const SCRIPT: Partial<Record<Language, RegExp>> = {
@@ -68,6 +68,11 @@ test("the texts on both screens are the website's own", () => {
 
 test("the first voice is always said to be an AI", () => {
   for (const language of ALL_LANGUAGES) assert.match(say(language, "aiFirst"), /AI/, language);
+});
+
+test("the page before their yes says that an AI may chat with them, and its name", () => {
+  for (const language of ALL_LANGUAGES) assert.match(say(language, "aiChats"), /AI/, language);
+  assert.ok(say("en", "aiChats").includes(`an AI called ${app.name}`));
 });
 
 test("the product name is typed nowhere in the app", () => {

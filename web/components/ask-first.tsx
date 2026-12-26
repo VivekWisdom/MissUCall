@@ -6,6 +6,7 @@ import { htmlLang } from "@/lib/languages";
 import type { Person } from "@/lib/people";
 import { messageAsking } from "@/lib/to-them";
 import { hint, primary, secondary } from "@/lib/ui";
+import app from "../../app.config.json";
 import { useWords } from "./screens";
 
 type Props = {
@@ -23,7 +24,7 @@ export function AskFirst({ person, again, onDone }: Props) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
-  const text = messageAsking(person.language, person.name, person.is_adult);
+  const text = messageAsking(person.language, person.name, person.is_adult, app.name);
 
   async function save() {
     setBusy(true);
