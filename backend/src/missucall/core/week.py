@@ -305,12 +305,24 @@ def _misses_wish(week: Week, line: Line) -> bool:
     return bool(caller.free) and not free(caller, wanted)
 
 
-def _line(week: Week, person: Person, caller: Caller, day: date) -> Line:
+def _first(both: Sequence[Slot], busy: Sequence[datetime]) -> datetime:
+    """The first time that isn't beside another call of the same caller, if there is one."""
+    for slot in both:
+        at = _quarter(slot.start)
+        while at < slot.end:
+            if all(abs(at - other) >= SHORTEST for other in busy):
+                return at
+            at += timedelta(minutes=15)
+    return _quarter(both[0].start)
+
+
+def _line(week: Week, person: Person, caller: Caller, day: date, lines: Sequence[Line]) -> Line:
     """The first time that suits both, at the part of the day they would like if there is one."""
     both = together(week, person, caller, day)
     if both and (part := _wish(week, person.id, day)):
         both = _both(both, [_part_of(day, person, part)]) or both
-    at = _quarter(both[0].start).astimezone(UTC) if both else None
+    busy = [one.at for one in lines if one.caller == caller.key and one.at]
+    at = _first(both, busy).astimezone(UTC) if both else None
     return Line(person.id, caller.key, day, at)
 
 
@@ -322,7 +334,7 @@ def _best(
     callers = list(callers)
     for ahead, day in enumerate(week.days()):
         for order, caller in enumerate(callers):
-            line = _line(week, person, caller, day)
+            line = _line(week, person, caller, day, lines)
             if why_not(week, line, lines):
                 continue
             again = (person.id, caller.key) in week.last_pairs

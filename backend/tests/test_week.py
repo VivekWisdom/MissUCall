@@ -59,6 +59,16 @@ def at(day, hour, minute=0):
 GOOD = Line(1, "you", SUNDAY, at(27, 18))
 
 
+def test_nobody_has_two_calls_at_the_same_time():
+    others = [replace(KAMLA, id=n, availability=times("10:00", "12:00")) for n in (1, 2, 3)]
+    alone = replace(YOU, free=(free("08:00", "22:00", days=[6]),))  # only on Sunday
+    plan = week.make(about(people=tuple(others), callers=(alone,)))
+    assert [line.at for line in plan.lines] == [at(27, 10), at(27, 10, 30), at(27, 11)]
+    # With no room for another it is still planned, rather than left out.
+    short = [replace(one, availability=times("10:00", "10:30")) for one in others]
+    assert len(week.make(about(people=tuple(short), callers=(alone,))).lines) == 3
+
+
 # --- one line
 
 
