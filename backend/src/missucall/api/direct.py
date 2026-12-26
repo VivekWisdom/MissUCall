@@ -20,6 +20,7 @@ from ..core.rules import Person, Refusal, may_leave_message, why_not_call
 from ..rooms import HOST, RELATIVE
 from ..stores import accounts, direct
 from ..stores.direct import Direct, Side
+from . import help_ring
 from .accounts import connected
 from .who import Anyone, MyAccount, my_person
 
@@ -59,21 +60,27 @@ class Access(BaseModel):
     token: str
 
 
-async def _my_call(call_id: UUID, user: Anyone) -> tuple[Direct, Side]:
-    """The call, and which of the two is asking."""
+async def _my_call(call_id: UUID, user: Anyone) -> tuple[Direct, Side] | store.Call:
+    """The call, and which of the two is asking. Phones ring for help too, and answer on the same
+    routes: then it is a call with Jumbo in the user's own space."""
     call = await direct.find(call_id)
     for side in (call.caller, call.rung) if call else ():
         if side.user.id == user.id:
             return call, side
+    if call is None and (needs_help := await help_ring.find(call_id, user)):
+        return needs_help
     raise HTTPException(404, "No such call")
 
 
-MyCall = Annotated[tuple[Direct, Side], Depends(_my_call)]
+MyCall = Annotated[tuple[Direct, Side] | store.Call, Depends(_my_call)]
 
 
-def _only(mine: tuple[Direct, Side], *, caller: bool) -> Direct:
+def _only(mine: tuple[Direct, Side] | store.Call, *, caller: bool | None = None) -> Direct:
+    """For a call between two accounts, and only the caller or only the one who is rung."""
+    if isinstance(mine, store.Call):
+        raise HTTPException(404, "No such call")
     call, side = mine
-    if (side is call.caller) != caller:
+    if caller not in (None, side is call.caller):
         raise HTTPException(404, "No such call")
     return call
 
@@ -83,7 +90,10 @@ def _access(call_id: UUID, identity: str, *, jumbo: bool = False) -> Access:
 
     agents = [livekit.RoomAgentDispatch(agent_name=agent_name())] if jumbo else []
     room = livekit.RoomConfiguration(
-        max_participants=2, empty_timeout=60, departure_timeout=20, agents=agents
+        max_participants=3 if jumbo else 2,  # with Jumbo, room for the other one in an emergency
+        empty_timeout=60,
+        departure_timeout=20,
+        agents=agents,
     )
     return Access(**access(call_id, identity, room).model_dump())
 
@@ -148,11 +158,16 @@ async def who_rings(user: Anyone) -> Incoming:
 @router.get("/{call_id}")
 async def state(mine: MyCall) -> State:
     """Never why it ended: whether they declined is theirs to say."""
-    return State(state=mine[0].state(datetime.now(UTC)))
+    if isinstance(mine, store.Call):
+        return State(state=await help_ring.state(mine))
+    return State(state=_only(mine).state(datetime.now(UTC)))
 
 
 @router.post("/{call_id}/answer")
 async def answer(mine: MyCall) -> Access:
+    if isinstance(mine, store.Call):
+        await help_ring.wait_until_open(mine)
+        return _access(mine.id, HOST)
     call = _only(mine, caller=False)
     [person] = await accounts.with_their_side(call.rung.user.id, [call.rung.person])
     if not connected(person):
@@ -164,6 +179,8 @@ async def answer(mine: MyCall) -> Access:
 
 @router.post("/{call_id}/decline", status_code=204)
 async def decline(mine: MyCall) -> None:
+    if isinstance(mine, store.Call):
+        return  # nobody waits for the user, and the ring stops on that phone
     call = _only(mine, caller=False)
     if not call.answered:
         await direct.end(call)
@@ -181,7 +198,7 @@ async def join(mine: MyCall) -> Access:
 @router.post("/{call_id}/end", status_code=204)
 async def end(mine: MyCall) -> None:
     """Either of the two hung up, or the caller gave up."""
-    await direct.end(mine[0])
+    await direct.end(_only(mine))
 
 
 @router.post("/{call_id}/jumbo")

@@ -23,7 +23,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from . import store
+from . import rings, store
 from .core.rules import Person
 from .logs import quiet_http
 
@@ -201,7 +201,15 @@ async def _send(
 
 
 async def tell(user: store.User, note: Note, *, only: str | None = None) -> bool:
-    """Tell all of the user's browsers, or one. Whether at least one was reached. Never raises."""
+    """Tell all of the user's browsers, or one. In an emergency their own phones ring too. Whether
+    at least one was reached. Never raises."""
+    if note.kind is not Kind.EMERGENCY:
+        return await _tell_browsers(user, note, only)
+    both = _tell_browsers(user, note, only), rings.for_help(user, note.person, note.call_id)
+    return any(await asyncio.gather(*both))
+
+
+async def _tell_browsers(user: store.User, note: Note, only: str | None) -> bool:
     if public_key() is None:
         return False
     try:
