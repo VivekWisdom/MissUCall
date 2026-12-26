@@ -32,7 +32,7 @@ _STOP_IN_HINDI = {
     },
 }
 _ALPHABETS = (0x0980, 0x0A00, 0x0A80, 0x0B00, 0x0B80, 0x0C00, 0x0C80, 0x0D00)  # Bengali first
-_TO_HINDI = {start + n: chr(0x0900 + n) for start in _ALPHABETS for n in range(0x70)} | {
+TO_HINDI = {start + n: chr(0x0900 + n) for start in _ALPHABETS for n in range(0x70)} | {
     ord("ৎ"): "त्",
     # Malayalam's letters for a last consonant
     **{ord(letter): hindi for letter, hindi in zip("ൺൻർൽൾ", "णनरलळ", strict=True)},
@@ -43,7 +43,7 @@ def replied(said: str, language: Language) -> dict[str, str]:
     """What Prism sees of a reply."""
     seen = {"person_replied": said}
     if language != Language.HINDI:
-        seen["sounds_like"] = said.translate(_TO_HINDI)
+        seen["sounds_like"] = said.translate(TO_HINDI)
     return seen
 
 
@@ -65,7 +65,7 @@ def says_dont_phone(said: str) -> bool:
     in Hindi, so these words lower the bar for a stop. Prism still has to see one."""
     # Bengali "call" would turn into Hindi "tomorrow".
     words = (
-        said.replace("কল", "कॉल").translate(_TO_HINDI).replace("\u095e", "फ").replace("\u0929", "न")
+        said.replace("কল", "कॉल").translate(TO_HINDI).replace("\u095e", "फ").replace("\u0929", "न")
     )
     # The dot under a letter, Tamil's mark for "f", and the mark southern scripts end a word with.
     words = re.sub(r"[\u093c\u0903]|\u094d(?!\w)", "", words)

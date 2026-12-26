@@ -14,6 +14,7 @@ from missucall.core import limits, month
 from missucall.core.month import Choice
 from missucall.sarvam import dictate
 from missucall.sarvam import month as chooser
+from missucall.stores import circles as kept
 
 from .test_api import client, database  # noqa: F401
 from .test_reminders import reminder
@@ -54,6 +55,17 @@ def heard(monkeypatch):
 
     monkeypatch.setattr(dictate, "write_down", write_down)
     return said
+
+
+@pytest.fixture(autouse=True)
+def no_circles(monkeypatch):
+    """The calls of a week plan are in test_plan_calendar.py."""
+
+    async def none(_user_id):
+        return []
+
+    monkeypatch.setattr(kept, "circles_of", none)
+    monkeypatch.setattr(kept, "plans_of", none)
 
 
 @pytest.fixture(autouse=True)
@@ -211,7 +223,8 @@ def test_someone_who_said_stop_is_nowhere_in_the_calendar(client, database, talk
     database["person"] = person(stopped_at="2026-12-02T10:00:00+00:00")
     database["reminders"] = [reminder()]
     talks.append((1, datetime.now(UTC)))
-    assert client.get(f"/api/calendar?timezone={ZONE}").json() == {"ahead": [], "talked": []}
+    empty = {"ahead": [], "talked": [], "planned": []}
+    assert client.get(f"/api/calendar?timezone={ZONE}").json() == empty
 
 
 def test_today_and_the_file_show_it(client, database):  # noqa: F811
