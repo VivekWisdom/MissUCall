@@ -48,6 +48,7 @@ Each rule needs an automated test.
 ## Working rules
 
 - Work one milestone at a time, then stop for a go-ahead.
+- All work happens on `develop`, never directly on `main`. Commit there as you go without pushing. When a piece of work is finished, push `develop` to GitHub once, then open a pull request from `develop` to `main`. After it is merged, bring `main` back into `develop` before the next work.
 - Ask before spending money, signing up for a service, calling a real number, making the repo public, deploying or deleting data.
 - Every model runs on Sarvam. Only "This month" uses an open one, on its Token Factory, and only with lines the user can already see: never a transcript, a mood, a private subject or an `avoid` note.
 - Never log audio, transcripts or keys. Never commit real names, voices or recordings.
