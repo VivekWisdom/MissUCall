@@ -1,9 +1,13 @@
-/** Draws the video at one moment. The page is the landing page, for its fonts, styles and string. */
+/** Draws the video at one moment. The page is the landing page, for its fonts, styles, string and week. */
 (() => {
   const held = document.querySelector(".held").cloneNode(true);
-  held.querySelector("h1")?.remove();
+  [...held.children].slice(2).forEach((one) => one.remove()); // what stands in it: only the string and he stay
   held.className = "held relative w-full overflow-clip";
   held.querySelectorAll("svg").forEach((one) => one.classList.remove("text-foreground"));
+  const week = [...document.querySelectorAll("li:has(> [class*=size-10])")].map((day) => ({
+    day: day.querySelector("b").textContent,
+    thought: day.querySelector("b + span").textContent,
+  }));
   document.head.insertAdjacentHTML(
     "beforeend",
     `<style>
@@ -23,16 +27,32 @@
       .step { display: flex; align-items: center; gap: 32px; font-size: 62px; }
       .bead { width: 68px; height: 68px; border-radius: 50%; border: 6px solid #2b211b; display: flex;
         align-items: center; justify-content: center; font-size: 44px; box-sizing: border-box; }
+      .day { position: absolute; width: 92px; height: 92px; margin: -46px; border-radius: 50%; border: 9px solid #2b211b;
+        box-sizing: border-box; }
+      .dayname { position: absolute; width: 200px; margin-left: -100px; text-align: center; font-size: 54px;
+        font-weight: 600; color: #6b5c51; }
       .chip { position: absolute; background: #fff; border: 5px solid #2b211b; padding: 6px 26px; font-size: 40px;
         font-weight: 600; transform: translate(-50%, -50%) rotate(-5deg); color: #2b211b; }
     </style>`,
   );
+  // The seven days hang on a string, as on the page.
+  const spot = (at) => [210 + 250 * at, 270 + 4 * 150 * (at / 6) * (1 - at / 6)];
   const phone = (id, left) => `<div class="phone" id="${id}" style="left:${left}px"><img><span class="tap"></span></div>`;
   document.body.innerHTML = `<div id="stage">
     <div class="scene on-green" id="hello">
-      <img src="/film/brand/wordmark-on-green.svg" style="position:absolute;left:360px;top:330px;width:1200px">
-      <p class="big" style="position:absolute;inset:640px 0 auto;text-align:center;font-size:104px"></p>
+      <img src="/film/brand/wordmark-on-green.svg" style="position:absolute;left:360px;top:235px;width:1200px">
+      <p class="big" style="position:absolute;inset:665px 0 auto;text-align:center;font-size:104px"></p>
       <p class="small" style="position:absolute;inset:900px 0 auto;text-align:center;font-size:38px;opacity:.85"></p>
+    </div>
+    <div class="scene" id="week">
+      <svg viewBox="0 0 1920 1080" style="position:absolute;inset:0"></svg>
+      ${week
+        .map(({ day }, at) => {
+          const [x, y] = spot(at);
+          return `<span class="day" style="left:${x}px;top:${y}px"></span><p class="dayname" style="left:${x}px;top:${y + 70}px">${day}</p>`;
+        })
+        .join("")}
+      <p class="big" style="position:absolute;inset:735px 60px auto;text-align:center;font-size:124px"></p>
     </div>
     <div class="scene" id="story">
       <div class="string" style="position:absolute;left:150px;width:1620px;top:110px"></div>
@@ -65,14 +85,18 @@
       </div>
     </div></div>`;
   const $ = (selector) => document.querySelector(selector);
+  const [[x0, y0], [x6]] = [spot(0), spot(6)];
+  $("#week svg").innerHTML = ["thread-core", "thread-twist"]
+    .map((one) => `<path class="${one}" style="stroke-width:11;stroke-dasharray:${one === "thread-twist" ? "9 24" : "none"}" d="M${x0} ${y0}Q960 ${y0 + 300} ${x6} ${y0}"/>`)
+    .join("");
   const string = (scene, sizes) => {
     const one = held.cloneNode(true);
     one.style.cssText = sizes;
     $(`#${scene} .string`).append(one);
     return one;
   };
-  const story = string("story", "--cup:230px;--hang:440px;--elephant:310px");
-  const call = string("call", "--cup:0px;--hang:300px;--elephant:260px");
+  const story = string("story", "--cup:230px;--hang:415px;--elephant:310px");
+  const call = string("call", "--cup:0px;--hang:262px;--elephant:260px");
   // Red and brown cups on off-white, as further down the landing page.
   const [mine, theirs] = story.querySelectorAll(".flex > svg");
   mine.style.color = "#1f6b4f";
@@ -127,6 +151,18 @@
       text.style.opacity = seen;
       text.style.transform = `translateY(${(1 - seen) * 30}px)`;
       scene.querySelector(".small").textContent = now.small ?? "";
+    }
+    if (now.scene === "week") {
+      const [today, since] = now.days.findLast(([, at]) => t >= at);
+      scene.querySelectorAll(".day").forEach((one, at) => {
+        one.style.background = at < today ? "#2b211b" : at === today ? "#f2b134" : "#fdf8f1";
+        one.style.transform = `scale(${at === today ? 0.9 + 0.35 * spring((t - since) / 0.6) : 1})`;
+      });
+      const text = scene.querySelector(".big");
+      const seen = ease((t - since) / 0.3);
+      text.textContent = week[today].thought;
+      text.style.opacity = seen;
+      text.style.transform = `translateY(${(1 - seen) * 24}px)`;
     }
     if (now.scene === "story") {
       const [, free, busy] = now.at;

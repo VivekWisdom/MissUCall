@@ -26,7 +26,8 @@ SAID = {
     "hello": (SON, "हैलो मम्मी! कैसी हो आप?"),
     "happy": (MOTHER, "अरे बेटा! कितने दिन बाद फ़ोन किया! मैं एकदम ठीक हूँ।"),
     "son": (SON, "आपकी बहुत याद आ रही थी।"),
-    "temple": (MOTHER, "आज सुबह मंदिर गई थी, और फिर मैंने आम का अचार बनाया।"),
+    # Nothing that is in the practice person's sample notes, or the AI asks about both at once.
+    "temple": (MOTHER, "आज सुबह मंदिर गई थी, और फिर मैंने गाजर का हलवा बनाया।"),
     "bye": (MOTHER, "अच्छा, अब मैं रखती हूँ। नमस्ते।"),
     "share": (MOTHER, "हाँ हाँ, बता देना।"),
 }
@@ -117,6 +118,7 @@ class Phone:
         button = self.page.get_by_role("button", name=name, exact=True).locator("visible=true")
         await button.first.wait_for(timeout=30_000)
         await asyncio.sleep(pause)
+        await button.first.scroll_into_view_if_needed()
         box = await button.first.bounding_box()
         self.events.append(
             (
@@ -202,6 +204,8 @@ async def setup(browser, folder: Path) -> None:
     await phone.press("Next", 0.7)
     await phone.title("Check your sound")
     await phone.press("Skip this step", 0.9)
+    await phone.title("When your phone may ring")
+    await phone.press("Skip this step", 0.9)
     await phone.title("Open calls in your own voice")
     await phone.press("Skip this step", 1.6)
     await phone.title("Who do you want to talk to more?")
@@ -278,6 +282,14 @@ async def call(browser, folder: Path, clips: dict[str, str], *, joins: bool) -> 
         me.mark("recap")
         await asyncio.sleep(2)
         await me.page.screenshot(path=folder / "recap.png", full_page=True)
+        # Down to the last line of the recap, if the phone is too small for it.
+        await me.page.evaluate(
+            """() => [...document.querySelectorAll("main section")]
+              .filter((one) => one.offsetParent)
+              .at(-1)
+              ?.scrollIntoView({ behavior: "smooth", block: "nearest" })"""
+        )
+        await asyncio.sleep(1.5)
     await asyncio.gather(me.keep(sound=False), them.keep(sound=True))
 
 
