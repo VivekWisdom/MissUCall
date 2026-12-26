@@ -27,9 +27,11 @@ import type { Words } from "@/lib/words";
 import { RecapView } from "./recap";
 import { SendLink } from "./send-link";
 
-type Call = { id: string; host_key: string; person: string; language: CallLanguage };
+type Call = { id: string; host_key: string; person: string; language: CallLanguage; rings: boolean };
 
 const POLL_MS = 1000;
+// As long as the phone app rings: RING_LASTS in api/phone.py.
+const RING_MS = 60_000;
 // Something said during the AI's goodbye can still change the outcome.
 const LAST_WORDS_MS = 20_000;
 const WAITING: CallStatus = { state: "waiting" };
@@ -141,6 +143,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState(false);
+  const [rangOut, setRangOut] = useState(false);
   const [aiHere, setAiHere] = useState(true);
   const [caption, setCaption] = useState<string | null>(null);
   const [refused, setRefused] = useState<Refusal | null>(null);
@@ -193,6 +196,13 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
     return () => clearTimeout(timer);
   }, [ended]);
 
+  useEffect(() => {
+    if (!call?.rings) return;
+    const timer = setTimeout(() => setRangOut(true), RING_MS);
+    return () => clearTimeout(timer);
+  }, [call]);
+
+  const ringing = Boolean(call?.rings) && !sent && !rangOut;
   const asking = status.state === "checking_me";
   const tab = asking && call ? t.freeTab(call.person) : null;
   useEffect(() => {
@@ -235,6 +245,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       setCaption(null);
       setCopied(false);
       setSent(false);
+      setRangOut(false);
       setCall(made);
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) {
@@ -331,14 +342,20 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       : !call
         ? [
             cannot ? t.cannotCall(name) : t.call(name),
-            cannot ? words.whyNot[cannot] : person.is_practice ? t.practice : t.byLink,
+            cannot ? words.whyNot[cannot] : person.is_practice
+                ? t.practice
+                : me?.can_ring_phones
+                  ? t.appOrLink
+                  : t.byLink,
           ]
         : asking
           ? [t.free(name)]
           : status.state === "waiting" && !person.is_practice
             ? sent
               ? [t.waitingToOpen(name), t.keepOpen]
-              : [t.nowSend(name), t.comeBack]
+              : ringing
+                ? [t.phoneRinging, t.keepOpen]
+                : [t.nowSend(name), t.comeBack]
             : describe(status, name, introducing, t);
   const opening = me && style && openingFor(style, me, person);
   const urgent = status.outcome === "emergency";
@@ -482,6 +499,9 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
                   ? t.ringAgain
                   : t.ring}
           </button>
+        )}
+        {ringing && status.state === "waiting" && (
+          <p className="text-lg text-muted">{t.ifNoAnswer}</p>
         )}
         {call && status.state === "waiting" && !person.is_practice && (
           <SendLink

@@ -328,6 +328,8 @@ export const en = {
     practice: "This is a practice person. You play both sides of the call.",
     byLink:
       "Their phone won’t ring by itself. You get a link to send them, and they tap it to talk.",
+    appOrLink:
+      "If they have our app, their phone rings. If not, you get a link to send them.",
 
     // Why the app asks before calling outside the times that suit them.
     awayToday: "You noted today as a date to avoid.",
@@ -363,6 +365,8 @@ export const en = {
     didntGoThrough: "That didn't go through.",
 
     // Before they answer.
+    phoneRinging: "Their phone is ringing",
+    ifNoAnswer: "If they don’t pick up, send them this link.",
     waitingToOpen: (name: string) => `Waiting for ${name} to open the link`,
     keepOpen:
       "Keep this page open. Once they answer and say they’re free, you get 25 seconds to join.",
