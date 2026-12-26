@@ -19,6 +19,8 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
 The Today screen then suggests one person to call, and says why. The calendar shows each month: who to call on which day, and when you talked. You can add a reminder by saying "call Mammi on Sunday at six", and keep one thing from a call, or a letter that you photograph. Jumbo never uses what you keep, unless you switch that on for one thing. "This month" puts the best of those lines on one page.
 
+"Who calls whom this week" shares the calls out in a family or among friends, so that they don't all fall on Sunday. Plain code makes the plan from when everyone is free. Once you choose it, your own calls become reminders, and the others' turns show in your calendar in a lighter style. The app contacts nobody in it, and never says whether someone else's call took place.
+
 ## What each Sarvam model does
 
 | Model | Job |
@@ -51,6 +53,7 @@ Each of these has automated tests.
 
 - Every call opens with a fixed line that says it's an AI. No model writes or skips it.
 - Nobody real is called without recorded consent, or outside 9 AM to 8 PM where they live. People with their own account choose their own hours.
+- A week plan has only adults who said yes to calls, and changes nothing in the calendar until you choose it.
 - A reminder never calls anyone. Someone who said "stop calling me" drops out of the calendar.
 - Calling outside the times that suit them needs the user to confirm first.
 - "Stop calling me" blocks later calls. The user can't undo it.
