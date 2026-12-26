@@ -23,7 +23,6 @@ export function AskThem({ question, guess, onGuess, onAnother, onSkip }: AskProp
   const t = useWords().question;
   return (
     <section className={`${card} flex flex-col gap-3`}>
-      <h2 className={hint}>{t.ask}</h2>
       <p className={big}>{question}</p>
       <label className="flex flex-col gap-2">
         <span className={label}>{t.guess}</span>
