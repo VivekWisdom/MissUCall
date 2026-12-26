@@ -225,7 +225,7 @@ def test_only_the_users_own_voice_speaks_it(world):
     assert world["spoken"] == []
 
 
-# --- Jumbo's line before it
+# --- the AI's line before it
 
 
 @pytest.mark.parametrize("language", list(Language))

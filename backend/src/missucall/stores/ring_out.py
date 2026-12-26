@@ -1,4 +1,4 @@
-"""Each time the user had Jumbo ring someone's ordinary phone. The number is never in here."""
+"""Each time the user had the AI ring someone's ordinary phone. The number is never in here."""
 
 from dataclasses import dataclass
 from datetime import date, datetime

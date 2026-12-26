@@ -24,7 +24,7 @@ class Counts(BaseModel):
 
 
 def counts(rows: Sequence[dict], *, practice: bool) -> Counts:
-    """Only calls that this app started. Someone who rings Jumbo's number can't reach the user."""
+    """Only calls that this app started. Someone who rings the AI's number can't reach the user."""
     found: dict[str, int] = {}
     for row in rows:
         if row["practice"] is practice and not row["incoming"]:

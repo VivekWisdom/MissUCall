@@ -1,6 +1,6 @@
-"""The user's phone rings because someone on a call with Jumbo may need help: answering it.
+"""The user's phone rings because someone on a call with the AI may need help: answering it.
 
-They go into the call where the other one still is, and only after Jumbo has told them to call 112.
+They go into the call where the other one still is, and only after the AI has told them to call 112.
 It never rings that person: if they are gone, the user has to ring them.
 """
 
@@ -19,11 +19,11 @@ from ..stores import direct
 
 WAITS_SECONDS = 10  # for the words about 112. The phone app gives up after 15
 ASKS_EVERY = 1
-OPEN = ("help", "connected")  # Jumbo has said them and gone
+OPEN = ("help", "connected")  # The AI has said them and gone
 
 
 async def find(call_id: UUID, user: store.User) -> store.Call | None:
-    """Only a call in this user's own space, and only one that Jumbo was in."""
+    """Only a call in this user's own space, and only one that the AI was in."""
     call = await store.find_call(call_id)
     if call is None or call.user.id != user.id:
         return None

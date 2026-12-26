@@ -12,7 +12,7 @@ def test_a_local_worker_never_answers_calls_from_the_public_site(monkeypatch):
 
 
 def test_the_hidden_names_stay_when_the_product_name_changes(monkeypatch):
-    # Vercel and LiveKit are deployed apart. If only one of them had a new name, no call gets Jumbo.
+    # Vercel and LiveKit are deployed apart. If only one of them had a new name, no call gets the AI.
     monkeypatch.setattr(config, "_app", lambda: {"id": "missucall", "name": "Another Name"})
     monkeypatch.setattr(config, "HOSTED", True)
     assert config.agent_name() == "missucall-call"

@@ -1,4 +1,4 @@
-"""Ringing another account, answering, and Jumbo when nobody answers.
+"""Ringing another account, answering, and the AI when nobody answers.
 
 The two talk without any AI, and nothing is recorded. Only the caller and whoever is rung can use a
 call: to anyone else it doesn't exist. The phone app answers with its own key (see `who.Anyone`).
@@ -26,7 +26,7 @@ from .who import Anyone, MyAccount, my_person
 
 router = APIRouter(prefix="/api/direct")
 
-MESSAGE_WITHIN = timedelta(minutes=10)  # after ringing: the offer of Jumbo doesn't stay open
+MESSAGE_WITHIN = timedelta(minutes=10)  # after ringing: the offer of the AI doesn't stay open
 
 
 class Wanted(BaseModel, extra="forbid"):
@@ -62,7 +62,7 @@ class Access(BaseModel):
 
 async def _my_call(call_id: UUID, user: Anyone) -> tuple[Direct, Side] | store.Call:
     """The call, and which of the two is asking. Phones ring for help too, and answer on the same
-    routes: then it is a call with Jumbo in the user's own space."""
+    routes: then it is a call with the AI in the user's own space."""
     call = await direct.find(call_id)
     for side in (call.caller, call.rung) if call else ():
         if side.user.id == user.id:
@@ -90,7 +90,7 @@ def _access(call_id: UUID, identity: str, *, jumbo: bool = False) -> Access:
 
     agents = [livekit.RoomAgentDispatch(agent_name=agent_name())] if jumbo else []
     room = livekit.RoomConfiguration(
-        max_participants=3 if jumbo else 2,  # with Jumbo, room for the other one in an emergency
+        max_participants=3 if jumbo else 2,  # with the AI, room for the other one in an emergency
         empty_timeout=60,
         departure_timeout=20,
         agents=agents,
@@ -203,7 +203,7 @@ async def end(mine: MyCall) -> None:
 
 @router.post("/{call_id}/jumbo")
 async def leave_a_message(mine: MyCall) -> Access:
-    """Jumbo talks to the caller, in a room of its own. What comes of it goes to the other one's
+    """The AI talks to the caller, in a room of its own. What comes of it goes to the other one's
     space, and the caller gets no way to read it."""
     from .app import allow
 

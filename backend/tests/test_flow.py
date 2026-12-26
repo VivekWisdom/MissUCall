@@ -184,7 +184,7 @@ def test_the_line_opens_for_the_user_only_after_the_112_line():
     assert flow.handle(Event.I_JOINED) is None  # nobody talks over it
     move = flow.handle(Event.TOLD_112)
     assert (move.state, move.line, move.outcome) == (State.HELP, None, Outcome.EMERGENCY)
-    for event in Event:  # Jumbo has gone, and nothing can end the call for them
+    for event in Event:  # The AI has gone, and nothing can end the call for them
         assert flow.handle(event) is None
     assert flow.outcome is Outcome.EMERGENCY
 

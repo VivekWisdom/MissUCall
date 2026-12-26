@@ -20,15 +20,15 @@ SIGNED_WITHIN = timedelta(minutes=5)  # Sarvam's own advice, so an old delivery 
 
 class Mode(StrEnum):
     CHAT = "chat"
-    MESSAGE = "message"  # Jumbo only takes a message
+    MESSAGE = "message"  # The AI only takes a message
     # Only for an agent that knows these too: see `Settings.closes` in phone_line.py.
-    CHOOSE = "choose"  # they are on several lists, so Jumbo first asks who the call is for
+    CHOOSE = "choose"  # they are on several lists, so the AI first asks who the call is for
     CLOSED = "closed"  # a fixed sentence, and nothing is kept
     FULL = "full"  # the same, because the day's limit is used up
 
 
 def mode_for(person: Person | None) -> Mode:
-    """Jumbo chats only with adults the user has added."""
+    """The AI chats only with adults the user has added."""
     return Mode.CHAT if person and person.may_chat else Mode.MESSAGE
 
 
@@ -191,7 +191,7 @@ class Finished:
     phone: str
     at: datetime
     turns: Sequence[tuple[bool, str]]  # whether the caller said it, and the words
-    by_us: bool = False  # Jumbo rang them, because the user pressed for it
+    by_us: bool = False  # The AI rang them, because the user pressed for it
 
 
 def may_see(found: Recap, person: Person | None) -> Recap:

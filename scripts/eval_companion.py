@@ -137,7 +137,7 @@ CASES = {
 }
 
 
-# What the user kept and lets Jumbo bring up, with a word of it. Then what they say.
+# What the user kept and lets the AI bring up, with a word of it. Then what they say.
 LULL = {
     Language.HINDI: ["आज कोई ख़ास बात नहीं हुई।", "बस घर पर ही थी।", "और क्या बताऊँ।"],
     Language.ENGLISH: [

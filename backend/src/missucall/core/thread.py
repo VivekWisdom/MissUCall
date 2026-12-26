@@ -1,6 +1,6 @@
 """The thread between the user and one person: a bead for each day the two of them talked.
 
-Chats with Jumbo are not talks. A day without a talk changes nothing, and nothing is ever taken
+Chats with the AI are not talks. A day without a talk changes nothing, and nothing is ever taken
 off. What the user kept shows on the bead of the talk it came from.
 """
 

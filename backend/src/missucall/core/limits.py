@@ -22,7 +22,7 @@ class Kind(StrEnum):
     DICTATE = "dictate"  # a reminder or a moment said aloud
     MONTH = "month"  # an open model choosing the moments for one person
     LETTER = "letter"  # a photographed page being read
-    NOTE = "note"  # a short note about a letter, drafted for Jumbo
+    NOTE = "note"  # a short note about a letter, drafted for the AI
     INVITE = "invite"  # a link that connects two accounts
     DIRECT = "direct"  # ringing another account. No AI, but their phone rings
     MESSAGE = "message"  # a message spoken in the user's voice, for them to hear and approve
@@ -30,7 +30,7 @@ class Kind(StrEnum):
     PLAN = "plan"  # a week shared out between callers
     CHANGE = "change"  # a change to that week in the user's own words. The agent costs credits
     LINE = "line"  # a call to the shared phone number
-    RING_OUT = "ring_out"  # Jumbo ringing an ordinary phone
+    RING_OUT = "ring_out"  # The AI ringing an ordinary phone
 
 
 class TooMany(StrEnum):

@@ -1,4 +1,4 @@
-"""Ringing another account: who may, what each may see, and Jumbo when nobody answers."""
+"""Ringing another account: who may, what each may see, and the AI when nobody answers."""
 
 import asyncio
 from datetime import UTC, datetime, timedelta

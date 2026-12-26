@@ -40,7 +40,7 @@ async def read(sarvam: AsyncSarvamAI, photo: bytes) -> str:
 
 
 async def short_note(sarvam: AsyncSarvamAI, text: str) -> str:
-    """What Jumbo might bring up from a letter. Empty if it failed: then the user writes it."""
+    """What the AI might bring up from a letter. Empty if it failed: then the user writes it."""
     try:
         response = await asyncio.wait_for(
             sarvam.chat.completions(

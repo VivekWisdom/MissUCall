@@ -1,4 +1,4 @@
-"""Jumbo when nobody answered: someone rang another account, and chose to talk to Jumbo instead.
+"""The AI when nobody answered: someone rang another account, and chose to talk to the AI instead.
 
 The one on the line is the caller, and "the user" is whoever was rung, who gets the recap. The same
 checks for a stop and an emergency run as on every call. Different is only how it starts: nobody
@@ -28,8 +28,8 @@ say that you will pass it on, and ask nothing about it. Otherwise chat as above.
 
 
 def on_the_line(caller: store.User, theirs: Person, known_as: Person) -> Person:
-    """Who Jumbo talks to. `theirs` is the caller's row about the one they rang, and `known_as` is
-    the row in that one's space. From it comes nothing that Jumbo could say aloud: not the name
+    """Who the AI talks to. `theirs` is the caller's row about the one they rang, and `known_as` is
+    the row in that one's space. From it comes nothing that the AI could say aloud: not the name
     they gave the caller, nor who the caller is to them."""
     # In the language of their own screens. English is only where those start.
     chosen = Language(caller.language)

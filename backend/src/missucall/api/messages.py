@@ -1,7 +1,7 @@
 """Messages in the user's own cloned voice, for one person. Off unless OWN_VOICE_MESSAGES=1.
 
 The user types or says it, sees it in the other language, hears it, and only then can send it. The
-person opens a link, hears Jumbo and then the message as one clip, and answers by talking. No sound
+person opens a link, hears the AI and then the message as one clip, and answers by talking. No sound
 is kept on either side, and nothing here logs a word.
 """
 
@@ -134,7 +134,7 @@ def the_message(user: store.User, person: Person, wrote: str, says: str) -> Mess
 
 
 async def spoken(user: store.User, person: Person, wanted: Message) -> bytes:
-    """Jumbo's fixed line and the message as one clip, so the line can't be left out."""
+    """The AI's fixed line and the message as one clip, so the line can't be left out."""
     name = in_language(user.name, wanted.language)
     speed = pace(person.speak_slower)
     sarvam = voice.client()

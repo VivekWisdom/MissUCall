@@ -1,4 +1,4 @@
-"""Jumbo rings an ordinary phone. Only while the server's settings allow it, and only for a press.
+"""The AI rings an ordinary phone. Only while the server's settings allow it, and only for a press.
 
 We keep numbers as keyed hashes, which can't be turned back, so the user types the number for each
 call. It must be the one saved for this person. It goes to Sarvam and nowhere else.
@@ -116,7 +116,7 @@ async def ring_their_phone(user: MyUser, person: MyPerson, wanted: RingThem) -> 
     from .app import OUTSIDE_THEIR_TIMES
 
     if not (found := may_use(user)):
-        raise HTTPException(404, "Jumbo doesn't ring phones here")
+        raise HTTPException(404, "The AI doesn't ring phones here")
     using, line = found
     now = datetime.now(UTC)
     if reason := why_not_ring(person, now):

@@ -1,10 +1,11 @@
 """English calls."""
 
+from ...config import app_name
 from ..flow import Line
 from .shape import CallWords, Chat, Examples, Intro, Notes, Opening, Style
 
 WORDS = CallWords(
-    companion="Jumbo",
+    companion=app_name(),
     before_message="I'm {name}, an AI. {user} sent you a message. You'll hear it now in an AI copy of {user}'s voice.",
     opening=Opening(
         disclosure="This is {user}'s AI assistant",

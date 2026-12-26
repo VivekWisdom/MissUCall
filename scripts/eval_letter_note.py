@@ -1,4 +1,4 @@
-"""Is the note drafted for Jumbo in the letter's language, and does it leave private things out?
+"""Is the note drafted for the AI in the letter's language, and does it leave private things out?
 
 Usage: uv run --project backend scripts/eval_letter_note.py
 Made-up letters. Not during live calls: Sarvam limits requests.

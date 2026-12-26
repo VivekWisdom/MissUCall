@@ -95,7 +95,7 @@ def why_not_call(person: Person, now: datetime) -> Refusal | None:
 
 
 def may_leave_message(person: Person, now: datetime) -> bool:
-    """Whether Jumbo may talk to someone who just rang the user from their own account. They are
+    """Whether the AI may talk to someone who just rang the user from their own account. They are
     the one who called, so no hours count."""
     return person.may_chat and why_not_call(person, now) in (None, Refusal.OUTSIDE_HOURS)
 

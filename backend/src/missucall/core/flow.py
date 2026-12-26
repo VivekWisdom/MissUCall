@@ -14,7 +14,7 @@ class State(StrEnum):
     SHARING = "sharing"  # asking what the user may be told
     WRAP_UP = "wrap_up"
     ENDED = "ended"
-    HELP = "help"  # they were told to call 112, Jumbo has gone, and the user can still join them
+    HELP = "help"  # they were told to call 112, the AI has gone, and the user can still join them
 
 
 class Event(StrEnum):

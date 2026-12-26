@@ -31,7 +31,7 @@ from . import prism
 logger = logging.getLogger("missucall.voice")
 
 COMPANION_MODEL = "bulbul:v4-flash"
-# Jumbo is one character, so the same speaker everywhere. She has a voice of her own in three
+# The AI is one character, so the same speaker everywhere. She has a voice of her own in three
 # languages. In the others Sarvam lets the Hindi one speak: on 26 December 2026 Saaras understood it
 # as well as the local voices.
 _HINDI_VOICE = "roopa_hi_companion"
@@ -157,7 +157,7 @@ async def in_own_voice(sarvam: AsyncSarvamAI, message: Message, pace: float) -> 
     return base64.b64decode(response.audio_b64 or response.audio)
 
 
-GAP_SECONDS = 0.6  # between Jumbo and the message
+GAP_SECONDS = 0.6  # between the AI and the message
 
 
 def _samples(clip: bytes) -> tuple[array.array, int]:

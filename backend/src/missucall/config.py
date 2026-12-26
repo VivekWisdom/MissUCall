@@ -47,7 +47,7 @@ def app_id() -> str:
 def agent_name() -> str:
     """The name LiveKit uses to send a call to our worker.
 
-    Vercel and LiveKit must agree on it, or no call gets Jumbo. So it comes from the ID, never the
+    Vercel and LiveKit must agree on it, or no call gets the AI. So it comes from the ID, never the
     name. A worker on someone's computer has another name, so it never answers a real visitor's call.
     """
     return f"{app_id()}-call" + ("" if HOSTED else "-local")

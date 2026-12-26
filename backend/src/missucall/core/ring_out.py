@@ -1,4 +1,4 @@
-"""Jumbo ringing an ordinary phone, when the user presses for it. No network here.
+"""The AI ringing an ordinary phone, when the user presses for it. No network here.
 
 India's rules count this as an automated call, so it stays off until the phone company knows about
 it: see docs/phone-line.md.
@@ -24,6 +24,8 @@ class NoRing(StrEnum):
 
 # Said by the agent as its first words. It starts with what it is, says that the call is recorded, and
 # names nobody but the user, because anyone may pick up. No model writes it.
+# The agent at Sarvam calls itself Jumbo for the rest of the call (voice-agents/ring-out.md), so the name
+# here changes only together with that.
 OPENING = {
     Language.HINDI: (
         "नमस्ते! मैं जंबो हूँ, एक AI। यह फ़ोन {user} की तरफ़ से है। यह कॉल रिकॉर्ड होगी, और सार {user} को "

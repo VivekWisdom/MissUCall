@@ -4,7 +4,7 @@ from ..flow import Line
 from .shape import CallWords, Chat, Examples, Intro, Notes, Opening, Style
 
 WORDS = CallWords(
-    companion="जंबो",
+    companion="एलेफ़ोंटो",
     before_message="मैं {name} हूँ, एक AI। {user} ने आपके लिए एक संदेश भेजा है। अब वह {user} की आवाज़ की AI कॉपी में सुनाई देगा।",
     opening=Opening(
         disclosure="यह {user} का AI असिस्टेंट है",

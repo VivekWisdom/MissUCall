@@ -236,7 +236,7 @@ class PastRecap(RecapView):
     id: UUID
     created_at: datetime
     is_sample: bool
-    incoming: bool  # they rang, and Jumbo took the call
+    incoming: bool  # they rang, and the AI took the call
 
 
 class PersonDetail(PersonView):
@@ -336,8 +336,8 @@ class MomentView(BaseModel):
     text: str
     created_at: datetime
     is_letter: bool
-    for_jumbo: str | None  # what Jumbo may bring up
-    told_at: datetime | None  # when Jumbo did. Later calls leave it out
+    for_jumbo: str | None  # what the AI may bring up
+    told_at: datetime | None  # when the AI did. Later calls leave it out
 
 
 class BeadView(BaseModel):
@@ -399,7 +399,7 @@ class Me(BaseModel):
     setup_step: SetupStep
     language: Language
     call_languages: list[Language]  # the ones a person can be called in
-    has_line: bool  # people can ring them on a number that Jumbo answers
+    has_line: bool  # people can ring them on a number that the AI answers
     can_translate: bool  # whether the AI may stay on a call to translate
     can_ring_phones: bool  # whether the phone app is ready, so that people can be invited to it
     sees_numbers: bool  # only the owner: how many calls ended in a real talk, and what broke
@@ -605,7 +605,7 @@ async def start_call(user: MyUser, ring: Ring | None = None) -> NewCall:
         host_key=host_key(call_id),
         person=person.name,
         language=person.language,
-        # Someone with an account is rung there, by a call without Jumbo.
+        # Someone with an account is rung there, by a call without the AI.
         rings=not person.linked_user_id and await phone.ring(call_id, user, person),
     )
 
@@ -1187,7 +1187,7 @@ async def forget_moment(person: MyPerson, moment_id: int) -> None:
 
 @app.put("/api/people/{person_id}/moments/{moment_id}/jumbo", status_code=204)
 async def let_jumbo(person: MyPerson, moment_id: int, given: ForJumbo) -> None:
-    """The user lets Jumbo bring this up, in these words, or takes that back."""
+    """The user lets the AI bring this up, in these words, or takes that back."""
     text = None if given.text is None else month.clean_moment(given.text)
     if text == "":
         raise HTTPException(422, "Nothing to bring up")
@@ -1360,7 +1360,7 @@ async def someone_is_ringing(
     authorization: Annotated[str, Header()] = "",
 ) -> Caller:
     """The agent asks this before it speaks. A number can be faked, so the answer holds nothing
-    about the person: only whether Jumbo may chat, or just takes a message."""
+    about the person: only whether the AI may chat, or just takes a message."""
     if not hmac.compare_digest(authorization.encode(), f"Bearer {line.hook_secret}".encode()):
         raise HTTPException(403, "Not allowed")
     if line.shared:
@@ -1473,7 +1473,7 @@ async def try_it_here(user: MyUser, found: ThisBrowser) -> None:
 
 @app.get("/api/line/calls")
 async def other_calls(user: MyUser) -> list[OtherCall]:
-    """What Jumbo took on the phone, and missed calls from other accounts: lately from people on the
+    """What the AI took on the phone, and missed calls from other accounts: lately from people on the
     user's list, then from others."""
     if not user.auth_user_id and not await has_line(user):
         return []

@@ -50,8 +50,8 @@ class Kind(StrEnum):
     """The wording is in the user's language, in `notify.says` of `web/lib/words`."""
 
     EMERGENCY = "emergency"
-    RANG = "rang"  # they rang, and Jumbo answered
-    CHATTED = "chatted"  # the user rang, and Jumbo kept them company
+    RANG = "rang"  # they rang, and the AI answered
+    CHATTED = "chatted"  # the user rang, and the AI kept them company
     DIRECT = "direct"  # another account is ringing right now
     ASKED = "asked"  # they were busy and named a better time
     ANSWERED = "answered"  # they answered a message in the user's voice

@@ -184,7 +184,7 @@ def test_the_open_model_gets_only_the_start_of_a_letter():
     assert len(asked["content"]) < month.MOMENT_LENGTH + 10
 
 
-# --- what Jumbo may bring up
+# --- what the AI may bring up
 
 
 def test_jumbo_gets_only_what_the_user_allowed(monkeypatch):

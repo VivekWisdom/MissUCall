@@ -1,4 +1,4 @@
-"""Jumbo rings an ordinary phone: never without the setting, the press and their yes. All made up."""
+"""The AI rings an ordinary phone: never without the setting, the press and their yes. All made up."""
 
 import asyncio
 import json

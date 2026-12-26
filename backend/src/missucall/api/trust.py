@@ -16,7 +16,7 @@ class Period(BaseModel):
     days: int
     real: success.Counts
     practice: success.Counts  # the user played the other person
-    rang: int  # calls that Jumbo took on a phone number
+    rang: int  # calls that the AI took on a phone number
     faults: dict[str, int]  # how often something broke, by kind
 
 

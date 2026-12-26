@@ -664,7 +664,7 @@ class Scenario:
         self.notes.append(f"she began with: {asked}")
 
     async def keep_two(self) -> None:
-        """The user kept two things, and lets Jumbo bring up one."""
+        """The user kept two things, and lets the AI bring up one."""
         me = {"X-Test-User": self.user_key}
         found = await self.http.get("/api/people", headers=me)
         path = f"/api/people/{found.raise_for_status().json()[0]['id']}/moments"

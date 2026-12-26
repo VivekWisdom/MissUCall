@@ -1,7 +1,7 @@
 """One account rings another: two people in a room, and no AI.
 
 Two rows in `calls`, one in each space, because nobody may read the other's. The caller's has the
-call's own ID and its times. The one in the space of whoever is rung is an incoming call. If Jumbo
+call's own ID and its times. The one in the space of whoever is rung is an incoming call. If the AI
 takes a message, it hangs on that one, and the caller never sees it.
 """
 

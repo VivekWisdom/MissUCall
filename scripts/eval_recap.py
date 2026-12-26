@@ -52,9 +52,9 @@ def problems(case: dict, found: Recap) -> list[str]:
         wrong.append(f"old news shown as new: {shown}")
     if "avoid" in case:
         if not has(case["avoid"], avoided):
-            wrong.append(f"Jumbo won't know to avoid {case['avoid']}")
+            wrong.append(f"The AI won't know to avoid {case['avoid']}")
         if has(case["avoid"], " ".join(shown)):
-            wrong.append("the user sees a note meant for Jumbo")
+            wrong.append("the user sees a note meant for the AI")
     if "hour" in case:
         when = found.suggested_at
         if ((when.date() - NOW.date()).days, when.hour) != (case["days"], case["hour"]):

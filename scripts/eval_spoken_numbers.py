@@ -1,6 +1,6 @@
-"""Can people hear the numbers Jumbo says? Five made-up lines in each language.
+"""Can people hear the numbers the AI says? Five made-up lines in each language.
 
-Jumbo's own voice and pace speak a time, a date and amounts. Saaras writes down what it hears, and
+The AI's own voice and pace speak a time, a date and amounts. Saaras writes down what it hears, and
 plain code compares. What doesn't match is saved to listen to: Saaras may be the one that is wrong.
 
 Usage: uv run --project backend scripts/eval_spoken_numbers.py [--language ta] [--show] [--pretend]

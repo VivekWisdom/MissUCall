@@ -21,7 +21,7 @@ TELLING = CallStatus("ended", Outcome.EMERGENCY).dump()
 
 @pytest.fixture
 def home(world):
-    """Someone with an account and a phone, and a call that Jumbo is on with a relative."""
+    """Someone with an account and a phone, and a call that the AI is on with a relative."""
     client = world.account("Asha")
     phone = world.phone(client)
     person = world.person(client, "Nani")

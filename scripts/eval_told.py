@@ -1,4 +1,4 @@
-"""Does Prism know which kept things Jumbo brought up in a call? Made-up lines, 11 languages.
+"""Does Prism know which kept things the AI brought up in a call? Made-up lines, 11 languages.
 
 Usage: uv run --project backend scripts/eval_told.py
 Not during live calls: Sarvam limits requests.

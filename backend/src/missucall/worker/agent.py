@@ -194,7 +194,7 @@ class Call:
         self.language = Language(self.person.language)
         self.user_name = in_language(self.user.name, self.language)
         self.memories = memories  # from earlier calls, never anything private
-        self.kept = kept  # what the user kept and lets Jumbo bring up
+        self.kept = kept  # what the user kept and lets the AI bring up
         self.took_back = False  # they may not know the user, so none of it is for them
         self.companion: Companion | None = None
         self.mood_wanted = self.person.mood_allowed
@@ -418,7 +418,7 @@ class Call:
         self.touch()
         here = RELATIVE in self.ctx.room.remote_participants
         if move.outcome is Outcome.EMERGENCY and here and self.dispatch(Event.TOLD_112):
-            return  # Jumbo goes, but the line stays open for the user
+            return  # The AI goes, but the line stays open for the user
         if move.state in (State.CONNECTED, State.HELP, State.ENDED):
             await self.leave(hang_up=move.state is State.ENDED)
 

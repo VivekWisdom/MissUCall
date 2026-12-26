@@ -25,7 +25,7 @@ TITLE_WORDS, TITLE_LENGTH = 6, 60
 # such as "umbrella, laughter and a wedding", 0.25 or less.
 TITLE_FITS = 0.4
 
-# What may be remembered. A message is an errand, and `avoid` is for Jumbo only.
+# What may be remembered. A message is an errand, and `avoid` is for the AI only.
 KEPT = {recap.Kind.STORY, recap.Kind.FACT, recap.Kind.PLAN}
 # Nothing from a call that ended like this belongs on a page of good moments.
 NEVER = {Outcome.EMERGENCY, Outcome.STOPPED, Outcome.WRONG_PERSON}
@@ -35,7 +35,7 @@ NEVER = {Outcome.EMERGENCY, Outcome.STOPPED, Outcome.WRONG_PERSON}
 class Line:
     text: str
     when: datetime
-    yours: bool  # the user kept it. Otherwise it is from a chat with Jumbo
+    yours: bool  # the user kept it. Otherwise it is from a chat with the AI
     is_sample: bool = False
     is_letter: bool = False
 

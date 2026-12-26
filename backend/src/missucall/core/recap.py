@@ -230,7 +230,7 @@ def _words(text: str) -> list[str]:
 
 
 def is_old(text: str, known: Sequence[str], answer: Mapping | None = None) -> bool:
-    """Jumbo brings up earlier chats, so old news can look as if it was said again today."""
+    """The AI brings up earlier chats, so old news can look as if it was said again today."""
     if any(_words(text) == _words(old) for old in known):
         return True
     return answer is not None and answer["noul"] >= REPEATS

@@ -1,7 +1,7 @@
 """When someone's own phone may ring: the hours they chose, on their own clock. No network here.
 
 Only people with an account can choose. For everyone else, and until someone has chosen, it is
-9 AM to 8 PM. A phone that may not ring stays silent, and the caller is offered Jumbo instead.
+9 AM to 8 PM. A phone that may not ring stays silent, and the caller is offered the AI instead.
 """
 
 from datetime import datetime, timedelta

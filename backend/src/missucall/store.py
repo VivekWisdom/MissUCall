@@ -21,7 +21,7 @@ from .core.setup import SetupStep
 from .core.today import PastCall, talked_at
 
 MEMORIES_KEPT_IN_MIND = 30
-KEPT_FOR_JUMBO = 20  # the newest ones the user lets Jumbo bring up
+KEPT_FOR_JUMBO = 20  # the newest ones the user lets the AI bring up
 RECENT_CALLS = 10
 RANG_LATELY = timedelta(days=2)  # how long Today shows a call from someone on the user's list
 OTHERS_KEPT = timedelta(days=30)  # calls from people who aren't on the user's list
@@ -535,7 +535,7 @@ async def other_calls_of(user_id: int) -> list[dict]:
 
 
 async def rang_lately(user_id: int) -> list[tuple[Person, dict]]:
-    """Calls that Jumbo answered from people on the list, until the user has talked to them since.
+    """Calls that the AI answered from people on the list, until the user has talked to them since.
     Newest first, each the same row as read_recap."""
     params = {
         "people.user_id": f"eq.{user_id}",
@@ -736,13 +736,13 @@ class Moment:
     text: str
     created_at: datetime
     is_letter: bool = False
-    for_jumbo: str | None = None  # what Jumbo may bring up. None: nothing
-    told_at: datetime | None = None  # when Jumbo did
+    for_jumbo: str | None = None  # what the AI may bring up. None: nothing
+    told_at: datetime | None = None  # when the AI did
 
 
 @dataclass(frozen=True)
 class Allowed:
-    """What Jumbo may bring up, and nothing else about it."""
+    """What the AI may bring up, and nothing else about it."""
 
     id: int
     text: str
@@ -771,7 +771,7 @@ async def moments_of(person_id: int) -> list[Moment]:
 
 
 async def let_jumbo(person_id: int, moment_id: int, text: str | None) -> None:
-    """What Jumbo may bring up from it, or None for nothing. Told before or not, it is new again."""
+    """What the AI may bring up from it, or None for nothing. Told before or not, it is new again."""
     params = {"id": f"eq.{moment_id}", "person_id": f"eq.{person_id}"}
     await _send("PATCH", "moments", params=params, json={"for_jumbo": text, "told_at": None})
 
@@ -783,7 +783,7 @@ async def told(person_id: int, moment_ids: Sequence[int]) -> None:
 
 
 async def for_jumbo(person_id: int) -> list[Allowed]:
-    """Only what the user allowed, one by one, and Jumbo hasn't told yet. The call gets nothing
+    """Only what the user allowed, one by one, and the AI hasn't told yet. The call gets nothing
     else that they kept."""
     params = {
         "person_id": f"eq.{person_id}",

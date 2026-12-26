@@ -1,6 +1,6 @@
 """Someone may need help: the alert during a phone call, and one press to talk to them.
 
-112 always comes first. Jumbo has already said it when the alert is sent, and nobody can join before
+112 always comes first. The AI has already said it when the alert is sent, and nobody can join before
 it has been said. Nothing here rings the person: only the user does, with their own phone.
 """
 
@@ -36,7 +36,7 @@ class Needed(BaseModel):
 
     interaction: Annotated[str, Field(min_length=1, max_length=200)]
     phone: str | None = None  # null for a hidden number
-    ring: str | None = None  # on a call that Jumbo placed: which one, with our own proof
+    ring: str | None = None  # on a call that the AI placed: which one, with our own proof
 
 
 class Alerted(BaseModel):
@@ -108,7 +108,7 @@ MyUser = Annotated[store.User, Depends(my_user)]
 
 class HelpView(BaseModel):
     # phone: they rang from an ordinary phone, so there is nothing to join.
-    # telling: Jumbo is still telling them to call 112.
+    # telling: the AI is still telling them to call 112.
     state: Literal["phone", "telling", "open", "together", "gone"]
     name: str | None  # None: a number the user hasn't saved
     phone_ending: str = ""
