@@ -362,7 +362,7 @@ def test_every_fixed_line_exists_and_who_is_turned_away_hears_112(language):
     assert set(incoming.SAYS[language]) == set(english)
     for what in english:
         text = incoming.says(what, language, ["Asha", "Kabir"])
-        ends = {Language.HINDI: "एक सौ बारह", Language.ENGLISH: "one one two"}[language]
+        ends = {Language.HINDI: "एक एक दो", Language.ENGLISH: "one one two"}[language]
         assert (ends in text) == (what not in (incoming.ONE, incoming.CHOOSE))
 
 

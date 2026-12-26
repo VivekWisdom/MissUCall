@@ -62,7 +62,7 @@ SAYS = {
     },
 }
 IN_AN_EMERGENCY = {
-    Language.HINDI: " इमरजेंसी हो, तो अभी एक सौ बारह पर फ़ोन कीजिए। नमस्ते।",
+    Language.HINDI: " इमरजेंसी हो, तो अभी एक एक दो पर फ़ोन कीजिए। नमस्ते।",
     Language.ENGLISH: " In an emergency, call one one two now. Goodbye.",
 }
 OR = {Language.HINDI: " या ", Language.ENGLISH: " or "}
