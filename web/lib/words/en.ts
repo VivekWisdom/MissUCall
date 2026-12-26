@@ -852,5 +852,6 @@ export const en = {
   /** Names for the lines that open with a tap. */
   declutter: {
     theirSettings: (name: string) => `${name}’s settings`,
+    add: "Add",
   },
 };

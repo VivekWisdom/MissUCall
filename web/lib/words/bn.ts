@@ -857,5 +857,6 @@ export const bn: Words = {
   },
   declutter: {
     theirSettings: (name) => `${of(name)} সেটিংস`,
+    add: "যোগ করুন",
   },
 };

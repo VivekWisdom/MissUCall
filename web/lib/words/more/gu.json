@@ -640,5 +640,6 @@
   "question.friends.badAt": "એવું કયું સહેલું કામ છે, જે જરાય નથી આવડતું?",
   "question.friends.quote": "કઈ ફિલ્મના બધા ડાયલોગ મોઢે છે?",
   "question.friends.tomorrow": "કાલે ગમે ત્યાં જવાય, તો ક્યાં?",
-  "declutter.theirSettings": "{0}નું સેટિંગ"
+  "declutter.theirSettings": "{0}નું સેટિંગ",
+  "declutter.add": "ઉમેરો"
 }

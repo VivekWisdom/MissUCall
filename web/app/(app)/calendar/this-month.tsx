@@ -9,7 +9,7 @@ import { useWords } from "@/components/screens";
 import { useLoad } from "@/lib/api";
 import { langOf } from "@/lib/languages";
 import { dayAndMonth } from "@/lib/times";
-import { heading, hint, title } from "@/lib/ui";
+import { heading, hint } from "@/lib/ui";
 
 type Page = {
   person_id: number;
@@ -28,8 +28,7 @@ export function ThisMonth() {
   const { data: pages, failed, reload } = useLoad<Page[]>("/api/month");
   const day = (iso: string) => dayAndMonth(new Date(iso), words);
   return (
-    <section className="flex flex-col gap-6 border-t border-foreground/10 pt-8">
-      <h2 className={title}>{t.title}</h2>
+    <section className="flex flex-col gap-6">
       {!pages && (failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />)}
       {pages?.length === 0 && <p className="text-xl">{t.empty}</p>}
       {pages?.map((page) => (

@@ -640,5 +640,6 @@
   "question.friends.badAt": "ఏ తేలికైన పని అస్సలు రాదు?",
   "question.friends.quote": "ఏ సినిమా డైలాగులన్నీ నోటికి వచ్చు?",
   "question.friends.tomorrow": "రేపు ఎక్కడికైనా వెళ్లగలిగితే, ఎక్కడికి?",
-  "declutter.theirSettings": "{0} సెట్టింగ్స్"
+  "declutter.theirSettings": "{0} సెట్టింగ్స్",
+  "declutter.add": "చేర్చండి"
 }

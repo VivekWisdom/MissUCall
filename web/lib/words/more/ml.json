@@ -640,5 +640,6 @@
   "question.friends.badAt": "ഏത് എളുപ്പമുള്ള കാര്യമാണ് ഒട്ടും അറിയാത്തത്?",
   "question.friends.quote": "ഏത് സിനിമയിലെ സംഭാഷണങ്ങളാണ് മുഴുവൻ കാണാപ്പാഠം?",
   "question.friends.tomorrow": "നാളെ എവിടെ വേണമെങ്കിലും പോകാമെങ്കിൽ, എവിടേക്ക്?",
-  "declutter.theirSettings": "{0:-ന്റെ|-യുടെ} ക്രമീകരണം"
+  "declutter.theirSettings": "{0:-ന്റെ|-യുടെ} ക്രമീകരണം",
+  "declutter.add": "ചേർക്കൂ"
 }
