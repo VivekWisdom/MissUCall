@@ -1,28 +1,28 @@
 # Progress
 
-**Now:** M0 to M5, M7 to M12, M16 to M19 and M21 to M23 are online at https://missucall.vercel.app, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
+**Now:** M0 to M5, M7 to M12, M16 to M19, M21 to M23, M29, and the web and server parts of M27, M30, M31 and M33 are online at https://missucall.vercel.app, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
 **Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
 
-**Later** (see "Order" in `docs/plan.md`): five milestones hold all open work. M30, someone needs help, first. M33, trust and quality. M31, one app, both ways. M27, family together. M32, the phone line for everyone.
+**Built but not in use:** messages in your own voice, the week plan's agent, and the phone line for everyone (M32) are switched off. Jumbo on the phone number can't send the new alert during a call yet: the agent at Sarvam hasn't changed. The new Android app hasn't been built.
 
 ## 26 December
-- **M30, steps 1 and 2, are built and not online.** The alert goes out during a phone call, and one press joins someone who is still on the line. Not proven:
+- **M30, steps 1 and 2, are online for calls in the app.** The alert goes out during a phone call, and one press joins someone who is still on the line. Not proven:
   - The agent at Sarvam doesn't have the tool yet. Nobody has seen how often or how fast it calls it, or whether the call's ID is the same during and after the call.
   - The open line was tested with a stand-in for the room, not in a real call between two browsers.
   - The new texts in ten Indian languages need a fluent reader.
-- **M33 is built, not online:** the owner's page of counts, alerts when something breaks, a second try at a recap, a stop that can't be lost, and recap conversations in eight more languages. Not proven:
+- **M33 is online:** the owner's page of counts, alerts when something breaks, a second try at a recap, a stop that can't be lost, and recap conversations in eight more languages. Not proven:
   - No recap or spoken number was scored, because that costs credits. `scripts/eval_spoken_numbers.py` ran only with pretend answers.
   - No alert to the owner has reached a real browser.
-- **M27 is built, not online:** messages in your own voice (switched off), a week plan for family and friends, and the memory card. Not proven:
+- **M27 is online, in part:** messages in your own voice (switched off), a week plan for family and friends, and the memory card. Not proven:
   - The voice has not spoken a message, and the planning agent doesn't exist at Sarvam yet. Whether a deleted session also leaves Sarvam's log is open.
   - Not tried: a real iPhone or Android phone, its share menu, or Safari's rule about sound.
-- **M31, the server and web part (built, not online).** Two accounts connect and ring each other, with own hours, and the user's own phones ring for a call or for help. Not proven:
+- **M31, the server and web part, is online.** Two accounts connect and ring each other, with own hours, and the user's own phones ring for a call or for help. Not proven:
   - Jumbo's message mode has not been heard or scored in any language.
   - No push for `direct` or `help` has reached a phone.
-- **All five together, on the branch `build/next` (26 December).** Nothing of it is online.
+- **All five together: online since the evening of 26 December,** with the database changes, the website, the API and the call worker. Seen on the live site as a new visitor: setup, every tab and a person's page. No real call has gone through the new version yet.
   - Two made-up accounts in two browsers, on a local database and the real LiveKit: invite, accept, ring, talk, decline, end. Both heard each other, and neither could open the other's pages. An open page rang after 7 to 8 seconds.
-  - All migrations ran on a local database, with 76 checks of who may see and do what. They only add to what is there, so the version that is online should keep working.
+  - All migrations ran on a local database, with 76 checks of who may see and do what. The version online before them could still read every table afterwards.
   - 12 screens and 10 states in 11 languages at 360×740. An emergency, a possible stop and a missing consent are always in view.
   - Sarvam read 20 of 20 made-up sentences right as an emergency, a stop, both or neither (Hindi, English, Tamil, Bengali). A small set, so no proof of how often it is right.
   - Found and fixed: Today asked for calls from other numbers even for people without a number, because a check wasn't awaited. Such a mistake now fails a test.
@@ -33,7 +33,7 @@
   - Bug found on the way, and fixed: after a phone call, a database error while reading earlier notes came before the check for an emergency. That check now comes first.
   - Not built: a "missed call" notice in the Android app for the person being called. It needs a new build of the app, and probably a new package.
 - **M31, the Android app's part (built, not online).** Not proven: no build and no phone has run it, so the changed Kotlin is not compiled; sign-in, push and `/api/direct` have never met a real server; declining from the notification with the app closed doesn't tell the server. See `mobile/README.md`.
-- **M29, decluttering (built, not online).** Seen only with made-up data in desktop Chrome at 360×740; no person has tried it, on a phone or with a screen reader. The film and `scripts/video/record.py` still expect the old screens.
+- **M29, decluttering, is online.** Seen only with made-up data in desktop Chrome at 360×740; no person has tried it, on a phone or with a screen reader. The film and `scripts/video/record.py` still expect the old screens.
 - **Three fixes for the phone line, online.** They came from the first calls by a real person on the list.
   - Two of three calls were treated as a stranger's. Our server on Vercel took more than 5 seconds to wake up, because it installed the voice worker's packages each time. They are out of it now: 409 MB became 38 MB. Right after the deploy it answered in 0.12 s. A wake-up after a long quiet spell hasn't been measured.
   - Today said nothing about calls from people on the list. It now shows "They rang you" with the notes.
@@ -152,6 +152,6 @@
 - No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English.
 - A story such as "I told him not to keep phoning" is sometimes taken for "stop calling me", mostly in Bengali and the newest languages. On our own calls that blocks later calls. On the phone line it only pauses them.
 - Jumbo's memory and scope have their own test set only in Hindi, English and Bengali. The recaps now have one in all 11, but it hasn't been run in the other eight.
-- Deleting a real person and adding them again clears their "stop calling me", unless their phone number was saved both times (M33, not online).
+- Deleting a real person and adding them again clears their "stop calling me", unless their phone number was saved both times.
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.
 - Sarvam limits requests per minute. Several calls at once can slow the checks down.
