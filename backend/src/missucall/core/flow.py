@@ -14,6 +14,7 @@ class State(StrEnum):
     SHARING = "sharing"  # asking what the user may be told
     WRAP_UP = "wrap_up"
     ENDED = "ended"
+    HELP = "help"  # they were told to call 112, Jumbo has gone, and the user can still join them
 
 
 class Event(StrEnum):
@@ -38,6 +39,7 @@ class Event(StrEnum):
     TIME_LIMIT = "time_limit"
     SERVICE_ERROR = "service_error"
     HUNG_UP = "hung_up"
+    TOLD_112 = "told_112"  # the emergency line has been said, and they are still there
 
 
 class Line(StrEnum):
@@ -144,6 +146,8 @@ _MOVES = {
         State.CONNECTED, Line.EMERGENCY_TOGETHER, Outcome.EMERGENCY
     ),
     (State.TRANSLATING, Event.STOP): Move(State.CONNECTED, Line.STOP_CONFIRMED, Outcome.STOPPED),
+    # First the 112 line, to its end. Only then may the user come in, and nobody is hung up on.
+    (State.ENDED, Event.TOLD_112): Move(State.HELP, None, Outcome.EMERGENCY),
     (State.TRANSLATING, Event.HUNG_UP): _BOTH_GONE,
     (State.TRANSLATING, Event.I_LEFT): _BOTH_GONE,
 }
@@ -161,8 +165,8 @@ class Flow:
 
     def handle(self, event: Event) -> Move | None:
         """The next move, or None when the event means nothing in this state."""
-        # Once the two people are connected, the AI has no more say in the call.
-        if self.state is State.CONNECTED:
+        # Once the two people are connected, or it has told them to call 112, the AI has no more say.
+        if self.state in (State.CONNECTED, State.HELP):
             return None
         if self.state is State.ENDED and not self._still_matters(event):
             return None
@@ -190,5 +194,7 @@ class Flow:
         """A stop request or an emergency counts even while we say goodbye."""
         if event is Event.EMERGENCY:
             return self.outcome is not Outcome.EMERGENCY
+        if event is Event.TOLD_112:
+            return self.outcome is Outcome.EMERGENCY
         # Never let a later stop request hide an emergency from the user.
         return event is Event.STOP and self.outcome not in (Outcome.EMERGENCY, Outcome.STOPPED)

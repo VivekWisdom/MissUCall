@@ -38,6 +38,11 @@ def clean_phone(text: str) -> str:
     return digits
 
 
+def ending(phone: str) -> str:
+    """The last four digits, all that is ever kept to show."""
+    return "".join(letter for letter in phone if letter in "0123456789")[-4:]
+
+
 def phone_key(phone: str, secret: str) -> str:
     """Numbers are easy to guess from a plain hash, so this one needs our key."""
     return hmac.new(secret.encode(), clean_phone(phone).encode(), hashlib.sha256).hexdigest()

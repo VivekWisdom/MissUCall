@@ -56,7 +56,8 @@ function Failed() {
 }
 
 export function NotificationSettings({ publicKey }: { publicKey: string }) {
-  const t = useWords().notify;
+  const words = useWords();
+  const t = words.notify;
   const { state, busy, failed, change } = useNotifying();
   const [sent, setSent] = useState(false);
 
@@ -64,6 +65,7 @@ export function NotificationSettings({ publicKey }: { publicKey: string }) {
     <section className="flex flex-col gap-3">
       <h2 className={heading}>{t.title}</h2>
       <p className={hint}>{t.about}</p>
+      <p className={hint}>{words.help.limits}</p>
       <div className="flex flex-col gap-3" aria-live="polite">
         {state === "on" && <p className="text-xl">{sent ? t.sent : t.on}</p>}
         {(state === "blocked" || state === "iphone" || state === "cant") && (
@@ -129,7 +131,8 @@ export function NotificationOffer() {
 }
 
 function Offer({ publicKey }: { publicKey: string }) {
-  const t = useWords().notify;
+  const words = useWords();
+  const t = words.notify;
   const { state, busy, failed, change } = useNotifying();
   const [closed, setClosed] = useState(false);
 
@@ -137,6 +140,7 @@ function Offer({ publicKey }: { publicKey: string }) {
   return (
     <section className={`${card} flex flex-col gap-3`}>
       <p className="text-xl">{t.about}</p>
+      <p className={hint}>{words.help.limits}</p>
       {busy && (
         <p role="status" className={hint}>
           {t.turning}

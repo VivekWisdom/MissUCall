@@ -4,7 +4,8 @@ import pytest
 
 from missucall.core.flow import MAX_ASKS, Event, Flow, Line, Outcome, State
 
-AI_ON_CALL = [s for s in State if s not in (State.CONNECTED, State.TRANSLATING, State.ENDED)]
+WITHOUT_AI = (State.CONNECTED, State.HELP, State.TRANSLATING, State.ENDED)
+AI_ON_CALL = [s for s in State if s not in WITHOUT_AI]
 
 
 def run(*events: Event):
@@ -175,3 +176,25 @@ def test_the_interpreter_takes_only_itself_away(translating, event, line, outcom
 def test_when_either_hangs_up_a_translated_call_is_over(translating, event):
     move = translating.handle(event)
     assert (move.state, move.line, move.outcome) == (State.ENDED, None, Outcome.CONNECTED)
+
+
+def test_the_line_opens_for_the_user_only_after_the_112_line():
+    flow, move = run(Event.OPENING_DONE, Event.EMERGENCY)
+    assert (move.state, move.line) == (State.ENDED, Line.EMERGENCY)
+    assert flow.handle(Event.I_JOINED) is None  # nobody talks over it
+    move = flow.handle(Event.TOLD_112)
+    assert (move.state, move.line, move.outcome) == (State.HELP, None, Outcome.EMERGENCY)
+    for event in Event:  # Jumbo has gone, and nothing can end the call for them
+        assert flow.handle(event) is None
+    assert flow.outcome is Outcome.EMERGENCY
+
+
+@pytest.mark.parametrize("state", [state for state in State if state is not State.ENDED])
+def test_nothing_else_opens_it(state):
+    assert in_state(state).handle(Event.TOLD_112) is None
+
+
+def test_no_other_ending_leaves_the_line_open():
+    for event in (Event.STOP, Event.SERVICE_ERROR, Event.HUNG_UP):
+        flow, _ = run(Event.OPENING_DONE, event)
+        assert flow.handle(Event.TOLD_112) is None

@@ -32,8 +32,9 @@ type Call = { id: string; host_key: string; person: string; language: CallLangua
 const POLL_MS = 1000;
 // As long as the phone app rings: RING_LASTS in api/phone.py.
 const RING_MS = 60_000;
-// Something said during the AI's goodbye can still change the outcome.
-const LAST_WORDS_MS = 20_000;
+// Something said during the AI's goodbye can still change the outcome. In an emergency the line opens
+// for the user only after the words about 112.
+const LAST_WORDS_MS = 40_000;
 const WAITING: CallStatus = { state: "waiting" };
 const OUTSIDE_THEIR_TIMES = "outside_their_times";
 
@@ -62,8 +63,9 @@ function describe(
   { state, outcome, note }: CallStatus,
   person: string,
   introducing: string,
-  t: Words["ring"],
+  { ring: t, help: { open: stillThere } }: Words,
 ): [string, string?] {
+  if (state === "help") return [t.emergency(person), stillThere];
   if (state === "connected" && outcome === "emergency") return [t.emergency(person)];
   if (state === "ended") {
     switch (outcome) {
@@ -177,7 +179,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
         setStatus((previous) => {
           if (next.state !== "waiting" || previous.state === "waiting") return next;
           // The room is gone, but we had seen the call: it's over.
-          return previous.state === "ended" ? previous : { state: "ended" };
+          return previous.state === "ended" ? previous : { state: "ended", outcome: previous.outcome };
         });
       } catch {
         // A missed poll is harmless. The next one catches up.
@@ -288,7 +290,12 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/calls/${call.id}/${join ? "join" : "decline"}`, {
+      // After Jumbo has told them to call 112, only while they are still on the line.
+      const path =
+        status.state === "help"
+          ? `/api/help/${call.id}/join`
+          : `/api/calls/${call.id}/${join ? "join" : "decline"}`;
+      const response = await fetch(path, {
         method: "POST",
         headers: { "X-Host-Key": call.host_key },
       });
@@ -307,7 +314,9 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
           setStatus(({ outcome }) => ({ state: "ended", outcome: outcome ?? "connected" }));
         },
       });
-      setStatus((now) => (now.state === "translating" ? now : { state: "connected" }));
+      setStatus((now) =>
+        now.state === "translating" ? now : { state: "connected", outcome: now.outcome },
+      );
     } catch {
       setError(join ? t.couldntJoin : t.didntGoThrough);
     } finally {
@@ -356,7 +365,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
               : ringing
                 ? [t.phoneRinging, t.keepOpen]
                 : [t.nowSend(name), t.comeBack]
-            : describe(status, name, introducing, t);
+            : describe(status, name, introducing, words);
   const opening = me && style && openingFor(style, me, person);
   const urgent = status.outcome === "emergency";
   const note = !talking
@@ -542,6 +551,11 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
             className={primary}
           >
             {t.join}
+          </button>
+        )}
+        {status.state === "help" && (
+          <button type="button" onClick={() => respond(true)} disabled={busy} className={danger}>
+            {words.help.join}
           </button>
         )}
         {asking && (

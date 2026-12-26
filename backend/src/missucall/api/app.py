@@ -67,12 +67,15 @@ from ..rooms import (
 from ..sarvam import dictate, translate, voice
 from ..sarvam import letter as reader
 from ..sarvam import month as chooser
+from ..stores import help as alerts
+from . import help as helping
 from . import phone
 
 logger = logging.getLogger("missucall.api")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(phone.router)
+app.include_router(helping.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
@@ -595,6 +598,10 @@ async def answer(call_id: UUID) -> Access:
 async def status(call_id: Host) -> Status:
     async with api.LiveKitAPI() as livekit:
         found = await read_status(livekit, call_id)
+        open_for_help = found is not None and found.state == State.HELP
+        # They were told to call 112. The user may join only while they are still here.
+        if open_for_help and RELATIVE not in await helping.who_is_here(livekit, call_id):
+            return Status(state=State.ENDED, outcome=found.outcome)
     if found is None:
         return Status(state="waiting")
     left = max(0.0, found.join_by - time.time()) if found.join_by else None
@@ -1291,7 +1298,7 @@ async def call_is_over(
     if person:
         is_new = await store.they_rang(call.id, person.id, call.at)
     else:
-        ending = "".join(letter for letter in call.phone if letter.isdecimal())[-4:]
+        ending = incoming.ending(call.phone)
         is_new = await store.someone_rang(call.id, user.id, call.at, ending)
     if is_new:
         tasks.add_task(phone_line.take, call, user, person)
@@ -1370,6 +1377,7 @@ async def other_calls(user: MyUser) -> list[OtherCall]:
 @app.delete("/api/line/calls/{call_id}", status_code=204)
 async def forget_other_call(user: MyUser, call_id: UUID) -> None:
     await store.forget_other(user.id, call_id)
+    await alerts.forget(user.id, call_id)
 
 
 @app.get("/api/me")
@@ -1667,4 +1675,5 @@ async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, in
     await store.forget_old_sessions()
     await store.forget_old_invites()
     await store.forget_old_others()
+    await alerts.forget_old()
     return {"deleted": await forget_expired(50)}

@@ -7,6 +7,11 @@
 **Later** (see "Order" in `docs/plan.md`): five milestones hold all open work. M30, someone needs help, first. M33, trust and quality. M31, one app, both ways. M27, family together. M32, the phone line for everyone.
 
 ## 26 December
+- **M30, steps 1 and 2, are built and not online.** The alert goes out during a phone call, and one press joins someone who is still on the line. Not proven:
+  - The agent at Sarvam doesn't have the tool yet. Nobody has seen how often or how fast it calls it, or whether the call's ID is the same during and after the call.
+  - The open line was tested with a stand-in for the room, not in a real call between two browsers.
+  - The Android app still hangs up 4 seconds after Jumbo leaves, so there the button finds nobody and says to ring them.
+  - The new texts in ten Indian languages need a fluent reader.
 - **Notifications in the user's browser are online.** Switched on in Settings, or from a small offer on Today that never comes back after "Not now". They tell the user at once when someone rang, may need help, chatted with Jumbo, or named a better time. Only the name shows, never what was said. No new package, and our own code does the encryption, checked against the example in the standard (RFC 8291).
   - Checked: real notifications through Google to Chrome on a Mac, in five languages, with a throwaway key. The screens fit a 360 px phone in all 11 languages. Not tried: a real Android phone, and an iPhone, where the site must first be added to the Home Screen.
   - The table is live, and the API and the worker have the same key. The user's test from the live site arrived.

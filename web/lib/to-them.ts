@@ -30,6 +30,8 @@ type CallPage = {
   hangUp: string;
   callNow112: string;
   call112: string;
+  /** After Jumbo has told them to call 112 and gone. It must not suggest that help is coming. */
+  lineStaysOpen: string;
 };
 
 export const CALL_PAGE: Record<CallLanguage, CallPage> = {
@@ -54,6 +56,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "फ़ोन रखें",
     callNow112: "अभी 112 पर फ़ोन कीजिए",
     call112: "112 पर फ़ोन करें",
+    lineStaysOpen: "यह लाइन कुछ मिनट और खुली रहेगी। इंतज़ार मत कीजिए, अभी 112 पर फ़ोन कीजिए।",
   },
   en: {
     ready: "There’s a call for you",
@@ -76,6 +79,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "Hang up",
     callNow112: "Call 112 now",
     call112: "Call 112",
+    lineStaysOpen: "This line stays open for a few more minutes. Don’t wait: call 112 now.",
   },
   bn: {
     ready: "আপনার জন্য একটা কল আছে",
@@ -98,6 +102,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "ফোন রাখুন",
     callNow112: "এখনই 112 নম্বরে ফোন করুন",
     call112: "112 নম্বরে ফোন করুন",
+    lineStaysOpen: "এই লাইনটা আরও কয়েক মিনিট খোলা থাকবে। অপেক্ষা করবেন না, এখনই 112 নম্বরে ফোন করুন।",
   },
   ta: {
     ready: "உங்களுக்கு ஒரு அழைப்பு இருக்கு",
@@ -120,6 +125,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "போனை வைங்க",
     callNow112: "உடனே 112-க்கு போன் பண்ணுங்க",
     call112: "112-க்கு போன் பண்ணுங்க",
+    lineStaysOpen: "இந்த லைன் இன்னும் சில நிமிஷம் திறந்திருக்கும். காத்திருக்காதீங்க, உடனே 112-க்கு போன் பண்ணுங்க.",
   },
   te: {
     ready: "మీకు ఒక కాల్ ఉంది",
@@ -142,6 +148,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "ఫోన్ పెట్టేయండి",
     callNow112: "వెంటనే 112 కి ఫోన్ చేయండి",
     call112: "112 కి ఫోన్ చేయండి",
+    lineStaysOpen: "ఈ లైన్ ఇంకొన్ని నిమిషాలు తెరిచే ఉంటుంది. ఆగకండి, వెంటనే 112 కి ఫోన్ చేయండి.",
   },
   kn: {
     ready: "ನಿಮಗೆ ಒಂದು ಕರೆ ಇದೆ",
@@ -164,6 +171,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "ಫೋನ್ ಇಡಿ",
     callNow112: "ಈಗಲೇ 112 ಗೆ ಫೋನ್ ಮಾಡಿ",
     call112: "112 ಗೆ ಫೋನ್ ಮಾಡಿ",
+    lineStaysOpen: "ಈ ಲೈನ್ ಇನ್ನೂ ಕೆಲವು ನಿಮಿಷ ತೆರೆದಿರುತ್ತದೆ. ಕಾಯಬೇಡಿ, ಈಗಲೇ 112 ಗೆ ಫೋನ್ ಮಾಡಿ.",
   },
   ml: {
     ready: "നിങ്ങൾക്ക് ഒരു കോൾ ഉണ്ട്",
@@ -186,6 +194,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "ഫോൺ വെക്കൂ",
     callNow112: "ഇപ്പോൾത്തന്നെ 112-ലേക്ക് വിളിക്കൂ",
     call112: "112-ലേക്ക് വിളിക്കൂ",
+    lineStaysOpen: "ഈ ലൈൻ കുറച്ചു മിനിറ്റ് കൂടി തുറന്നിരിക്കും. കാത്തിരിക്കരുത്, ഇപ്പോൾത്തന്നെ 112-ലേക്ക് വിളിക്കൂ.",
   },
   mr: {
     ready: "तुमच्यासाठी एक कॉल आहे",
@@ -208,6 +217,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "फोन ठेवा",
     callNow112: "आत्ताच 112 वर फोन करा",
     call112: "112 वर फोन करा",
+    lineStaysOpen: "ही लाईन अजून काही मिनिटं चालू राहील. थांबू नका, आत्ताच 112 वर फोन करा.",
   },
   gu: {
     ready: "તમારા માટે એક કૉલ છે",
@@ -230,6 +240,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "ફોન મૂકો",
     callNow112: "હમણાં જ 112 પર ફોન કરો",
     call112: "112 પર ફોન કરો",
+    lineStaysOpen: "આ લાઇન હજી થોડી મિનિટ ખુલ્લી રહેશે. રાહ ન જુઓ, હમણાં જ 112 પર ફોન કરો.",
   },
   pa: {
     ready: "ਤੁਹਾਡੇ ਲਈ ਇੱਕ ਕਾਲ ਹੈ",
@@ -252,6 +263,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "ਫ਼ੋਨ ਰੱਖੋ",
     callNow112: "ਹੁਣੇ 112 ਉੱਤੇ ਫ਼ੋਨ ਕਰੋ",
     call112: "112 ਉੱਤੇ ਫ਼ੋਨ ਕਰੋ",
+    lineStaysOpen: "ਇਹ ਲਾਈਨ ਕੁਝ ਮਿੰਟ ਹੋਰ ਖੁੱਲ੍ਹੀ ਰਹੇਗੀ। ਉਡੀਕ ਨਾ ਕਰੋ, ਹੁਣੇ 112 ਉੱਤੇ ਫ਼ੋਨ ਕਰੋ।",
   },
   od: {
     ready: "ଆପଣଙ୍କ ପାଇଁ ଗୋଟିଏ କଲ୍ ଅଛି",
@@ -274,6 +286,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     hangUp: "ଫୋନ୍ ରଖନ୍ତୁ",
     callNow112: "ଏବେ ହିଁ 112 କୁ ଫୋନ୍ କରନ୍ତୁ",
     call112: "112 କୁ ଫୋନ୍ କରନ୍ତୁ",
+    lineStaysOpen: "ଏହି ଲାଇନ ଆଉ କିଛି ମିନିଟ୍ ଖୋଲା ରହିବ। ଅପେକ୍ଷା କରନ୍ତୁ ନାହିଁ, ଏବେ ହିଁ 112 କୁ ଫୋନ୍ କରନ୍ତୁ।",
   },
 };
 

@@ -635,11 +635,13 @@ Asked for on 26 December. Nothing is built.
 
 **When:** with step 1 of M31, because the Android app will show the same screens.
 
-## M30: someone needs help, first (planned)
+## M30: someone needs help, first (steps 1 and 2 built, not online)
 
-Asked for on 26 December, to come before other work. Nothing is built.
+Asked for on 26 December, to come before other work. Steps 1 and 2 are built and not online. Step 3 comes with M31.
 
-**Today.** Jumbo says to call 112 and ends the chat. The user gets a notification at once if they switched it on. Three gaps:
+**As built.** During a phone call the agent says "call 112" and then calls `POST /api/line/help`, which alerts once for each call. The check after the call sends the alert only if none reached the user. The agent at Sarvam still has to be given this tool: `voice-agents/README.md` has the steps. The notification opens `/help`. On a link call Jumbo says the 112 line to its end and leaves, and the line stays open for 5 minutes. Only then does the button appear. If they have gone, or rang from an ordinary phone, the screen says to ring them, that a busy line may mean they are talking to 112, and when to call 112 oneself. It never rings anyone by itself, not even their app: that would get in the way of their own call to 112.
+
+**Before this.** Jumbo says to call 112 and ends the chat. The user gets a notification at once if they switched it on. Three gaps:
 
 - When someone rings the phone number, the alert goes out only after that call has ended.
 - A notification makes one sound. It is easy to miss.
