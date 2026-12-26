@@ -67,7 +67,7 @@ def family(called: dict[str, str]) -> Week:
     """`called` has the names as that language writes them."""
     free = (Free(**{"days": EVERY, "from": "08:00", "to": "22:00"}),)
     people = [_person(n, called[one], PEOPLE[one]) for n, one in enumerate(PEOPLE, 1)]
-    callers = [Caller(key, called.get(one, "Vivek"), INDIA, free) for one, key in CALLERS.items()]
+    callers = [Caller(key, called.get(one, "Rohan"), INDIA, free) for one, key in CALLERS.items()]
     return Week(Kind.FAMILY, STARTS, NOW, tuple(people), tuple(callers))
 
 
