@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from .incoming import first_name
 from .language import Language, in_language
 from .rules import Person, Refusal, why_not_call
+from .words import CALL_WORDS
 
 
 class NoRing(StrEnum):
@@ -24,16 +25,16 @@ class NoRing(StrEnum):
 
 # Said by the agent as its first words. It starts with what it is, says that the call is recorded, and
 # names nobody but the user, because anyone may pick up. No model writes it.
-# The agent at Sarvam calls itself Jumbo for the rest of the call (voice-agents/ring-out.md), so the name
-# here changes only together with that.
+# The agent at Sarvam says the same name for the rest of the call (voice-agents/ring-out.md), so when the
+# name changes, that agent has to change too.
 OPENING = {
     Language.HINDI: (
-        "नमस्ते! मैं जंबो हूँ, एक AI। यह फ़ोन {user} की तरफ़ से है। यह कॉल रिकॉर्ड होगी, और सार {user} को "
+        "नमस्ते! मैं {ai} हूँ, एक AI। यह फ़ोन {user} की तरफ़ से है। यह कॉल रिकॉर्ड होगी, और सार {user} को "
         "मिलेगा। {user} को आपसे बात करनी है। आपके लिए कब ठीक रहेगा? आगे ऐसे फ़ोन न चाहिए हों, तो बस "
         "बता दीजिए।"
     ),
     Language.ENGLISH: (
-        "Hello! I'm Jumbo, an AI, calling for {user}. This call is recorded, and {user} gets a "
+        "Hello! I'm {ai}, an AI, calling for {user}. This call is recorded, and {user} gets a "
         "summary. {user} would like to talk to you. When would suit you? If you don't want calls "
         "like this, just say so."
     ),
@@ -41,7 +42,9 @@ OPENING = {
 
 
 def opening(user: str, language: Language) -> str:
-    return OPENING[language].format(user=first_name(in_language(user, language)))
+    return OPENING[language].format(
+        ai=CALL_WORDS[language].companion, user=first_name(in_language(user, language))
+    )
 
 
 def why_not_ring(person: Person, now: datetime) -> Refusal | NoRing | None:

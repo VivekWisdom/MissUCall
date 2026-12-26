@@ -402,7 +402,7 @@ def test_the_greeting_says_first_that_it_is_an_ai_and_then_that_it_records():
 @pytest.mark.parametrize(
     "rule",
     [
-        "it is Jumbo, an AI",
+        "it is Elefonto, an AI",
         "call 112 right now",
         "will not call them again",
         "Health, legal and money questions: say that an AI cannot advise",

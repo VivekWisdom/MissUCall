@@ -32,7 +32,7 @@ def mode_for(person: Person | None) -> Mode:
     return Mode.CHAT if person and person.may_chat else Mode.MESSAGE
 
 
-# What the greeting says after "I'm Jumbo, an AI. This call is recorded." Fixed, so no model writes it.
+# What the greeting says after the AI's name and "This call is recorded." Fixed, so no model writes it.
 # The agent speaks these two languages. It names who gets the message before the caller says a word,
 # and everyone who is turned away hears the number for an emergency.
 ONE, CHOOSE, SAVED_ONLY, ON_NO_LIST, UNCLEAR, FULL = (

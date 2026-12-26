@@ -7,6 +7,7 @@ import pytest
 
 from missucall.config import app_name
 from missucall.core.language import Language
+from missucall.core.ring_out import opening
 from missucall.core.words import CALL_WORDS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,16 +29,6 @@ OLD_AI = re.compile(
     r"(?<![A-Za-z_])Jumbo(?![A-Za-z_])"
     "|जंबो|जम्बो|জাম্ব|জম্ব|জাম্‌ব|જંબો|જમ્બો|ਜੰਬੋ|ਜੰਬ|ଜମ୍ବ|ଜଂବ|ஜம்ப|జంబ|జమ్బ|ಜಂಬ|ಜಮ್ಬ|ജംബ|ജമ്പ"
 )
-# The agent at Sarvam speaks these, and calls itself Jumbo for the rest of the call. They change
-# together with it: see voice-agents/. Each file, with what those lines contain.
-STILL_JUMBO = {
-    "backend/src/missucall/core/ring_out.py": [
-        "मैं जंबो हूँ, एक AI",
-        "I'm Jumbo, an AI, calling for",
-        "# The agent at Sarvam calls itself Jumbo",
-    ],
-    "backend/src/missucall/core/incoming.py": ["What the greeting says after \"I'm Jumbo, an AI."],
-}
 
 
 def files_with(text: str) -> list[str]:
@@ -75,16 +66,20 @@ def test_the_ais_old_name_is_gone():
         if path.suffix in suffixes
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
         if OLD_AI.search(line)
-        and not any(part in line for part in STILL_JUMBO.get(str(path.relative_to(ROOT)), []))
     ]
     assert left == []
-    assert not OLD_AI.search((ROOT / "README.md").read_text(encoding="utf-8"))
+    for file in (ROOT / "README.md", *(ROOT / "voice-agents").glob("*.md")):
+        assert not OLD_AI.search(file.read_text(encoding="utf-8")), file
 
 
-def test_nothing_is_excused_for_no_reason():
-    for file, parts in STILL_JUMBO.items():
-        text = (ROOT / file).read_text(encoding="utf-8")
-        assert all(part in text and OLD_AI.search(part) for part in parts), file
+def test_the_agent_on_the_phone_has_the_same_name():
+    """Its words are copied by hand to the agent at Sarvam, so they are checked here."""
+    hindi, english = CALL_WORDS[Language.HINDI].companion, app_name()
+    greeting = (ROOT / "voice-agents/greeting.md").read_text(encoding="utf-8")
+    assert f"नमस्ते! मैं {hindi} हूँ, एक AI।" in greeting
+    assert f"Hello! I'm {english}, an AI." in greeting
+    assert f"नमस्ते! मैं {hindi} हूँ, एक AI।" in opening("Asha", Language.HINDI)
+    assert f"Hello! I'm {english}, an AI," in opening("Asha", Language.ENGLISH)
 
 
 @pytest.mark.parametrize("language", Language)
