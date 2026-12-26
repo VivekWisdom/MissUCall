@@ -33,6 +33,7 @@ The Today screen then suggests one person to call, and says why. The calendar sh
 | Bulbul v4 Flash | The AI's voice. |
 | Sarvam Dictate | Writes down a reminder or a moment you say aloud, and fills in the form. Nothing is saved until you check it. |
 | Document AI | Reads a photographed letter or recipe from home. You correct the text, and the photo isn't saved. |
+| Cowork (Managed Agents), an agent on Sarvam 105B | Turns a change to the week plan, such as "Kavya is travelling till Thursday", into changes from a fixed list. It sees labels instead of the group's names. Our code checks each change and makes the plan. |
 | DeepSeek V4.1 Flash, an open model on Sarvam's Token Factory | Picks the moments for "This month" and gives them a title. |
 
 Every model runs on Sarvam. The open model gets only lines you can already see, and chooses them by number, so it can't make up a memory. Prism checks its title.
