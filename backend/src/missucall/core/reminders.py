@@ -73,7 +73,8 @@ def next_day(reminder: Reminder, person: Person, now: datetime) -> date | None:
 
 
 def outside_hours(person: Person, day: date, at: time | None, zone: ZoneInfo) -> bool:
-    if at is None or person.is_practice:
+    # Someone with an account chose their own hours. Answering for any day and time would show them.
+    if at is None or person.is_practice or person.linked_user_id:
         return False
     return not in_calling_hours(person, datetime.combine(day, at, zone))
 

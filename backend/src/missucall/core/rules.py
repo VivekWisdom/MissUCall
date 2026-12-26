@@ -1,15 +1,23 @@
 """Who may be called, and when. No network here."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
-from zoneinfo import ZoneInfo
 
+from . import hours
 from .age import AgeGroup
 from .language import OFFERED, Language
 from .openings import Style
 
-FIRST_HOUR, LAST_HOUR = 9, 20  # from 9 AM until 8 PM where they live
+
+@dataclass(frozen=True)
+class TheirSide:
+    """What someone with their own account decided there. It only answers whether they may be rung:
+    the user must never see it."""
+
+    agreed: bool  # they are still connected to this user
+    ring_hours: dict | None
+    timezone: str | None
 
 
 @dataclass(frozen=True)
@@ -38,6 +46,9 @@ class Person:
     phone_ending: str | None = None  # the last four digits; the number itself is never kept
     translate_calls: bool = False  # the AI stays and translates; see core/interpreter.py
     stop_heard_at: str | None = None  # they may have asked us to stop; the user must ask them
+    linked_user_id: int | None = None  # their own account, once they have accepted an invite
+    # Not a column. `stores/accounts.py` adds it for someone with an account.
+    their_side: TheirSide | None = field(default=None, metadata={"not_a_column": True})
 
     @property
     def may_chat(self) -> bool:
@@ -58,7 +69,10 @@ class Refusal(StrEnum):
 
 
 def in_calling_hours(person: Person, when: datetime) -> bool:
-    return FIRST_HOUR <= when.astimezone(ZoneInfo(person.timezone)).hour < LAST_HOUR
+    """9 AM to 8 PM where they live, or the hours they chose themselves in their account."""
+    if side := person.their_side:
+        return hours.allow(side.ring_hours, side.timezone or person.timezone, when)
+    return hours.allow(None, person.timezone, when)
 
 
 def why_not_call(person: Person, now: datetime) -> Refusal | None:
@@ -73,6 +87,8 @@ def why_not_call(person: Person, now: datetime) -> Refusal | None:
         return None
     if not person.consent_at:
         return Refusal.NO_CONSENT
+    if person.linked_user_id and not (person.their_side and person.their_side.agreed):
+        return Refusal.NO_CONSENT  # also when we couldn't ask their account
     if not in_calling_hours(person, now):
         return Refusal.OUTSIDE_HOURS
     return None

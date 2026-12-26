@@ -39,8 +39,8 @@ async function finishSignIn(code: string, verifier: string) {
     enter(); // the same page again, now with a space
   } catch {
     const { pathname, hash } = window.location;
-    window.location.assign(`${pathname}?sign-in=failed${hash}`);
-    if (window.location.search.includes("sign-in=failed")) enter();
+    window.history.replaceState(null, "", `${pathname}?sign-in=failed${hash}`);
+    enter();
   }
 }
 

@@ -69,13 +69,14 @@ from ..sarvam import dictate, translate, voice
 from ..sarvam import letter as reader
 from ..sarvam import month as chooser
 from ..stores import own_phones
-from . import own_phone, phone
+from . import my_hours, own_phone, phone
 
 logger = logging.getLogger("missucall.api")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(phone.router)
 app.include_router(own_phone.router)
+app.include_router(my_hours.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in

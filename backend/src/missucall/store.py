@@ -69,7 +69,8 @@ def _now() -> str:
 
 
 def _pick(kind, row: dict):
-    return kind(**{field.name: row[field.name] for field in fields(kind)})
+    columns = [field.name for field in fields(kind) if not field.metadata.get("not_a_column")]
+    return kind(**{name: row[name] for name in columns})
 
 
 def _user(row: dict) -> User:

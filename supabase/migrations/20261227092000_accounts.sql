@@ -28,3 +28,15 @@ alter table public.app_sign_ins enable row level security;
 alter table public.user_devices enable row level security;
 revoke all on public.app_sign_ins, public.user_devices from anon, authenticated;
 grant select, insert, update, delete on public.app_sign_ins, public.user_devices to service_role;
+
+-- When the user's own phone may ring, on their own clock.
+alter table public.users
+  -- {"mon": {"from": "09:00", "to": "20:00"} or null, ...}. Null: not chosen, so 9 AM to 8 PM.
+  add column ring_hours jsonb check (jsonb_typeof(ring_hours) = 'object'),
+  add column timezone text,
+  -- Someone who may need help rings through the quiet hours too, until the user says no.
+  add column help_in_quiet boolean not null default true,
+  drop constraint users_setup_step_check,
+  add constraint users_setup_step_check check (setup_step in (
+    'how', 'kept', 'name', 'sound', 'hours', 'voice', 'people', 'practice', 'ready', 'done'
+  ));

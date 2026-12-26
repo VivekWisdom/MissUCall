@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo
 
 from pydantic import AfterValidator, BaseModel, Field, StrictInt, model_validator
 
-from .rules import FIRST_HOUR, LAST_HOUR, Person
+from .hours import FIRST_HOUR, LAST_HOUR
+from .rules import Person
 
 DAYS_AHEAD = 366  # the furthest date the user may set, and how far we look
 OPENS, CLOSES = f"{FIRST_HOUR:02}:00", f"{LAST_HOUR:02}:00"

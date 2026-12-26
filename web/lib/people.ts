@@ -53,6 +53,7 @@ export const STEPS = [
   "kept",
   "name",
   "sound",
+  "hours",
   "voice",
   "people",
   "practice",
