@@ -43,7 +43,7 @@ const KEPT: [string, string][] = [
   ],
   [
     "If people can ring a phone number that Jumbo answers",
-    "So far only the maker of this app has such a number. For someone you add, a scrambled form of their number and its last four digits, never the number itself. For each call, when it was, whether it sounded like an emergency, and the same short notes, without a mood. A call from a number you haven’t saved is kept with its last four digits, and deleted after 30 days.",
+    "So far only the maker of this app has such a number. For someone you add, a scrambled form of their number and its last four digits, never the number itself. For each call, when it was, whether it sounded like an emergency, and the same short notes, without a mood. A call from a number you haven’t saved is kept with its last four digits, and deleted after 30 days. If a caller seems to need help, also when you were alerted and those four digits, for 30 days.",
   ],
   [
     "If you turn on notifications",

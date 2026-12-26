@@ -38,6 +38,7 @@ export function CallScreen({ language }: { language: CallLanguage }) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [status, setStatus] = useState<CallStatus | null>(null);
   const [aiHere, setAiHere] = useState(true);
+  const [otherHere, setOtherHere] = useState(false);
   const [caption, setCaption] = useState<string | null>(null);
   const roomRef = useRef<Room | null>(null);
 
@@ -64,6 +65,8 @@ export function CallScreen({ language }: { language: CallLanguage }) {
         onAudio: () => setPhase("live"),
         onStatus: setStatus,
         onAi: setAiHere,
+        onOther: setOtherHere,
+        waitsForHelp: true,
         onCaption: setCaption,
         onEnd: () => {
           roomRef.current = null;
@@ -110,6 +113,9 @@ export function CallScreen({ language }: { language: CallLanguage }) {
                 : words.aiHasLeft}
           </p>
         )}
+        {emergency && inCall && !aiHere && (
+          <p className="text-2xl">{otherHere ? words.bothOnLine : words.lineStaysOpen}</p>
+        )}
         {translating && caption && <p className="text-3xl">{caption}</p>}
       </div>
       {translating && (
@@ -122,9 +128,25 @@ export function CallScreen({ language }: { language: CallLanguage }) {
         </button>
       )}
       {emergency ? (
-        <a href="tel:112" className={`${button} bg-danger`}>
-          {words.call112}
-        </a>
+        <div className="flex w-full flex-col gap-4">
+          {/* It leaves the call too, so that nothing here gets in the way of the one to 112. */}
+          <a
+            href="tel:112"
+            onClick={() => void roomRef.current?.disconnect()}
+            className={`${button} bg-danger`}
+          >
+            {words.call112}
+          </a>
+          {inCall && (
+            <button
+              type="button"
+              onClick={() => void roomRef.current?.disconnect()}
+              className={`${secondary} min-h-16 text-2xl`}
+            >
+              {words.hangUp}
+            </button>
+          )}
+        </div>
       ) : (
         !stopped && phase !== "usedUp" && (
           <button

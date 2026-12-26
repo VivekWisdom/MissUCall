@@ -13,7 +13,9 @@ export type CallStatus = {
     | "companion"
     | "sharing"
     | "wrap_up"
-    | "ended";
+    | "ended"
+    /** They were told to call 112. Jumbo has gone, and the line stays open for the user. */
+    | "help";
   outcome?: string | null;
   note?: string | null;
   seconds_left?: number | null;
@@ -29,13 +31,19 @@ type Handlers = {
   onStatus?: (status: CallStatus) => void;
   /** Whether the AI is in the room right now, taken from the room itself. */
   onAi?: (present: boolean) => void;
+  /** Whether the other person is here, who is never the AI. */
+  onOther?: (present: boolean) => void;
   /** What the other person just said, in this one's language. */
   onCaption?: (text: string) => void;
   onEnd: () => void;
+  /** For the person who was called: when they may need help, stay a while even if alone. */
+  waitsForHelp?: boolean;
 };
 
 // How long to wait alone in a call before hanging up, so a brief dropout doesn't end it.
 const ALONE_MS = 4000;
+// How long the line stays open for the user after someone was told to call 112.
+const HELP_MS = 5 * 60_000;
 
 const CAPTION_TOPIC = "caption"; // as in rooms.py
 // Under the translation the other voice is still there, but low. iPhones ignore this.
@@ -58,6 +66,7 @@ export async function joinCall({ url, token }: Access, handlers: Handlers) {
     },
   });
   let alone: ReturnType<typeof setTimeout> | undefined;
+  let openUntil = 0;
 
   const elements = new Map<RemoteTrack, { element: HTMLMediaElement; isAi: boolean }>();
   let status: CallStatus | null = null;
@@ -67,12 +76,20 @@ export async function joinCall({ url, token }: Access, handlers: Handlers) {
     }
   };
   const checkAi = () => {
-    handlers.onAi?.([...room.remoteParticipants.values()].some((person) => person.isAgent));
+    const others = [...room.remoteParticipants.values()];
+    handlers.onAi?.(others.some((person) => person.isAgent));
+    handlers.onOther?.(others.some((person) => !person.isAgent));
+  };
+  const hangUp = () => {
+    const left = openUntil - Date.now();
+    if (left > 0) alone = setTimeout(hangUp, left);
+    else void room.disconnect();
   };
 
   const readStatus = () => {
     if (!room.metadata) return;
     status = JSON.parse(room.metadata) as CallStatus;
+    if (handlers.waitsForHelp && status.state === "help") openUntil ||= Date.now() + HELP_MS;
     setVolumes();
     handlers.onStatus?.(status);
   };
@@ -104,7 +121,7 @@ export async function joinCall({ url, token }: Access, handlers: Handlers) {
     .on(RoomEvent.ParticipantDisconnected, () => {
       checkAi();
       if (room.remoteParticipants.size === 0) {
-        alone = setTimeout(() => void room.disconnect(), ALONE_MS);
+        alone = setTimeout(hangUp, ALONE_MS);
       }
     })
     .on(RoomEvent.Disconnected, () => {

@@ -849,4 +849,21 @@ export const en = {
     paper: "This looks like a medical, bank or identity paper, so the app won’t keep it.",
     failed: "That didn’t work. Please try again.",
   },
+
+  /** What an alert opens: someone may need help. 112 first, and never that help is coming. */
+  help: {
+    telling: "Jumbo is telling them to call 112. You can join in a moment.",
+    open: "They were told to call 112. They’re still on the line, and you can talk to them now.",
+    join: "Talk to them now",
+    gone: "They were told to call 112. They’re no longer on the line. Ring them now from your own phone.",
+    phone: "They rang from an ordinary phone, and were told to call 112. Ring them back now from your own contacts.",
+    stranger: "They rang from a number you haven’t saved, and were told to call 112. Find it in your phone’s recent calls, and ring it now.",
+    hidden: "They rang from a hidden number, and were told to call 112. If you know who it may be, ring them now.",
+    ending: (digits: string) => `The number ends in ${digits}.`,
+    busy: "If the line is busy, they may be talking to 112. Try again in a moment.",
+    noAnswer: "If nobody answers, call 112 yourself and say where they are.",
+    call112: "Call 112",
+    expired: "This alert isn’t here any more. If you’re worried, ring them now.",
+    limits: "This is not an emergency service. An alert can come late, or not at all.",
+  },
 };
