@@ -79,6 +79,8 @@ export type Me = {
   can_ring_phones: boolean;
   /** Only the owner: how calls ended, and what went wrong. */
   sees_numbers: boolean;
+  /** Messages in the user's own voice are switched on. */
+  can_send_messages: boolean;
   /** For this browser's notifications. Null: there are none. */
   notify_key: string | null;
 };
