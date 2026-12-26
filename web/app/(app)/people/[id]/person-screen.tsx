@@ -10,6 +10,7 @@ import { type Mood, type Recap, RecapBody } from "@/components/recap-body";
 import { Loading } from "@/components/loading";
 import { Moments } from "@/components/moments";
 import { useWords } from "@/components/screens";
+import { Thread } from "@/components/thread";
 import { ApiError, api, useLoad } from "@/lib/api";
 import { langOf } from "@/lib/languages";
 import { lastTalked, type Person, relationInside } from "@/lib/people";
@@ -33,6 +34,7 @@ export function PersonScreen({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [changes, setChanges] = useState(0); // to what they kept
 
   if (!person) {
     if (failed instanceof ApiError && [404, 422].includes(failed.status)) {
@@ -115,6 +117,14 @@ export function PersonScreen({ id }: { id: string }) {
         )}
       </div>
 
+      <Thread
+        person={person}
+        version={`${person.days_since} ${changes}`}
+        samples={person.recaps
+          .filter((recap) => recap.is_sample)
+          .flatMap((recap) => recap.notes.map((note) => note.text))}
+      />
+
       {!person.is_practice && !person.stopped && (
         <TheirTimes
           person={person}
@@ -144,7 +154,7 @@ export function PersonScreen({ id }: { id: string }) {
         </section>
       )}
 
-      <Moments person={person} />
+      <Moments person={person} onChange={() => setChanges((now) => now + 1)} />
 
       {stories.length > 0 && (
         <section className="flex flex-col gap-3">

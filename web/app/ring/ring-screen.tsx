@@ -10,6 +10,7 @@ import { Loading } from "@/components/loading";
 import { LogoMark } from "@/components/logo/logo-mark";
 import { Marked } from "@/components/marked";
 import { KeepMoment } from "@/components/keep-moment";
+import { AskThem, TheirAnswer } from "@/components/one-question";
 import { OurTime } from "@/components/our-time";
 import { useWords } from "@/components/screens";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
@@ -18,6 +19,7 @@ import type { CallLanguage } from "@/lib/call-languages";
 import { htmlLang, langOf } from "@/lib/languages";
 import type { LogoState } from "@/lib/logo-motion";
 import { type Me, openingFor, type Person, type Refusal, type Style } from "@/lib/people";
+import { questionFor } from "@/lib/questions";
 import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
 import { chip, danger, label, primary, quiet, secondary } from "@/lib/ui";
 import type { Words } from "@/lib/words";
@@ -142,6 +144,9 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const [caption, setCaption] = useState<string | null>(null);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // The question for this call, or null once it is skipped. In setup there is enough to do.
+  const [asked, setAsked] = useState(inSetup ? null : { step: 0, guess: "" });
+  const [today] = useState(() => dateIn(ownZone()));
   const practice = usePracticeLanguage(person, () => {
     setRefused(null); // the last one may have been switched off
     reload();
@@ -223,6 +228,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
         json: { person_id: person.id, confirmed },
       });
       setConfirming(false);
+      if (status.outcome === "connected") setAsked(null); // it was for the last call
       setStatus(WAITING);
       setSettled(false);
       setCaption(null);
@@ -344,6 +350,7 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
         : aiHere
           ? t.aiLeaving
           : t.aiLeft;
+  const question = asked && questionFor(person, today, asked.step, words);
   const link = call ? new URL(`/call?in=${call.language}#${call.id}`, window.location.href).href : "";
 
   return (
@@ -372,23 +379,50 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
             {caption}
           </p>
         )}
+        {talking && !urgent && question && (
+          <p className="text-xl">
+            <span className="text-muted">{words.question.ask}</span>
+            <br />
+            <span className="font-semibold">{question}</span>
+          </p>
+        )}
         {error && <p className="text-xl text-danger">{error}</p>}
       </div>
       {call && ended && status.outcome === "companion" && (
         <RecapView key={call.id} callId={call.id} hostKey={call.host_key} person={call.person} />
       )}
+      {call && ended && status.outcome === "connected" && question && (
+        <TheirAnswer
+          key={`answer-${call.id}`}
+          person={person}
+          question={question}
+          guess={asked.guess}
+          onSkip={() => setAsked(null)}
+        />
+      )}
       {call && ended && status.outcome === "connected" && !person.is_practice && (
         <OurTime key={`time-${call.id}`} person={person} />
       )}
-      {call && ended && ["companion", "connected"].includes(status.outcome ?? "") && (
-        <KeepMoment key={`keep-${call.id}`} person={person} />
-      )}
+      {call &&
+        ended &&
+        (status.outcome === "companion" || (status.outcome === "connected" && !question)) && (
+          <KeepMoment key={`keep-${call.id}`} person={person} />
+        )}
 
       {!call && !cannot && !person.is_practice && person.suits_now === null && (
         <p className="text-xl">{t.timesUnknown}</p>
       )}
       {(!call || ended) && person.is_practice && !person.stopped && me && (
         <PracticeLanguage practice={practice} offered={me.call_languages} disabled={busy} />
+      )}
+      {!call && !cannot && !confirming && question && (
+        <AskThem
+          question={question}
+          guess={asked.guess}
+          onGuess={(guess) => setAsked({ ...asked, guess })}
+          onAnother={() => setAsked({ step: asked.step + 1, guess: "" })}
+          onSkip={() => setAsked(null)}
+        />
       )}
       {!call && !cannot && !confirming && me && !style && (
         <p className="text-xl">

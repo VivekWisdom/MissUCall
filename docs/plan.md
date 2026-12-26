@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7 to M12 and M16 to M19 are online at https://missucall.vercel.app, 26 December 2026. M21 and M22 are built but not online yet. M23 is next. M6, M13 to M15, M20 and M24 to M26 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12 and M16 to M19 are online at https://missucall.vercel.app, 26 December 2026. M21 to M23 are built but not online yet. M6, M13 to M15, M20 and M24 to M26 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -462,7 +462,7 @@ At most 3 speech requests at a time in each call. Only the opening and the safet
 
 After a real talk, one press makes it weekly, at a time that suits them, with a file for the phone's calendar.
 
-## M23: the thread, and one question (next)
+## M23: the thread, and one question (built)
 
 - **The thread:** one bead for each day the user and that person really talked. Chats with Jumbo never add one, and no bead is ever taken away for a missed day. A tap shows the date and what the user kept that day. Small charms at 5, 10 and 25.
 - **The question:** before a call, one light question from a fixed list, with separate ones for family and friends. The user can guess or skip. After the call: "I got it" or "They surprised me", and the answer can be kept.

@@ -21,14 +21,18 @@ type Moment = {
   for_jumbo: string | null;
   told_at: string | null;
 };
-type Props = { person: Person };
+type Props = { person: Person; onChange: () => void };
 
 /** What the user has kept about someone, on that person's page. */
-export function Moments({ person }: Props) {
+export function Moments({ person, onChange }: Props) {
   const words = useWords();
   const t = words.moment;
   const path = `/api/people/${person.id}/moments`;
-  const { data: kept, reload } = useLoad<Moment[]>(path);
+  const { data: kept, reload: readAgain } = useLoad<Moment[]>(path);
+  const reload = () => {
+    readAgain();
+    onChange();
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 

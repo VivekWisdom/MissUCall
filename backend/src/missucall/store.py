@@ -678,6 +678,13 @@ async def talks_with(person_ids: Sequence[int]) -> list[tuple[int, datetime]]:
     return [(row["person_id"], datetime.fromisoformat(row["talked_at"])) for row in rows]
 
 
+async def every_talk_of(person_id: int) -> list[datetime]:
+    """All of them, for the thread. Supabase answers with at most 1,000 rows, so newest first."""
+    params = {"person_id": f"eq.{person_id}", "select": "talked_at", "order": "talked_at.desc"}
+    rows = await _send("GET", "talks", params=params)
+    return [datetime.fromisoformat(row["talked_at"]) for row in rows]
+
+
 async def chosen_before(person_id: int, language: str, lines_key: str) -> Choice | None:
     """What the model chose, if it was from the same lines."""
     params = {

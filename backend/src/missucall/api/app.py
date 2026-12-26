@@ -41,6 +41,7 @@ from ..core import (
     openings,
     recap,
     reminders,
+    thread,
     today,
     translation,
 )
@@ -298,6 +299,11 @@ class MomentView(BaseModel):
     is_letter: bool
     for_jumbo: str | None  # what Jumbo may bring up
     told_at: datetime | None  # when Jumbo did. Later calls leave it out
+
+
+class BeadView(BaseModel):
+    date: date
+    lines: list[str]
 
 
 class ForJumbo(BaseModel, extra="forbid"):
@@ -989,6 +995,17 @@ async def hear_moment(user: MyUser, person: MyPerson, clip: Spoken) -> HeardMome
 @app.get("/api/people/{person_id}/moments")
 async def read_moments(person: MyPerson) -> list[MomentView]:
     return [MomentView(**vars(one)) for one in await store.moments_of(person.id)]
+
+
+@app.get("/api/people/{person_id}/thread")
+async def read_thread(person: MyPerson, timezone: TimeZone) -> list[BeadView]:
+    """A bead for each day the two really talked, with what the user kept from it."""
+    if person.is_practice:
+        return []  # the user plays them, so the app shows an example
+    talks, kept = await asyncio.gather(store.every_talk_of(person.id), store.moments_of(person.id))
+    lines = [(one.created_at, one.text) for one in kept if not one.is_letter]
+    found = thread.beads(talks, lines, ZoneInfo(timezone))
+    return [BeadView(date=one.day, lines=list(one.lines)) for one in found]
 
 
 @app.post("/api/people/{person_id}/moments", status_code=204)
