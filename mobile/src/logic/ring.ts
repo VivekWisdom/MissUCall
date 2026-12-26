@@ -1,7 +1,7 @@
 import { isLanguage, type Language } from "../../../web/lib/languages.ts";
 
 /**
- * Who rings: Jumbo's call for the person this phone is paired as, another account, or someone who
+ * Who rings: the AI's call for the person this phone is paired as, another account, or someone who
  * may need help. The last two ring a phone whose owner is signed in.
  */
 export type Kind = "call" | "direct" | "help";

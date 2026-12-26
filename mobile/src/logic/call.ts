@@ -44,7 +44,7 @@ const fresh = (ring: Ring): Call => ({
   ring,
   phase: "ringing",
   status: null,
-  // Only Jumbo's call begins with the AI. In the others, the room tells if one is there.
+  // Only its own call begins with the AI. In the others, the room tells if one is there.
   aiHere: ring.kind === "call",
   caption: null,
   muted: false,

@@ -99,7 +99,7 @@ export function Landing({ inside }: { inside?: boolean }) {
         <section className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-8 pb-16 text-center md:pt-10 md:pb-24">
           <p className="text-xl text-balance md:text-2xl">
             Send someone you love a call link. When they open it, an AI says hello for you. If you’re
-            both free, it connects you and leaves. If you’re busy, an AI called Jumbo keeps them
+            both free, it connects you and leaves. If you’re busy, an AI called {app.name} keeps them
             company and tells you how they are.
           </p>
           <div className="mt-7 flex w-full max-w-md flex-col gap-4">

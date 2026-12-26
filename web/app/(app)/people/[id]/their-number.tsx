@@ -6,7 +6,7 @@ import { ApiError, api, useLoad } from "@/lib/api";
 import type { Me, Person } from "@/lib/people";
 import { field, heading, hint, label, quiet, secondary } from "@/lib/ui";
 
-/** So that Jumbo knows them when they ring the user's number. Only its ending ever comes back. */
+/** So that the AI knows them when they ring the user's number. Only its ending ever comes back. */
 export function TheirNumber({ person, onDone }: { person: Person; onDone: () => void }) {
   const words = useWords();
   const t = words.line;

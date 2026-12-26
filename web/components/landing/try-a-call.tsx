@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import app from "../../../app.config.json";
 import { Petals } from "../petals";
 import { Held } from "./string-phone";
 import { MESSAGE, OPENING, RECAP, STARTS } from "./words";
@@ -140,7 +141,7 @@ export function TryACall() {
               It’s just the two of you.
             </h3>
             <p className="text-xl text-balance md:text-2xl">
-              Jumbo says one line, then leaves. It hears nothing after that.
+              The AI says one line, then leaves. It hears nothing after that.
             </p>
           </>
         )}
@@ -148,7 +149,7 @@ export function TryACall() {
         {scene === "busy" && (
           <>
             <h3 ref={result} tabIndex={-1} className={title}>
-              Jumbo keeps Mammi company.
+              {app.name} keeps Mammi company.
             </h3>
             <p className="text-xl text-balance md:text-2xl">
               It’s an AI with its own voice, and says so. It chats, takes a message and asks what it

@@ -48,7 +48,7 @@ const JOYS: { name: string; text: string; colour: string; art: React.ReactNode }
   },
   {
     name: "Your stories, passed on",
-    text: "Write down something funny, and let Jumbo bring it up in a chat. Only if you say so, and only once.",
+    text: "Write down something funny, and let the AI bring it up in a chat. Only if you say so, and only once.",
     colour: "bg-[#8a5a34]",
     art: <span className={`${bubble} max-w-48 rounded-bl-none`}>A goat ate Rohan’s homework!</span>,
   },

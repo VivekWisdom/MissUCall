@@ -149,7 +149,7 @@ function Ring({ person }: { person: Person }) {
     </Link>
   );
 
-  // Jumbo heard an emergency in what the user themselves said.
+  // The AI heard an emergency in what the user themselves said.
   if (status?.outcome === "emergency") {
     const { callNow112, call112 } = CALL_PAGE[words.language];
     return (

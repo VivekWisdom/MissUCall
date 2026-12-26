@@ -16,7 +16,7 @@ export function problemWith(error: unknown): Problem {
 type Needs = Pick<Services, "platform" | "server" | "saved" | "askToRing" | "pushToken">;
 
 /**
- * Jumbo's call rings only for someone who agreed on this phone and hasn't said stop. Another
+ * The AI's call rings only for someone who agreed on this phone and hasn't said stop. Another
  * account's, or a call for help, only while this phone's owner is signed in.
  */
 export async function mayRing(kind: Kind, { saved, account }: Pick<Services, "saved" | "account">) {

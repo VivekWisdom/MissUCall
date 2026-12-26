@@ -14,14 +14,14 @@ type Props = {
   path: string;
   text: string;
   isLetter: boolean;
-  /** What Jumbo may bring up now. Null: nothing. */
+  /** What the AI may bring up now. Null: nothing. */
   allowed: string | null;
-  /** When Jumbo brought it up. Later calls leave it out. */
+  /** When the AI brought it up. Later calls leave it out. */
   told: string | null;
   onChange: () => void;
 };
 
-/** Lets Jumbo bring up one kept thing. For a letter, the user approves a short note first. */
+/** Lets the AI bring up one kept thing. For a letter, the user approves a short note first. */
 export function ForJumbo({ path, text, isLetter, allowed, told, onChange }: Props) {
   const words = useWords();
   const t = words.moment;

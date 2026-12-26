@@ -122,7 +122,7 @@ main:has([data-urgent]) .hello {
   inherits: true;
   initial-value: 1;
 }
-/* 1 when Jumbo is at the top of a jump. The string is in his grip, so it goes up as far as he does. */
+/* 1 when the elephant is at the top of a jump. The string is in its grip, so both go up as far. */
 @property --hop {
   syntax: "<number>";
   inherits: true;
@@ -135,7 +135,7 @@ main:has([data-urgent]) .hello {
   --drop: 0.01;
 }
 
-/* Jumbo's grip is at 78% of the hanging string, 65 hundredths of its width above the floor. */
+/* The elephant's grip is at 78% of the hanging string, 65 hundredths of its width above the floor. */
 .held {
   height: calc(var(--cup) / 2 + 0.78 * var(--hang) + 0.65 * var(--jumbo));
 }
@@ -154,7 +154,7 @@ main:has([data-urgent]) .hello {
   color: var(--foreground);
 }
 
-/* The pretend call: once you join, the string is tight and Jumbo is gone. */
+/* The pretend call: once you join, the string is tight and the elephant is gone. */
 .stage[data-scene="joined"] .held {
   --drop: 0.01;
 }

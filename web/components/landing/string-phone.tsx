@@ -1,7 +1,7 @@
 /**
  * The drawing behind the landing page: two cups on a string, which only work when it is tight.
- * While someone is missing, Jumbo holds the string up in the middle. `--drop` in globals.css moves
- * both, so Jumbo is always gone once the string is tight, and `--hop` makes both jump.
+ * While someone is missing, the elephant holds the string up in the middle. `--drop` in globals.css moves
+ * both, so the elephant is always gone once the string is tight, and `--hop` makes both jump.
  */
 
 import { Elephant } from "@/components/logo/elephant";
@@ -38,7 +38,7 @@ export function Cup({ flip, className = "" }: { flip?: boolean; className?: stri
 
 /**
  * Two cups with the string held up between them. `size` sets --cup, --hang and --jumbo, and the
- * floor that Jumbo ducks behind is the bottom edge. What goes inside sits in the hanging string.
+ * floor that the elephant ducks behind is the bottom edge. What goes inside sits in the hanging string.
  */
 export function Held({
   size,

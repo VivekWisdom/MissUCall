@@ -39,7 +39,7 @@ const TRIES: Record<string, Try> = {
     steps: [[0, "opening"], [4000, "checking_them"], [7000, "connected", "connected"]],
     aiLeaves: 9000,
   },
-  "Jumbo chats": { steps: [[0, "opening"], [4000, "companion", "companion"]] },
+  "The AI chats": { steps: [[0, "opening"], [4000, "companion", "companion"]] },
   Translating: {
     steps: [[0, "opening"], [3000, "translating", "connected"]],
     caption: "…",

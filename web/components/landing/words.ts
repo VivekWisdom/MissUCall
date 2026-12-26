@@ -7,7 +7,7 @@ export const callLanguages = new Intl.ListFormat("en-GB").format(
   Object.values(en.callLanguages),
 );
 
-/** Hello, as Jumbo says it at the top of the page. */
+/** Hello, as the elephant says it at the top of the page. */
 export const HELLOS: [lang: string, word: string][] = [
   ["hi", "नमस्ते!"],
   ["bn", "নমস্কার!"],
@@ -53,14 +53,14 @@ export const PROMISES: [string, string][] = [
   ],
   [
     "Private stays private.",
-    "What they ask to keep between them and Jumbo is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
+    "What they ask to keep between them and the AI is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
   ],
   ["Your copied voice says only the opening.", "It never chats."],
   ["Nobody real is called", "until you’ve noted that they agreed."],
   ["It calls real people only from 9 AM to 8 PM", "where they live."],
   ["“Stop calling me” ends all later calls.", "You can’t switch them back on."],
   [
-    "Under 18, Jumbo never chats.",
+    "Under 18, the AI never chats.",
     "It only connects the two of you, notes no mood, and asks you to check with a parent first.",
   ],
   [
@@ -76,7 +76,7 @@ export const NOT_YET: [string, string][] = [
   ],
   [
     "The phone number isn’t open to everyone.",
-    "Jumbo can answer a real number when you can’t pick up. So far only the maker of this app has one. Sarvam records those calls and keeps them for a day.",
+    "The AI can answer a real number when you can’t pick up. So far only the maker of this app has one. Sarvam records those calls and keeps them for a day.",
   ],
   [
     "Most of the languages are new.",
@@ -120,10 +120,10 @@ export const SARVAM: [string, string][] = [
   ],
   [
     "Sarvam 105B",
-    "Holds Jumbo’s side of the chat, then writes the notes for your recap and puts them in your language. Translates between the two of you, if you ask for that.",
+    "Holds the AI’s side of the chat, then writes the notes for your recap and puts them in your language. Translates between the two of you, if you ask for that.",
   ],
   ["Sarvam Translate", "Puts “call me at seven” into your language."],
-  ["Bulbul v4 Flash", "Jumbo’s voice."],
+  ["Bulbul v4 Flash", "The AI’s voice."],
   [
     "Sarvam Dictate",
     "Writes down a reminder you say aloud, or one thing you want to remember. Nothing is saved until you’ve checked it.",

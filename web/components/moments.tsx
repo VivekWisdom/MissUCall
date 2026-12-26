@@ -80,7 +80,7 @@ export function Moments({ person, onChange }: Props) {
                   <p lang={langOf(text)} className="text-xl whitespace-pre-line">
                     {text}
                   </p>
-                  {person.is_adult && ( // Jumbo never chats with anyone under 18
+                  {person.is_adult && ( // The AI never chats with anyone under 18
                     <ForJumbo
                       path={`${path}/${id}`}
                       text={text}

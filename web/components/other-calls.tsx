@@ -35,7 +35,7 @@ type Around = {
 };
 
 /**
- * Calls that Jumbo took on the phone. Emergencies first and open, then who rang from the user's
+ * Calls that the AI took on the phone. Emergencies first and open, then who rang from the user's
  * people, a line each, and the calls from other numbers as one line at the end.
  */
 export function OtherCalls(props: Around) {

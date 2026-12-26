@@ -305,7 +305,7 @@ export function RingScreen({
     setBusy(true);
     setError(null);
     try {
-      // After Jumbo has told them to call 112, only while they are still on the line.
+      // After the AI has told them to call 112, only while they are still on the line.
       const path =
         status.state === "help"
           ? `/api/help/${call.id}/join`

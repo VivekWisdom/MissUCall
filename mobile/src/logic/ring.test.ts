@@ -31,7 +31,7 @@ test("an expired ring is known by when the phone began to ring", () => {
   assert.equal(cameTooLate(ring, at("10:00:46")), true);
 });
 
-test("who rings is told by the kind, and a missing one is Jumbo's call", () => {
+test("who rings is told by the kind, and a missing one is the AI's call", () => {
   const kind = (value: unknown) =>
     readRing({ ...push, metadata: { ...push.metadata, kind: value } })?.kind;
   assert.equal(readRing(push)?.kind, "call");
