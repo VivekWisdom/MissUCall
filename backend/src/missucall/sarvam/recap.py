@@ -46,6 +46,7 @@ class Talk:
     language: Language
     known: Sequence[str] = ()  # notes from earlier calls
     mood: bool = True  # whether the user may get a mood note
+    rang: bool = False  # they rang the user, so call back today unless they gave a time
 
     @property
     def said(self) -> list[str]:
@@ -302,11 +303,14 @@ async def write(sarvam: AsyncSarvamAI, talk: Talk) -> Recap:
     if talk.mood:
         mood = recap.mood_note(answers if enough else None, shared, kept_private=kept_private)
     call_back = found["call_back"] if enough else {"days_from_now": None, "hour": None}
+    suggested_at = recap.next_call(talk.now, call_back["days_from_now"], call_back["hour"])
+    if talk.rang and call_back["days_from_now"] is None and call_back["hour"] is None:
+        suggested_at = talk.now
     result = Recap(
         notes=shared,
         mood=mood,
         question=await _question(sarvam, talk, shared) if enough else None,
-        suggested_at=recap.next_call(talk.now, call_back["days_from_now"], call_back["hour"]),
+        suggested_at=suggested_at,
     )
     logger.info("recap written in %.1f s", time.perf_counter() - started)
     return result

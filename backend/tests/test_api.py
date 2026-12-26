@@ -821,6 +821,12 @@ def test_a_call_waits_when_every_line_is_in_use(client, database):
 
 
 def test_cleaning_up_deletes_expired_spaces_and_their_voices(visitors, sarvam, writes, monkeypatch):
+    cleaned = []
+
+    async def forget_old_others():
+        cleaned.append("calls from others")
+
+    monkeypatch.setattr(store, "forget_old_others", forget_old_others)
     visitors["expired"] = [with_voices(Style.WARM)]
     assert browser().get("/api/clean-up").status_code == 403
     monkeypatch.setenv("CRON_SECRET", "secret")
@@ -829,6 +835,7 @@ def test_cleaning_up_deletes_expired_spaces_and_their_voices(visitors, sarvam, w
     assert browser().get("/api/clean-up", headers=timer).json() == {"deleted": 1}
     assert sarvam["forgotten"] == ["svc-warm"]
     assert writes[-1] == ("forget_user", (1,), {})
+    assert cleaned == ["calls from others"]
     sarvam["forget_fails"] = True  # Sarvam is down: keep the space, so its voice isn't lost
     assert browser().get("/api/clean-up", headers=timer).json() == {"deleted": 0}
 

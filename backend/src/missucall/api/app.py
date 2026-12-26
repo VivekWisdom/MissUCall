@@ -27,13 +27,14 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse, RedirectResponse
 from livekit import api
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, ValidationError
 from sarvamai.core.api_error import ApiError
 
-from .. import sign_in, store
+from .. import phone_line, sign_in, store
 from ..config import agent_name, app_name, local_owner, owner_code
 from ..core import (
     availability,
+    incoming,
     interpreter,
     letter,
     limits,
@@ -141,6 +142,13 @@ CallLanguage = Annotated[Language, AfterValidator(_offered)]
 TimeZone = Annotated[str, AfterValidator(_known_timezone)]
 
 
+def _phone(value: str) -> str:
+    return incoming.clean_phone(value) if value.strip() else ""
+
+
+Phone = Annotated[str, AfterValidator(_phone)]
+
+
 class PersonEdit(BaseModel, extra="forbid"):
     """What the user may set. Consent, stop and mood refusals are deliberately not here."""
 
@@ -157,6 +165,7 @@ class PersonEdit(BaseModel, extra="forbid"):
     mood_enabled: bool | None = None
     translate_calls: bool | None = None
     last_talked_on: date | None = None
+    phone: Phone | None = None  # to know them when they ring. Empty takes it away
 
 
 class NewPerson(PersonEdit):
@@ -189,6 +198,7 @@ class PersonView(BaseModel):
     opening_style: Style
     mood_enabled: bool
     translate_calls: bool
+    phone_ending: str | None
     mood_refused: bool
     consent_at: datetime | None
     stopped: bool
@@ -200,6 +210,7 @@ class PastRecap(RecapView):
     id: UUID
     created_at: datetime
     is_sample: bool
+    incoming: bool  # they rang, and Jumbo took the call
 
 
 class PersonDetail(PersonView):
@@ -359,6 +370,7 @@ class Me(BaseModel):
     setup_step: SetupStep
     language: Language
     call_languages: list[Language]  # the ones a person can be called in
+    has_line: bool  # people can ring them on a number that Jumbo answers
     can_translate: bool  # whether the AI may stay on a call to translate
 
 
@@ -662,7 +674,7 @@ def view(person: Person) -> dict:
 
 def changes(edit: PersonEdit, timezone: str) -> dict:
     """Database values. A day becomes noon there, or now if noon hasn't come yet."""
-    apart = {"last_talked_on", "availability"}
+    apart = {"last_talked_on", "availability", "phone"}
     values = edit.model_dump(mode="json", exclude_none=True, exclude=apart)
     if edit.age_group:
         values["is_adult"] = is_adult(edit.age_group)
@@ -673,12 +685,30 @@ def changes(edit: PersonEdit, timezone: str) -> dict:
             raise HTTPException(422, "That date is more than a year away")
         kept = availability.without_past(times, zone, now)
         values["availability"] = kept.model_dump(by_alias=True)
+    if edit.phone is not None:
+        values |= {"phone_key": None, "phone_ending": None}
+        if edit.phone:
+            line = phone_line.settings()
+            if not line:
+                raise HTTPException(409, "There is no phone line")
+            values["phone_key"] = incoming.phone_key(edit.phone, line.phone_secret)
+            values["phone_ending"] = edit.phone[-4:]
     if day := edit.last_talked_on:
         if day > now.astimezone(zone).date():
             raise HTTPException(422, "That day hasn't come yet")
         noon = datetime.combine(day, clock(12), zone)
         values["last_talked_at"] = min(noon, now).isoformat()
     return values
+
+
+async def refuse_a_shared_phone(
+    user: store.User, values: dict, person: Person | None = None
+) -> None:
+    """Two people with one number couldn't be told apart when it rings."""
+    if key := values.get("phone_key"):
+        other = await store.find_by_phone(user.id, key)
+        if other and (person is None or other.id != person.id):
+            raise HTTPException(409, "phone_taken")
 
 
 @app.get("/api/people")
@@ -695,6 +725,7 @@ async def add_person(user: MyUser, new: NewPerson) -> PersonView:
         raise HTTPException(429, limits.TooMany.YOURS)
     slow = new.age_group in STARTS_SLOW
     values = {"speak_slower": slow, "wait_longer": slow} | changes(new, new.timezone)
+    await refuse_a_shared_phone(user, values)
     return PersonView(**view(await store.add_person(user.id, **values)))
 
 
@@ -704,7 +735,8 @@ async def read_person(person: MyPerson, user: MyUser) -> PersonDetail:
     moods = [recap.Mood(row["mood"]) for row in rows if row["mood"]]
     recaps = [
         PastRecap(
-            **{key: row[key] for key in ("id", "created_at", "is_sample")}, **recap_fields(row)
+            **{key: row[key] for key in ("id", "created_at", "is_sample", "incoming")},
+            **recap_fields(row),
         )
         for row in rows
     ]
@@ -722,8 +754,9 @@ async def read_person(person: MyPerson, user: MyUser) -> PersonDetail:
 
 
 @app.patch("/api/people/{person_id}", status_code=204)
-async def edit_person(person: MyPerson, edit: PersonEdit) -> None:
+async def edit_person(user: MyUser, person: MyPerson, edit: PersonEdit) -> None:
     values = changes(edit, person.timezone)
+    await refuse_a_shared_phone(user, values, person)
     if values.get("is_adult", person.is_adult) != person.is_adult:
         # They agreed to something else: a chat and a mood note, or neither of them.
         values["consent_at"] = None
@@ -1130,6 +1163,125 @@ async def sarvam_unreachable(_request: Request, _error: httpx.HTTPError) -> JSON
     return JSONResponse({"detail": "Sarvam didn't answer"}, status_code=502)
 
 
+# --- the phone line, answered by Sarvam Voice Agents
+
+
+def has_line(user: store.User) -> bool:
+    line = phone_line.settings()
+    return line is not None and line.user_id == user.id
+
+
+def the_line() -> phone_line.Settings:
+    if line := phone_line.settings():
+        return line
+    raise HTTPException(404, "There is no phone line")
+
+
+Line = Annotated[phone_line.Settings, Depends(the_line)]
+
+
+class Ringing(BaseModel):
+    phone: str = ""
+
+
+class Caller(BaseModel):
+    mode: incoming.Mode
+    user_name: str
+
+
+class Said(BaseModel):
+    role: str
+    en_text: str | None = None
+    indic_text: str | None = None
+
+
+class FinishedCall(BaseModel):
+    interaction_id: Annotated[str, Field(min_length=1)]
+    user_phone_number: str = ""
+    start_datetime: datetime | None = None
+    interaction_transcript: list[Said] | None = None
+
+
+class OtherCall(BaseModel):
+    id: UUID
+    created_at: datetime
+    phone_ending: str
+    urgent: bool
+    state: str  # none, writing, ready or failed
+    notes: list[str]
+
+
+async def owner_of(line: phone_line.Settings) -> store.User:
+    if user := await store.find_user_by_id(line.user_id):
+        return user
+    raise HTTPException(404, "There is no phone line")
+
+
+@app.post("/api/line/start")
+async def someone_is_ringing(
+    line: Line, ringing: Ringing, authorization: Annotated[str, Header()] = ""
+) -> Caller:
+    """The agent asks this before it speaks. A number can be faked, so the answer holds nothing
+    about the person: only whether Jumbo may chat, or just takes a message."""
+    if not hmac.compare_digest(authorization.encode(), f"Bearer {line.hook_secret}".encode()):
+        raise HTTPException(403, "Not allowed")
+    user, person = await asyncio.gather(owner_of(line), phone_line.who_rang(ringing.phone, line))
+    return Caller(mode=incoming.mode_for(person), user_name=user.name)
+
+
+@app.post("/api/line/done", status_code=204)
+async def call_is_over(
+    request: Request,
+    line: Line,
+    tasks: BackgroundTasks,
+    sarvam_signature: Annotated[str, Header()] = "",
+    sarvam_timestamp: Annotated[str, Header()] = "",
+) -> None:
+    """Sarvam sends the finished call. It is read once, and never logged or kept."""
+    body, now = await body_of(request), datetime.now(UTC)
+    if not incoming.is_signed(body, sarvam_signature, sarvam_timestamp, line.webhook_secret, now):
+        raise HTTPException(403, "Not allowed")
+    try:
+        sent = FinishedCall.model_validate_json(body)
+    except ValidationError:
+        raise HTTPException(422, "Not a finished call") from None  # its text would repeat the call
+    turns = [
+        (each.role == "user", text)
+        for each in sent.interaction_transcript or []
+        if (text := (each.indic_text or each.en_text or "").strip())
+    ]
+    if not any(by_caller for by_caller, _ in turns):
+        return  # they hung up without a word
+    at = sent.start_datetime or now
+    call = incoming.Finished(
+        id=incoming.id_for(sent.interaction_id),
+        phone=sent.user_phone_number,
+        at=at if at.tzinfo else at.replace(tzinfo=UTC),
+        turns=turns,
+    )
+    user, person = await asyncio.gather(owner_of(line), phone_line.who_rang(call.phone, line))
+    if person:
+        is_new = await store.they_rang(call.id, person.id, call.at)
+    else:
+        ending = "".join(letter for letter in call.phone if letter.isdecimal())[-4:]
+        is_new = await store.someone_rang(call.id, user.id, call.at, ending)
+    if is_new:
+        tasks.add_task(phone_line.take, call, user, person)
+
+
+@app.get("/api/line/calls")
+async def other_calls(user: MyUser) -> list[OtherCall]:
+    """From people who aren't on the user's list."""
+    if not has_line(user):
+        return []
+    return [OtherCall(state=row["recap"], **row) for row in await store.other_calls_of(user.id)]
+
+
+@app.delete("/api/line/calls/{call_id}", status_code=204)
+async def forget_other_call(user: MyUser, call_id: UUID) -> None:
+    await store.forget_other(user.id, call_id)
+
+
 @app.get("/api/me")
 async def me(user: MyUser) -> Me:
     recorded = {saved.style for saved in user.voices}
@@ -1151,6 +1303,7 @@ async def me(user: MyUser) -> Me:
         setup_step=user.setup_step,
         language=user.language,
         call_languages=list(OFFERED),
+        has_line=has_line(user),
         can_translate=interpreter.ON,
     )
 
@@ -1420,4 +1573,5 @@ async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, in
     if not secret or not hmac.compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
         raise HTTPException(403, "Not allowed")
     await store.forget_old_sessions()
+    await store.forget_old_others()
     return {"deleted": await forget_expired(50)}
