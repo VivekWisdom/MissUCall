@@ -14,6 +14,8 @@ type CallPage = {
   failed: string;
   stopped: string;
   busy: string;
+  /** The limit for a day, so trying again soon is no use. */
+  usedUp: string;
   /** The AI notice, then what it says as the AI leaves and once it has left. */
   aiWillTalk: string;
   aiIsLeaving: string;
@@ -40,6 +42,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "कॉल नहीं जुड़ी। दोबारा कोशिश कीजिए।",
     stopped: "अब इस लिंक से कॉल नहीं आएगी।",
     busy: "अभी लाइन व्यस्त है। थोड़ी देर बाद कोशिश कीजिए।",
+    usedUp: "आज इस लिंक से और कॉल नहीं हो सकती। लिंक भेजने वाले को बता दीजिए।",
     aiWillTalk: "इस कॉल में एक AI आपसे बात करेगा",
     aiIsLeaving: "AI अब जा रहा है",
     aiHasLeft: "AI अब इस कॉल में नहीं है",
@@ -61,6 +64,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "The call didn’t connect. Please try again.",
     stopped: "No more calls will come from this link.",
     busy: "The line is busy right now. Please try again in a little while.",
+    usedUp: "No more calls can start from this link today. Please tell the person who sent it.",
     aiWillTalk: "An AI will talk to you on this call",
     aiIsLeaving: "The AI is leaving now",
     aiHasLeft: "The AI is no longer on this call",
@@ -82,6 +86,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "কল লাগেনি। আবার চেষ্টা করুন।",
     stopped: "এই লিংক থেকে আর কল আসবে না।",
     busy: "লাইন এখন ব্যস্ত। একটু পরে আবার চেষ্টা করুন।",
+    usedUp: "আজ এই লিংক থেকে আর কল করা যাবে না। যিনি লিংকটা পাঠিয়েছেন, তাঁকে জানিয়ে দিন।",
     aiWillTalk: "এই কলে একটা AI আপনার সঙ্গে কথা বলবে",
     aiIsLeaving: "AI এখন চলে যাচ্ছে",
     aiHasLeft: "AI আর এই কলে নেই",
@@ -103,6 +108,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "அழைப்பு இணையல. மறுபடியும் முயற்சி பண்ணுங்க.",
     stopped: "இந்த லிங்க்ல இருந்து இனிமே அழைப்பு வராது.",
     busy: "இப்போ லைன் பிஸியா இருக்கு. கொஞ்ச நேரம் கழிச்சு முயற்சி பண்ணுங்க.",
+    usedUp: "இன்னைக்கு இந்த லிங்க்ல இருந்து இனிமே பேச முடியாது. லிங்க் அனுப்பினவங்ககிட்ட சொல்லிடுங்க.",
     aiWillTalk: "இந்த அழைப்புல ஒரு AI உங்ககிட்ட பேசும்",
     aiIsLeaving: "AI இப்போ விலகுது",
     aiHasLeft: "AI இப்போ இந்த அழைப்புல இல்லை",
@@ -124,6 +130,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "కాల్ కలవలేదు. మళ్ళీ ప్రయత్నించండి.",
     stopped: "ఈ లింక్ నుంచి ఇకపై కాల్స్ రావు.",
     busy: "ఇప్పుడు లైన్ బిజీగా ఉంది. కాసేపటి తర్వాత ప్రయత్నించండి.",
+    usedUp: "ఈరోజు ఈ లింక్ నుంచి ఇంక కాల్ చేయడం కుదరదు. లింక్ పంపినవాళ్లకు చెప్పండి.",
     aiWillTalk: "ఈ కాల్‌లో ఒక AI మీతో మాట్లాడుతుంది",
     aiIsLeaving: "AI ఇప్పుడు వెళ్ళిపోతోంది",
     aiHasLeft: "AI ఇప్పుడు ఈ కాల్‌లో లేదు",
@@ -145,6 +152,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "ಕರೆ ಸೇರಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     stopped: "ಈ ಲಿಂಕ್‌ನಿಂದ ಇನ್ನು ಮುಂದೆ ಕರೆ ಬರುವುದಿಲ್ಲ.",
     busy: "ಈಗ ಲೈನ್ ಬ್ಯುಸಿ ಇದೆ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+    usedUp: "ಇಂದು ಈ ಲಿಂಕ್‌ನಿಂದ ಇನ್ನು ಕರೆ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಲಿಂಕ್ ಕಳುಹಿಸಿದವರಿಗೆ ತಿಳಿಸಿ.",
     aiWillTalk: "ಈ ಕರೆಯಲ್ಲಿ ಒಂದು AI ನಿಮ್ಮ ಜೊತೆ ಮಾತಾಡುತ್ತದೆ",
     aiIsLeaving: "AI ಈಗ ಹೊರಡುತ್ತಿದೆ",
     aiHasLeft: "AI ಈಗ ಈ ಕರೆಯಲ್ಲಿ ಇಲ್ಲ",
@@ -166,6 +174,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "കോൾ കണക്റ്റ് ആയില്ല. വീണ്ടും ശ്രമിക്കൂ.",
     stopped: "ഈ ലിങ്കിൽ നിന്ന് ഇനി കോൾ വരില്ല.",
     busy: "ഇപ്പോൾ ലൈൻ തിരക്കിലാണ്. കുറച്ചു കഴിഞ്ഞ് ശ്രമിക്കൂ.",
+    usedUp: "ഇന്ന് ഈ ലിങ്കിൽ നിന്ന് ഇനി കോൾ ചെയ്യാൻ പറ്റില്ല. ലിങ്ക് അയച്ചവരോട് പറയൂ.",
     aiWillTalk: "ഈ കോളിൽ ഒരു AI നിങ്ങളോട് സംസാരിക്കും",
     aiIsLeaving: "AI ഇപ്പോൾ പോകുകയാണ്",
     aiHasLeft: "AI ഇപ്പോൾ ഈ കോളിൽ ഇല്ല",
@@ -187,6 +196,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "कॉल जोडला गेला नाही. पुन्हा प्रयत्न करा.",
     stopped: "आता या लिंकवरून कॉल येणार नाही.",
     busy: "आत्ता लाईन व्यस्त आहे. थोड्या वेळाने प्रयत्न करा.",
+    usedUp: "आज या लिंकवरून आणखी कॉल करता येणार नाही. ज्यांनी लिंक पाठवली, त्यांना सांगा.",
     aiWillTalk: "या कॉलमध्ये एक AI तुमच्याशी बोलेल",
     aiIsLeaving: "AI आता जात आहे",
     aiHasLeft: "AI आता या कॉलमध्ये नाही",
@@ -208,6 +218,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "કૉલ જોડાયો નહીં. ફરી પ્રયત્ન કરો.",
     stopped: "હવે આ લિંક પરથી કૉલ નહીં આવે.",
     busy: "હમણાં લાઇન વ્યસ્ત છે. થોડી વાર પછી પ્રયત્ન કરો.",
+    usedUp: "આજે આ લિંક પરથી વધુ કૉલ નહીં થઈ શકે. જેમણે લિંક મોકલી છે, એમને જણાવી દો.",
     aiWillTalk: "આ કૉલમાં એક AI તમારી સાથે વાત કરશે",
     aiIsLeaving: "AI હવે જઈ રહ્યું છે",
     aiHasLeft: "AI હવે આ કૉલમાં નથી",
@@ -229,6 +240,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "ਕਾਲ ਨਹੀਂ ਜੁੜੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     stopped: "ਹੁਣ ਇਸ ਲਿੰਕ ਤੋਂ ਕਾਲ ਨਹੀਂ ਆਵੇਗੀ।",
     busy: "ਹੁਣ ਲਾਈਨ ਰੁੱਝੀ ਹੋਈ ਹੈ। ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    usedUp: "ਅੱਜ ਇਸ ਲਿੰਕ ਤੋਂ ਹੋਰ ਕਾਲ ਨਹੀਂ ਹੋ ਸਕਦੀ। ਜਿਨ੍ਹਾਂ ਨੇ ਲਿੰਕ ਭੇਜਿਆ ਹੈ, ਉਨ੍ਹਾਂ ਨੂੰ ਦੱਸ ਦਿਓ।",
     aiWillTalk: "ਇਸ ਕਾਲ ਵਿੱਚ ਇੱਕ AI ਤੁਹਾਡੇ ਨਾਲ ਗੱਲ ਕਰੇਗਾ",
     aiIsLeaving: "AI ਹੁਣ ਜਾ ਰਿਹਾ ਹੈ",
     aiHasLeft: "AI ਹੁਣ ਇਸ ਕਾਲ ਵਿੱਚ ਨਹੀਂ ਹੈ",
@@ -250,6 +262,7 @@ export const CALL_PAGE: Record<CallLanguage, CallPage> = {
     failed: "କଲ୍ ଲାଗିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
     stopped: "ଏହି ଲିଙ୍କରୁ ଆଉ କଲ୍ ଆସିବ ନାହିଁ।",
     busy: "ଏବେ ଲାଇନ୍ ବ୍ୟସ୍ତ ଅଛି। ଟିକିଏ ପରେ ଚେଷ୍ଟା କରନ୍ତୁ।",
+    usedUp: "ଆଜି ଏହି ଲିଙ୍କରୁ ଆଉ କଲ୍ ହୋଇପାରିବ ନାହିଁ। ଯିଏ ଲିଙ୍କ ପଠାଇଛନ୍ତି, ତାଙ୍କୁ ଜଣାଇ ଦିଅନ୍ତୁ।",
     aiWillTalk: "ଏହି କଲ୍‌ରେ ଗୋଟିଏ AI ଆପଣଙ୍କ ସହ କଥା ହେବ",
     aiIsLeaving: "AI ଏବେ ଯାଉଛି",
     aiHasLeft: "AI ଏବେ ଏହି କଲ୍‌ରେ ନାହିଁ",

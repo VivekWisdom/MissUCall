@@ -1,5 +1,6 @@
 """Who can start, answer, watch and join a call."""
 
+import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
@@ -775,6 +776,34 @@ def test_a_visitor_over_the_limit_cannot_bring_the_ai_in(client, database, monke
     assert (response.status_code, response.json()["detail"]) == (429, "everyone_limit")
     database["user"] = store.User(1, "रोहन", is_owner=True)  # who has no daily limit
     assert client.post(answer).status_code == 200
+
+
+@pytest.mark.parametrize("reason", [limits.TooMany.YOURS, limits.TooMany.EVERYONE])
+def test_a_visitor_over_the_limit_gets_no_link_to_send(client, database, monkeypatch, reason):
+    async def used_up(_kind, _user):
+        return reason
+
+    monkeypatch.setattr(store, "used_up", used_up)
+    later = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+    database["user"] = store.User(1, "रोहन", expires_at=later)
+    response = client.post("/api/calls")
+    assert (response.status_code, response.json()["detail"]) == (429, reason)
+    assert not database["calls"]
+    database["user"] = store.User(1, "रोहन", is_owner=True)
+    assert client.post("/api/calls").status_code == 200
+
+
+@pytest.mark.parametrize(("mine", "refused"), [(4, None), (5, limits.TooMany.YOURS)])
+def test_looking_at_the_limit_counts_nothing(monkeypatch, mine, refused):
+    asked = []
+
+    async def send(method, _table, params):
+        asked.append(method)
+        return [{"user_id": 1}] * mine + [{"user_id": 2}, {"user_id": None}]
+
+    monkeypatch.setattr(store, "_send", send)
+    assert asyncio.run(store.used_up(limits.Kind.CALL, store.User(1, "रोहन"))) == refused
+    assert asked == ["GET"]
 
 
 def test_a_link_can_be_answered_only_a_few_times(client):

@@ -247,6 +247,14 @@ async def add_samples(user: User) -> None:
 # --- what visitors have used
 
 
+async def used_up(kind: limits.Kind, user: User) -> limits.TooMany | None:
+    """Whether a visitor would be refused now. It counts nothing."""
+    since = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    params = {"kind": f"eq.{kind}", "created_at": f"gte.{since}", "select": "user_id"}
+    before = await _send("GET", "usage", params=params)
+    return limits.too_many(kind, sum(one["user_id"] == user.id for one in before), len(before))
+
+
 async def use(kind: limits.Kind, user: User | None) -> limits.TooMany | None:
     """Count one use by a visitor, or say why not. Counting first means a burst can't slip by."""
     row = {"kind": kind, "user_id": user and user.id}

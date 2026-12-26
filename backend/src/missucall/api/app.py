@@ -533,6 +533,9 @@ async def start_call(user: MyUser, ring: Ring | None = None) -> NewCall:
     confirmed = ring is not None and ring.confirmed
     if availability.suits_now(person, datetime.now(UTC)) is False and not confirmed:
         raise HTTPException(409, OUTSIDE_THEIR_TIMES)
+    # Said now, because otherwise only the person who opens the link would find out.
+    if user.is_visitor and (reason := await store.used_up(limits.Kind.CALL, user)):
+        raise HTTPException(429, reason)
     call_id = await store.new_call(person.id)
     return NewCall(
         id=call_id, host_key=host_key(call_id), person=person.name, language=person.language

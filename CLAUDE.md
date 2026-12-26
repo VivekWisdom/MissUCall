@@ -109,6 +109,7 @@ Each rule needs an automated test.
 - Run `supabase db push` before deploying code that reads a new column.
 - `core/setup.py` lists the setup steps, and `STEPS` in `web/lib/people.ts` must match. A step only says where someone is. It never grants consent.
 - Anything that costs money for a visitor goes through `allow()` in the API, with its limit in `core/limits.py`. Usage rows outlive the visitor, so deleting a space doesn't reset the shared limit.
+- A visitor at the daily call limit is told when making the link (`store.used_up`, which counts nothing). The call itself is counted when it is answered. On the called person's page only `busy` means "try again soon".
 - Sample chats (`core/samples.py`) are made up, and the app must always label them.
 - Relations are stored in lower case, because sentences and Jumbo's prompt use them. Capitalise only for display.
 - The landing page (`/welcome`) is what `/` and `/how-it-works` show without the `space` cookie, through `next.config.ts`. Every claim there and on `/privacy` must match the code: when a rule changes, change `components/landing/words.ts` too. The call languages it names come from `callLanguages` in `web/lib/words/en.ts`.

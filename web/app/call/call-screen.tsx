@@ -10,7 +10,16 @@ import type { LogoState } from "@/lib/logo-motion";
 import { CALL_PAGE } from "@/lib/to-them";
 import { secondary } from "@/lib/ui";
 
-type Phase = "ready" | "connecting" | "live" | "ended" | "blocked" | "failed" | "stopped" | "busy";
+type Phase =
+  | "ready"
+  | "connecting"
+  | "live"
+  | "ended"
+  | "blocked"
+  | "failed"
+  | "stopped"
+  | "busy"
+  | "usedUp";
 
 /** The elephant is the AI, so it leaves the logo only once the AI has left the call. */
 function logoFor(phase: Phase, status: CallStatus | null, aiHere: boolean): LogoState {
@@ -45,7 +54,11 @@ export function CallScreen({ language }: { language: CallLanguage }) {
         method: "POST",
       });
       if (response.status === 409) return setPhase("stopped");
-      if (response.status === 429) return setPhase("busy");
+      if (response.status === 429) {
+        // Only a full line is worth trying again soon. The others are limits for the day.
+        const { detail } = await response.json().catch(() => ({}));
+        return setPhase(detail === "busy" ? "busy" : "usedUp");
+      }
       if (!response.ok) throw new Error("the call could not be answered");
       roomRef.current = await joinCall(await response.json(), {
         onAudio: () => setPhase("live"),
@@ -113,7 +126,7 @@ export function CallScreen({ language }: { language: CallLanguage }) {
           {words.call112}
         </a>
       ) : (
-        !stopped && (
+        !stopped && phase !== "usedUp" && (
           <button
             type="button"
             onClick={inCall ? () => void roomRef.current?.disconnect() : answer}
