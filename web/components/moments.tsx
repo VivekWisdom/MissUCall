@@ -11,6 +11,7 @@ import { Envelope } from "./envelope";
 import { ForJumbo } from "./for-jumbo";
 import { KeepMoment } from "./keep-moment";
 import { LetterFromHome } from "./letter-from-home";
+import { MemoryCard } from "./memory-card";
 import { useWords } from "./screens";
 
 type Moment = {
@@ -90,6 +91,7 @@ export function Moments({ person, onChange }: Props) {
                       onChange={reload}
                     />
                   )}
+                  {!is_letter && <MemoryCard text={text} date={created_at} name={person.name} />}
                   <button
                     type="button"
                     disabled={busy}
