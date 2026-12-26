@@ -487,7 +487,11 @@ One line the user picks becomes an image for the phone's share menu, with a prev
 **Built on 26 December, not online and never run against Sarvam.**
 - **Messages** work as below, off until `OWN_VOICE_MESSAGES=1`. They arrive by a link, not yet in the phone app, and go to one person, not to a circle. No sound is kept: it is made again each time, at most 5 times for each message.
 - **Family and Friends** with the plan in plain code, under Calendar. The People tab keeps its name.
-- **The agent** is written and tested with pretend answers only, off until `PLAN_AGENT_ID` is set. `scripts/plan_agent.py` makes it and tries 5 made-up families, which costs money. "Change something" has only buttons, so the agent never gets free text.
+- **The agent** exists at Sarvam since 26 December and works, but stays off (`PLAN_AGENT_ID` isn't set), because it didn't make a better plan. "Change something" has only buttons, so the agent never gets free text.
+  - Tried with made-up families. Our own code reads its answer, a turn takes about 6 s, and by Sarvam's prices it costs about ₹0.20. Deleted sessions also left the agent's list (seen once).
+  - A search on our own computer found no better plan than ours for 3 of the 4 families that get one. In the fourth ("a son in Dubai", our score 11, best 6) the agent gave a plan as good as ours, not a better one.
+  - Before the last fix it once planned a call every day for someone due every second day. Code now refuses more calls than ours has, and uses its plan only if `week.cost` is lower.
+  - Pretend answers had hidden two mistakes: Sarvam answers a tool result with a stream, and it adds about 9,000 tokens of its own to every step, so our limit of 8,000 stopped the agent before it could check anything.
 - **Club is left out.** It needs its own list of questions, written and checked in 11 languages by someone fluent.
 
 Three parts. Messages in the user's voice come first, because they need no circle. Then circles with the week plan, as described below. The memory card (M26) goes with them.

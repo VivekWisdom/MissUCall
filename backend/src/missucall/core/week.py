@@ -4,6 +4,7 @@ Code always makes the plan. `why_not` is the only judge of a line, whoever sugge
 below, the agent at Sarvam, or a plan made yesterday.
 """
 
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
@@ -269,6 +270,29 @@ def make(week: Week) -> Plan:
         elif turn == 0:
             left_out.append(person.id)
     return Plan(in_order(week, lines), tuple(left_out))
+
+
+def cost(week: Week, lines: Sequence[Line]) -> int:
+    """How good a whole plan is, by the same rules as `make`. Lower is better. It says nothing about
+    how many calls there are, so compare only plans with the same calls for each person."""
+    due: dict[int, list[int]] = {}
+    for _, day, person in _wanted(week):
+        due.setdefault(person.id, []).append(day)
+    late = 0
+    for who, wanted in due.items():
+        days = sorted((one.day - week.starts).days for one in lines if one.person_id == who)
+        late += sum(abs(day - want) for day, want in zip(days, wanted, strict=False))
+
+    def pairs(counts: Counter) -> int:
+        return sum(n * (n - 1) // 2 for n in counts.values())
+
+    again = sum((one.person_id, one.caller) in week.last_pairs for one in lines)
+    return (
+        2 * late
+        + 3 * pairs(Counter(one.caller for one in lines))
+        + pairs(Counter(one.day for one in lines))
+        + again * (12 if week.kind is Kind.FRIENDS else 2)
+    )
 
 
 def in_order(week: Week, lines: Iterable[Line]) -> tuple[Line, ...]:

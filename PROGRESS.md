@@ -16,7 +16,7 @@
   - No recap or spoken number was scored, because that costs credits. `scripts/eval_spoken_numbers.py` ran only with pretend answers.
   - No alert to the owner has reached a real browser.
 - **M27 is online, in part:** messages in your own voice (switched off), a week plan for family and friends, and the memory card. Not proven:
-  - The voice has not spoken a message, and the planning agent doesn't exist at Sarvam yet. Whether a deleted session also leaves Sarvam's log is open.
+  - The voice has not spoken a message, and the planning agent works at Sarvam since 26 December but found no better plan than our own code, so it stays off (`docs/plan.md`, M27). Two mistakes in our code for it were found and fixed; they are not online, and nothing online uses them.
   - Not tried: a real iPhone or Android phone, its share menu, or Safari's rule about sound.
 - **M31, the server and web part, is online.** Two accounts connect and ring each other, with own hours, and the user's own phones ring for a call or for help. Not proven:
   - Jumbo's message mode has not been heard or scored in any language.

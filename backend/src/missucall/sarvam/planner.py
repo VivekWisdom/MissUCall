@@ -6,7 +6,7 @@ too. It is told labels such as P1 and C2, never a name, a number, a note or a mo
 18 is in a plan at all. `core/week.py` checks every line it gives. Whatever goes wrong here, the
 code's own plan stands.
 
-Written from docs.sarvam.ai/managed-agents on 26 December 2026. It has not run against Sarvam yet.
+Written from docs.sarvam.ai/managed-agents and tried with made-up families on 26 December 2026.
 """
 
 import asyncio
@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import time
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -58,18 +59,23 @@ the callers, to spread one person's calls over the week, or to bring someone's c
 day it is due.
 - Use only calls from `could_be`, starting inside their times.
 - At most {week.MOST_CALLS} calls, and never two for one person on one day.
-- Never leave out someone who is in `plan`.
+- Call each person exactly as often as `plan` does, never more: how often is not yours to change.
+  Only someone in `people` who is not in `plan` may get one call.
+- If you find nothing better, answer with `plan` as it is.
 Call check_plan with your plan before you answer, and correct what it reports."""
 # A new agent starts with every built-in tool on, web search too, and with an open model.
 SETTINGS = {
     "version": 1,
     "model": "sarvam-105b",
+    "reasoning": "none",  # with it a turn took 23 seconds, without it 4
     "temperature": 0.2,
     "max_output_tokens": 2000,
     "limits": {
         "max_turns": 2 * CHECKS,
         "max_tool_calls_per_turn": CHECKS,
-        "max_tokens_per_turn": 8000,
+        # Counts every step again, and Sarvam adds about 9,000 of its own to each. With 8,000 it
+        # was stopped before it could check its plan once.
+        "max_tokens_per_turn": 60_000,
     },
     "builtin_tools": {
         "web_search": False,
@@ -113,7 +119,10 @@ def _client() -> httpx.AsyncClient:
 async def _send(http: httpx.AsyncClient, method: str, path: str, **request) -> dict:
     response = await http.request(method, path, **request)
     response.raise_for_status()
-    return response.json() if response.content else {}
+    # A tool result is answered with a stream of the rest of the reply. Reading it to its end is
+    # enough: the status and the answer then say the same.
+    is_json = "json" in response.headers.get("content-type", "")
+    return response.json() if response.content and is_json else {}
 
 
 # --- what it is told, and what it says
@@ -217,13 +226,16 @@ def problems(labels: Labels, given: object) -> list[dict]:
 
 
 def better(labels: Labels, plan: Plan, given: object) -> Plan | None:
-    """The lines that pass every check. None if it now calls fewer people, or calls less."""
+    """The agent's plan, if it is allowed and really better. Nobody is called more or less often
+    than in ours: the user chose how often. Only someone we had to leave out may get a call."""
     lines = week.keep_good(labels.week, [line for line in labels.read(given) if line])
-    before = {line.person_id for line in plan.lines}
-    if len(lines) < len(plan.lines) or not before <= {line.person_id for line in lines}:
+    ours, theirs = (Counter(one.person_id for one in each) for each in (plan.lines, lines))
+    reached = {who for who in plan.left_out if theirs[who] == 1}
+    if theirs != ours + Counter(reached):
         return None
-    called = {line.person_id for line in lines}
-    left = tuple(who for who in plan.left_out if who not in called)
+    if not reached and week.cost(labels.week, lines) >= week.cost(labels.week, plan.lines):
+        return None
+    left = tuple(who for who in plan.left_out if who not in reached)
     return Plan(week.in_order(labels.week, lines), left)
 
 

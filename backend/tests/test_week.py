@@ -166,6 +166,14 @@ def test_a_caller_in_another_country_is_planned_by_their_own_clock():
     assert week.why_not(about(people=(morning,), callers=(far,)), line) is None
 
 
+def test_a_plan_is_judged_by_the_rules_that_made_it():
+    shared = replace(UNEVEN.lines[1], caller="c1")
+    late = replace(shared, day=SUNDAY + timedelta(days=5), at=at(31, 18) + timedelta(days=1))
+    good = week.cost(TWICE, [GOOD, shared])
+    assert good < week.cost(TWICE, UNEVEN.lines) < week.cost(TWICE, [GOOD, late])
+    assert week.cost(TWICE, []) == 0  # so the number of calls has to be compared as well
+
+
 def test_with_nobody_free_there_is_no_plan():
     busy = replace(YOU, free=(free("02:00", "03:00"),))
     plan = week.make(about(callers=(busy,)))
@@ -212,7 +220,10 @@ class Agent:
         if request.url.path == "/v1/responses":
             return httpx.Response(202, json={"responseId": "r1"})
         if request.url.path.endswith("/tool-results"):
-            return httpx.Response(200, json={})
+            # Not JSON: a stream of the rest of the reply. The status says the same afterwards.
+            return httpx.Response(
+                200, text='data: {"type":"start"}', headers={"content-type": "text/event-stream"}
+            )
         turn = self.turns[0]
         if isinstance(turn, Exception):
             raise turn
@@ -242,10 +253,17 @@ def agent(monkeypatch):
 
 FOUND = about(people=(replace(KAMLA, phone_ending="4321"),))
 MINE = week.make(FOUND)
+# Two calls by one caller, though another is free too.
+TWICE = about(people=(replace(KAMLA, every_days=3),))
+UNEVEN = Plan((GOOD, Line(1, "you", SUNDAY + timedelta(days=3), at(30, 18))))
 
 
 def says(day="2026-12-29", when="2026-12-29T12:30Z", who="P1", caller="C2"):
     return {"person": who, "caller": caller, "day": day, "time": when}
+
+
+FIRST = says("2026-12-27", "2026-12-27T12:30Z", caller="C1")
+SHARED = [FIRST, says("2026-12-30", "2026-12-30T12:30Z")]  # the second one by the other caller
 
 
 def improve(found=FOUND, plan=MINE, **given):
@@ -268,17 +286,42 @@ def test_an_earlier_session_never_stays_behind(agent, monkeypatch):
 
 
 def test_a_better_plan_is_used_once_every_line_passed(agent):
-    talks = agent(Agent({"structuredOutput": {"lines": [says()]}}))
-    found = improve()
+    talks = agent(Agent({"structuredOutput": {"lines": SHARED}}))
+    found = improve(TWICE, UNEVEN)
     assert found.session_id == "session-1"
-    [line] = found.plan.lines
-    assert (line.person_id, line.caller, line.at) == (
-        1,
-        "c1",
-        datetime(2026, 12, 29, 12, 30, tzinfo=UTC),
-    )
-    assert line.ask in week.FAMILY_ASKS
+    assert [(line.caller, line.at) for line in found.plan.lines] == [
+        ("you", at(27, 18)),
+        ("c1", at(30, 18)),
+    ]
+    assert found.plan.lines[0].ask in week.FAMILY_ASKS
     assert "endUserId" not in json.dumps(talks.asked)
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        # Sarvam's agent did this on 26 December: a call every day for someone due every third.
+        [says(f"2026-12-{day}", f"2026-12-{day}T12:30Z", caller="C1") for day in range(27, 32)],
+        [*SHARED, says("2027-01-02", "2027-01-02T12:30Z", caller="C1")],
+        [FIRST],
+        [FIRST, says("2026-12-30", "2026-12-30T12:30Z", caller="C1")],  # the same as ours
+        [FIRST, says("2027-01-02", "2027-01-02T12:30Z")],  # shared, but three days late
+    ],
+    ids=["every day", "one more", "one less", "the same", "late"],
+)
+def test_a_plan_that_is_no_better_leaves_our_own(agent, lines):
+    talks = agent(Agent({"structuredOutput": {"lines": lines}}))
+    assert improve(TWICE, UNEVEN) is None
+    assert talks.asked[-1][0] == "DELETE"
+
+
+def test_the_plan_may_reach_someone_ours_left_out(agent):
+    """And still nobody else is called more often."""
+    both = about(people=(replace(KAMLA, every_days=7), replace(GOPAL, availability=times())))
+    only = Plan((GOOD,), left_out=(2,))
+    more = says("2026-12-28", "2026-12-28T12:30Z", who="P2")
+    agent(Agent({"structuredOutput": {"lines": [FIRST, more]}}))
+    assert improve(both, only).plan.left_out == ()
 
 
 def test_the_agent_gets_labels_and_never_a_name_or_a_number(agent):
@@ -346,8 +389,8 @@ def test_check_plan_tells_the_agent_what_is_wrong(agent):
         "arguments": json.dumps(bad),
     }
     waiting = {"status": "requires_action", "requiredActions": [call]}
-    talks = agent(Agent(waiting, {"structuredOutput": {"lines": [says()]}}))
-    assert improve()
+    talks = agent(Agent(waiting, {"structuredOutput": {"lines": SHARED}}))
+    assert improve(TWICE, UNEVEN)
     [given] = [body for _, path, body in talks.asked if path.endswith("/tool-results")]
     assert given["requestId"] == "q1"
     assert json.loads(given["results"][0]["output"]) == [
@@ -361,6 +404,9 @@ def test_every_built_in_tool_is_off_and_the_model_is_sarvams():
     assert set(tools) >= {"web_search", "sandbox", "code_mode", "subagents", "schedules"}
     assert not any(tools.values())
     assert [one["name"] for one in planner.SETTINGS["functions"]] == ["check_plan"]
+    # Sarvam adds about 9,000 tokens of its own to every step. With less, it can't check its plan.
+    assert planner.SETTINGS["limits"]["max_tokens_per_turn"] >= 10_000 * (planner.CHECKS + 1)
+    assert planner.SETTINGS["reasoning"] == "none"  # 23 seconds with it, 4 without
 
 
 # --- the API

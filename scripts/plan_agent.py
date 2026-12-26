@@ -2,7 +2,7 @@
 
 Usage:
     uv run --project backend scripts/plan_agent.py try --pretend    # calls nothing
-    uv run --project backend scripts/plan_agent.py make             # prints PLAN_AGENT_ID
+    uv run --project backend scripts/plan_agent.py make             # new, or a new version
     uv run --project backend scripts/plan_agent.py try              # 5 made-up families
 
 `make` and `try` reach Sarvam and `try` costs credits, so ask first. Each session is deleted, and
@@ -77,14 +77,20 @@ FAMILIES: dict[str, tuple[list[Person], list[Caller]]] = {
 
 
 async def make() -> None:
+    """With PLAN_AGENT_ID set, that agent gets a new version. Otherwise a new one is made."""
     body = {
         "name": "week-plan",
         "instructions": planner.INSTRUCTIONS,
         "settings": planner.SETTINGS,
     }
     async with planner._client() as http:
-        made = (await planner._send(http, "POST", "/v2/agents", json=body))["id"]
-        await planner._send(http, "POST", f"/v2/agents/{made}/versions", json={"note": "first"})
+        if made := planner.agent_id():
+            told, path = {"data": planner.INSTRUCTIONS}, f"/v1/agents/{made}"
+            await planner._send(http, "PUT", f"{path}/instructions", json=told)
+            await planner._send(http, "PATCH", f"{path}/settings", json=planner.SETTINGS)
+        else:
+            made = (await planner._send(http, "POST", "/v2/agents", json=body))["id"]
+        await planner._send(http, "POST", f"/v2/agents/{made}/versions", json={"note": "script"})
         await planner._send(http, "POST", f"/v2/agents/{made}/deploy", json={})
     print(f"PLAN_AGENT_ID={made}")
 
