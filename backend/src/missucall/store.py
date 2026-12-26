@@ -587,13 +587,22 @@ class Moment:
     created_at: datetime
     is_letter: bool = False
     for_jumbo: str | None = None  # what Jumbo may bring up. None: nothing
+    told_at: datetime | None = None  # when Jumbo did
+
+
+@dataclass(frozen=True)
+class Allowed:
+    """What Jumbo may bring up, and nothing else about it."""
+
+    id: int
+    text: str
 
 
 async def moments_of(person_id: int) -> list[Moment]:
     """What the user kept about them, newest first."""
     params = {
         "person_id": f"eq.{person_id}",
-        "select": "id,text,created_at,is_letter,for_jumbo",
+        "select": "id,text,created_at,is_letter,for_jumbo,told_at",
         "order": "created_at.desc",
         "limit": limits.MOMENTS,
     }
@@ -605,27 +614,37 @@ async def moments_of(person_id: int) -> list[Moment]:
             datetime.fromisoformat(row["created_at"]),
             row["is_letter"],
             row["for_jumbo"],
+            datetime.fromisoformat(row["told_at"]) if row["told_at"] else None,
         )
         for row in rows
     ]
 
 
 async def let_jumbo(person_id: int, moment_id: int, text: str | None) -> None:
-    """What Jumbo may bring up from it, or None for nothing."""
+    """What Jumbo may bring up from it, or None for nothing. Told before or not, it is new again."""
     params = {"id": f"eq.{moment_id}", "person_id": f"eq.{person_id}"}
-    await _send("PATCH", "moments", params=params, json={"for_jumbo": text})
+    await _send("PATCH", "moments", params=params, json={"for_jumbo": text, "told_at": None})
 
 
-async def for_jumbo(person_id: int) -> list[str]:
-    """Only what the user allowed, one by one. The call gets nothing else that they kept."""
+async def told(person_id: int, moment_ids: Sequence[int]) -> None:
+    params = {"id": f"in.({','.join(map(str, moment_ids))})", "person_id": f"eq.{person_id}"}
+    now = datetime.now(UTC).isoformat()
+    await _send("PATCH", "moments", params=params, json={"told_at": now})
+
+
+async def for_jumbo(person_id: int) -> list[Allowed]:
+    """Only what the user allowed, one by one, and Jumbo hasn't told yet. The call gets nothing
+    else that they kept."""
     params = {
         "person_id": f"eq.{person_id}",
         "for_jumbo": "not.is.null",
-        "select": "for_jumbo",
+        "told_at": "is.null",
+        "select": "id,for_jumbo",
         "order": "created_at.desc",
         "limit": KEPT_FOR_JUMBO,
     }
-    return [row["for_jumbo"] for row in await _send("GET", "moments", params=params)]
+    rows = await _send("GET", "moments", params=params)
+    return [Allowed(row["id"], row["for_jumbo"]) for row in rows]
 
 
 async def keep_moment(person_id: int, text: str, is_letter: bool) -> None:

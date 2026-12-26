@@ -710,6 +710,8 @@ export const en = {
     jumboHint: "Jumbo may then say it aloud to them on a call. Leave it off for anything private or a surprise.",
     jumboNote: "What Jumbo will know",
     jumboCheck: "Jumbo gets only this, not the letter. Correct it if you like.",
+    told: (date: string) =>
+      `Jumbo brought this up on ${date}, and won’t repeat it. To allow it again, turn this off and on.`,
     kept: "Kept. It’s in the calendar, under “This month”.",
     remove: "Remove",
   },

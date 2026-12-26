@@ -280,6 +280,7 @@ class MomentView(BaseModel):
     created_at: datetime
     is_letter: bool
     for_jumbo: str | None  # what Jumbo may bring up
+    told_at: datetime | None  # when Jumbo did. Later calls leave it out
 
 
 class ForJumbo(BaseModel, extra="forbid"):

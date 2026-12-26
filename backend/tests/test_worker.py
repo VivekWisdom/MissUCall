@@ -15,7 +15,7 @@ from missucall import store
 from missucall.core import age
 from missucall.core.flow import Event, Flow, Line, Outcome, State
 from missucall.core.language import Language
-from missucall.sarvam import prism, voice
+from missucall.sarvam import prism, recap, voice
 from missucall.worker import agent
 
 from .test_rules import person
@@ -33,6 +33,7 @@ def saved(monkeypatch):
         "finish_call",
         "save_notes",
         "save_recap",
+        "told",
         "recap_failed",
     ):
 
@@ -150,6 +151,26 @@ def test_a_turn_without_a_reply_is_still_remembered(quiet):
     assert asyncio.run(scenario()) == (["मैं किसी रोहन को नहीं जानती"] if quiet else [])
 
 
+@pytest.mark.parametrize(
+    ("scores", "marked"), [((0.9, 0.1), [("told", (1, [7]))]), ((0.1, 0.1), []), (None, [])]
+)
+def test_what_she_told_is_marked_and_only_that(call, saved, monkeypatch, scores, marked):
+    """Even when the call ended without a recap, such as after a stop."""
+    asked = []
+
+    async def ask_safely(_seconds, _sarvam, _questions, state):
+        asked.append(state)
+        return scores and {f"note_{n}": {"noul": score} for n, score in enumerate(scores, 1)}
+
+    monkeypatch.setattr(prism, "ask_safely", ask_safely)
+    call.kept = [store.Allowed(7, "The goat ate my homework"), store.Allowed(8, "Her old song")]
+    call.talk = [recap.Turn(True, "a secret"), recap.Turn(False, "Rohan told me about a goat")]
+    call.flow.outcome = Outcome.STOPPED
+    asyncio.run(call.finish())
+    assert [(name, args) for name, args, _ in saved if name == "told"] == marked
+    assert asked[0]["assistant_said"] == "Rohan told me about a goat"  # not what they said
+
+
 class NeverAsked(llm.LLM):
     def chat(self, **_request):
         raise AssertionError("nothing should be generated here")
@@ -164,7 +185,7 @@ def test_a_stranger_never_hears_what_the_user_kept(call, monkeypatch, knows):
         return knows
 
     monkeypatch.setattr(agent.prism, "knows_user", knows_user)
-    call.kept, call.took_back = ["The goat ate my homework"], False
+    call.kept, call.took_back = [store.Allowed(7, "The goat ate my homework")], False
 
     async def scenario():
         call.companion = agent.Companion(call, call.instructions())

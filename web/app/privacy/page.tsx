@@ -31,7 +31,7 @@ const KEPT: [string, string][] = [
   ],
   [
     "What you plan and what you keep",
-    "Your reminders, with their day, time, time zone and note. The lines you choose to remember about someone, the text of a letter you photograph, and the days you two talked. For This month, which lines were picked and their title. The app shows these only to you. If you let Jumbo bring up something you kept, Jumbo may say it to them on a call. That is off until you allow it for that one thing, and for a letter Jumbo gets only a short note that you approve.",
+    "Your reminders, with their day, time, time zone and note. The lines you choose to remember about someone, the text of a letter you photograph, and the days you two talked. For This month, which lines were picked and their title. The app shows these only to you. If you let Jumbo bring up something you kept, Jumbo may say it to them on a call. That is off until you allow it for that one thing, and for a letter Jumbo gets only a short note that you approve. We keep the date Jumbo brought it up, so that it isn’t repeated.",
   ],
   [
     "Your voice, if you record it",

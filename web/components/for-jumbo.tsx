@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, limitReached } from "@/lib/api";
 import { langOf } from "@/lib/languages";
+import { dayAndMonth } from "@/lib/times";
 import { field, hint, label, primary, quiet } from "@/lib/ui";
 import { useWords } from "./screens";
 
@@ -15,11 +16,13 @@ type Props = {
   isLetter: boolean;
   /** What Jumbo may bring up now. Null: nothing. */
   allowed: string | null;
+  /** When Jumbo brought it up. Later calls leave it out. */
+  told: string | null;
   onChange: () => void;
 };
 
 /** Lets Jumbo bring up one kept thing. For a letter, the user approves a short note first. */
-export function ForJumbo({ path, text, isLetter, allowed, onChange }: Props) {
+export function ForJumbo({ path, text, isLetter, allowed, told, onChange }: Props) {
   const words = useWords();
   const t = words.moment;
   const [note, setNote] = useState<string | null>(null);
@@ -68,7 +71,9 @@ export function ForJumbo({ path, text, isLetter, allowed, onChange }: Props) {
         />
         <span>
           {t.jumbo}
-          <span className={`block ${hint}`}>{t.jumboHint}</span>
+          <span className={`block ${hint}`}>
+            {allowed !== null && told ? t.told(dayAndMonth(new Date(told), words)) : t.jumboHint}
+          </span>
         </span>
       </label>
       {busy && isLetter && allowed === null && note === null && (

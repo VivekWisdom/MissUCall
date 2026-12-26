@@ -197,13 +197,14 @@ def test_jumbo_gets_only_what_the_user_allowed(monkeypatch):
 
     async def send(method, table, **request):
         sent.append((method, table, request["params"]))
-        return [{"for_jumbo": "The marigolds bloomed."}]
+        return [{"id": 7, "for_jumbo": "The marigolds bloomed."}]
 
     monkeypatch.setattr(store, "_send", send)
-    assert asyncio.run(store.for_jumbo(4)) == ["The marigolds bloomed."]
+    assert asyncio.run(store.for_jumbo(4)) == [store.Allowed(7, "The marigolds bloomed.")]
     [(method, table, params)] = sent
     assert (method, table) == ("GET", "moments")
-    assert (params["for_jumbo"], params["select"]) == ("not.is.null", "for_jumbo")
+    assert (params["for_jumbo"], params["select"]) == ("not.is.null", "id,for_jumbo")
+    assert params["told_at"] == "is.null"  # and never the same thing twice
     assert params["person_id"] == "eq.4"
 
     root = Path(missucall.__file__).parent
@@ -250,7 +251,9 @@ def test_allowing_touches_only_that_persons_thing(monkeypatch):
     monkeypatch.setattr(store, "_send", send)
     asyncio.run(store.let_jumbo(4, 7, None))
     where = {"id": "eq.7", "person_id": "eq.4"}
-    assert sent == [("PATCH", "moments", {"params": where, "json": {"for_jumbo": None}})]
+    assert sent == [
+        ("PATCH", "moments", {"params": where, "json": {"for_jumbo": None, "told_at": None}})
+    ]
 
 
 def test_a_draft_about_a_letter_is_only_a_draft(client, page, monkeypatch):  # noqa: F811

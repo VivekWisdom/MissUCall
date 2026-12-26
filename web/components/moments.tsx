@@ -19,6 +19,7 @@ type Moment = {
   created_at: string;
   is_letter: boolean;
   for_jumbo: string | null;
+  told_at: string | null;
 };
 type Props = { person: Person };
 
@@ -55,7 +56,7 @@ export function Moments({ person }: Props) {
         )}
         {kept && kept.length > 0 && (
           <ul className="flex flex-col divide-y divide-foreground/10">
-            {kept.map(({ id, text, created_at, is_letter, for_jumbo }) => (
+            {kept.map(({ id, text, created_at, is_letter, for_jumbo, told_at }) => (
               <li key={id}>
                 <details className="group">
                   <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 text-xl focus-visible:outline-4 focus-visible:outline-foreground [&::-webkit-details-marker]:hidden">
@@ -81,6 +82,7 @@ export function Moments({ person }: Props) {
                       text={text}
                       isLetter={is_letter}
                       allowed={for_jumbo}
+                      told={told_at}
                       onChange={reload}
                     />
                   )}

@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from collections.abc import Sequence
 from typing import NamedTuple
 
 import httpx
@@ -9,7 +10,7 @@ from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 from sarvamai.errors import TooManyRequestsError
 
-from ..core import decisions
+from ..core import companion, decisions
 from ..core.flow import Event, State
 from ..core.language import Language
 
@@ -17,6 +18,7 @@ logger = logging.getLogger("missucall.prism")
 
 MODEL = "sarvam-prism"
 TIMEOUT_SECONDS = 1.5
+TOLD_SECONDS = 8  # after the call
 RETRY_SECONDS = 0.3  # after a rate limit, for as long as the timeout allows
 OVERLAP_TIMEOUT_SECONDS = 0.5  # the companion is still talking over them while we wait
 
@@ -73,6 +75,18 @@ async def knows_user(
     questions = decisions.stranger_question(user)
     found = await ask_safely(TIMEOUT_SECONDS, sarvam, questions, turn(said, language, asked))
     return decisions.knows_user(found)
+
+
+async def which_were_told(
+    sarvam: AsyncSarvamAI, notes: Sequence[str], said: Sequence[str]
+) -> list[int]:
+    """Nobody is waiting on the line by now."""
+    seen = {f"note_{n}": note for n, note in enumerate(notes, 1)}
+    questions = companion.told_questions(len(notes))
+    found = await ask_safely(
+        TOLD_SECONDS, sarvam, questions, seen | {"assistant_said": "\n".join(said)}
+    )
+    return companion.were_told(len(notes), found)
 
 
 async def is_only_listening(sarvam: AsyncSarvamAI, said: str, language: Language) -> bool:

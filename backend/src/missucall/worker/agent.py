@@ -153,7 +153,7 @@ class Companion(Agent):
 
 class Call:
     def __init__(
-        self, ctx: JobContext, record: store.Call, memories: list, kept: list[str]
+        self, ctx: JobContext, record: store.Call, memories: list, kept: list[store.Allowed]
     ) -> None:
         self.ctx = ctx
         self.record = record
@@ -231,7 +231,7 @@ class Call:
             self.local_time(),
             self.person.relation,
             self.person.age_group,
-            () if self.took_back else self.kept,
+            () if self.took_back else [one.text for one in self.kept],
         )
 
     async def take_back(self, said: str) -> None:
@@ -528,11 +528,22 @@ class Call:
                 self.save(
                     lambda: store.finish_call(self.record.id, outcome, suggested_at=suggested)
                 )
+        await self.note_what_was_told()
         if chatted:
             await self.write_recap()
         self.talk.clear()
         if self.saves:
             await asyncio.wait(self.saves)
+
+    async def note_what_was_told(self) -> None:
+        """So that a later call doesn't tell it again."""
+        said = [turn.text for turn in self.talk if not turn.by_person]
+        if not self.kept or not said:
+            return
+        notes = [one.text for one in self.kept]
+        found = await prism.which_were_told(self.sarvam, notes, said)
+        if ids := [self.kept[at].id for at in found]:
+            self.save(lambda: store.told(self.person.id, ids))
 
     async def write_recap(self) -> None:
         if self.flow.keep_all:
@@ -544,7 +555,10 @@ class Call:
                 turns=self.talk,
                 now=self.local_time(),
                 language=self.language,
-                known=[*(memory.text for memory in self.memories), *self.kept],
+                known=[
+                    *(memory.text for memory in self.memories),
+                    *(one.text for one in self.kept),
+                ],
                 mood=self.mood_wanted and self.mood_told,
             )
             try:

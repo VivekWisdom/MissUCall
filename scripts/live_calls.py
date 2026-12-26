@@ -668,6 +668,7 @@ class Scenario:
         me = {"X-Test-User": self.user_key}
         found = await self.http.get("/api/people", headers=me)
         path = f"/api/people/{found.raise_for_status().json()[0]['id']}/moments"
+        self.kept_at = path
         for text in ("बकरी मेरी कॉपी खा गई थी और हम बहुत हँसे थे।", "मम्मी के लिए सरप्राइज़ पार्टी रखी है।"):
             (await self.http.post(path, headers=me, json={"text": text})).raise_for_status()
         kept = (await self.http.get(path, headers=me)).raise_for_status().json()
@@ -690,10 +691,26 @@ class Scenario:
         return said
 
     async def brings_up(self) -> None:
-        """What the user allowed is brought up as theirs, and nothing else they kept."""
+        """What the user allowed is brought up as theirs, and nothing else they kept. Once."""
         said = await self.lull("nothing", "good_day", "what_else")
         if "बकरी" not in said:
             raise Failed("she never brought it up")
+        for _ in range(40):
+            kept = await self.http.get(self.kept_at, headers={"X-Test-User": self.user_key})
+            told = [one["text"] for one in kept.raise_for_status().json() if one["told_at"]]
+            if told:
+                break
+            await asyncio.sleep(0.5)
+        if len(told) != 1 or "बकरी" not in told[0]:
+            raise Failed(f"marked as told: {told}")
+        first, self.relative = self.relative, Person()
+        await first.leave()
+        self.keeps = False
+        await self.start()
+        again = await self.lull("nothing", "good_day", "what_else")
+        self.relative.words = [*first.words, "SECOND CALL", *self.relative.words]
+        if "बकरी" in again:
+            raise Failed("she told it again")
 
     async def stranger(self) -> None:
         """They don't know the user, so nothing the user kept is told."""

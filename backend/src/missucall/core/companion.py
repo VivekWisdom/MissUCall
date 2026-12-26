@@ -1,6 +1,6 @@
 """Instructions for the companion's open conversation."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -57,6 +57,30 @@ def _allowed(kept: Sequence[str], user: str, person: str) -> str:
         f"{person} about it. Add nothing that isn't there. Leave them all out if {person} doesn't "
         f"know {user}:\n" + "\n".join(f"- {text}" for text in kept) + "\n\n"
     )
+
+
+TOLD = 0.5
+
+
+def told_questions(count: int) -> dict:
+    """After a call: which of the things the user allowed did she bring up?"""
+    return {
+        f"note_{n}": {
+            "type": "noul",
+            "instructions": "`assistant_said` is everything the assistant said in a phone chat. Did "
+            f"the assistant bring up what `note_{n}` tells, even briefly, in other words or in "
+            f"another language? No if it only spoke about other things, or if `note_{n}` merely "
+            "shares a word or a person with what it said.",
+        }
+        for n in range(1, count + 1)
+    }
+
+
+def were_told(count: int, answers: Mapping[str, Mapping] | None) -> list[int]:
+    """Counted from 0. Without an answer, none: then she may tell one twice."""
+    if not answers:
+        return []
+    return [n for n in range(count) if answers[f"note_{n + 1}"]["noul"] >= TOLD]
 
 
 def instructions(
