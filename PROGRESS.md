@@ -7,6 +7,11 @@
 **Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, with M14 outgoing phone calls, M6 contacts, M20 on iPhone, and the smaller M24 (how numbers sound), M25 (a "Miss U" page) and M26 (a memory card).
 
 ## 26 December
+- **Three fixes for the phone line, not online yet.** They came from the first calls by a real person on the list.
+  - Two of three calls were treated as a stranger's. Our server on Vercel took more than 5 seconds to wake up, because it installed the voice worker's packages each time. They are out of it now: 409 MB became 38 MB. The time to wake up still has to be measured online.
+  - Today said nothing about calls from people on the list. It now shows "They rang you" with the notes.
+  - Jumbo talked too much, repeated messages, asked when to call back, and went on after "okay, bye". Its instructions and greeting are much shorter. In text chats at Sarvam it now hangs up after a goodbye, and still answers an emergency with 112 first. Not yet tried in a spoken call.
+- The texts in ten Indian languages are in a spreadsheet for fluent speakers to check. It isn't in git.
 - **M10 is online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
 - On the public link, a call that joined (Gujarati), a stop request (Odia) and an emergency (Tamil) all worked.
 - **Bug found while checking, and fixed:** Chrome has no Odia dates and showed English ones.
