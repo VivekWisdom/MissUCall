@@ -8,10 +8,12 @@ import { hint, primary, quiet } from "@/lib/ui";
 import app from "../../../app.config.json";
 import { Hello } from "./hello";
 import { Joys } from "./joys";
+import { Promises } from "./promises";
+import { Story } from "./story";
 import { Held } from "./string-phone";
 import { TryACall } from "./try-a-call";
 import { Watch } from "./watch";
-import { callLanguages, NOT_YET, PROMISES, SARVAM } from "./words";
+import { LANGUAGES, PLACES, TOOLS } from "./words";
 
 const wide = "mx-auto w-full max-w-6xl px-6 md:px-12";
 const tan = "text-[#e0ab74]"; // the same cup on green, where the brown would sink in
@@ -45,45 +47,12 @@ function Way({ inside }: { inside?: boolean }) {
   );
 }
 
-/** A long list that opens with a tap. Search in the page still finds what is inside. */
-function Fold({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
-  return (
-    <details className="group border-t-2 border-foreground/15 last:border-b-2">
-      <summary className="flex min-h-18 cursor-pointer list-none items-center justify-between gap-4 py-3 text-2xl font-semibold focus-visible:outline-4 focus-visible:outline-foreground md:text-3xl [&::-webkit-details-marker]:hidden">
-        {title}
-        <span
-          aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f2b134] text-3xl leading-none transition-transform group-open:rotate-45"
-        >
-          +
-        </span>
-      </summary>
-      <div className="pb-8">
-        {note && <p className="pb-4 text-xl text-muted">{note}</p>}
-        {children}
-      </div>
-    </details>
-  );
-}
-
-function Lines({ items }: { items: [string, string][] }) {
-  return (
-    <ul className="flex flex-col divide-y divide-foreground/15 border-y border-foreground/15">
-      {items.map(([strong, rest]) => (
-        <li key={strong} className="py-4 text-xl">
-          <b className="font-semibold">{strong}</b> <span className="text-muted">{rest}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** The whole story, for someone with no space yet. `inside` is for someone who has one. */
 export function Landing({ inside }: { inside?: boolean }) {
   return (
     <main className="overflow-x-clip">
       <header className="mx-auto max-w-7xl px-6 py-4 md:px-10 md:py-5">
-        <OpeningWordmark className="h-15 md:mx-auto md:h-21" />
+        <OpeningWordmark className="mx-auto h-15 md:h-21" />
       </header>
       <div className="pull">
         <div className="on-green pt-6 md:pt-8">
@@ -101,9 +70,8 @@ export function Landing({ inside }: { inside?: boolean }) {
         </div>
         <section className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-8 pb-16 text-center md:pt-10 md:pb-24">
           <p className="text-xl text-balance md:text-2xl">
-            Send someone you love a call link. When they open it, an AI says hello for you. If you’re
-            both free, it connects you and leaves. If you’re busy, an AI called {app.name} keeps them
-            company and tells you how they are.
+            Send someone you love a call link, and an AI says hello for you. If you’re both free, it
+            connects you and leaves. If you’re busy, it keeps them company and tells you how they are.
           </p>
           <div className="mt-7 flex w-full max-w-md flex-col gap-4">
             <Way inside={inside} />
@@ -113,20 +81,22 @@ export function Landing({ inside }: { inside?: boolean }) {
               </div>
             )}
             <p className={hint}>
-              {!inside && "You don’t need to sign in. You get a private space for three days, kept with a cookie. "}
-              In a practice call you play both sides, so nobody is really called. Calls are in{" "}
-              {callLanguages}. Most of them are new.
+              {!inside && "No sign-in needed: you get a private space for three days, kept with a cookie. "}
+              In a practice call you play both sides, so nobody is really called.
             </p>
+            <p className="text-lg font-semibold text-balance">On the web and Android. iPhone very soon.</p>
           </div>
           <PoweredBy />
         </section>
       </div>
 
+      <Story />
+
       <TryACall />
 
       {SHOW_FILM && (
         <section className={`${wide} flex flex-col gap-6 pt-16 md:gap-8 md:pt-24`}>
-          <h2 className="text-4xl leading-tight font-semibold tracking-tight md:text-5xl">
+          <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl">
             See it for real
           </h2>
           <Watch />
@@ -139,38 +109,43 @@ export function Landing({ inside }: { inside?: boolean }) {
 
       <Joys />
 
-      <section className={`${wide} flex flex-col gap-10 pb-16 md:pb-24`}>
-        <h2 className="text-4xl leading-tight font-semibold tracking-tight md:text-5xl">
-          Good to know
+      <section className="bg-[#f2b134]">
+        <div className={`${wide} py-14 md:py-20`}>
+          <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl">
+            They only need a browser
+          </h2>
+          <ul className="mt-8 grid gap-8 md:grid-cols-3">
+            {PLACES.map(([where, when, how]) => (
+              <li key={where} className="flex flex-col gap-1 border-t-4 border-foreground pt-4">
+                <h3 className="text-3xl font-semibold">{where}</h3>
+                <p className="text-xl font-semibold">{when}</p>
+                <p className="text-lg">{how}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <Promises />
+
+      <section className={`${wide} py-16 md:py-24`}>
+        <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance md:text-5xl">
+          Built with Sarvam
         </h2>
-        <ul className="grid gap-8 md:grid-cols-3">
-          {PROMISES.slice(0, 3).map(([strong, rest]) => (
-            <li key={strong} className="border-l-4 border-accent pl-5 text-xl">
-              <b className="font-semibold">{strong}</b> <span className="text-muted">{rest}</span>
+        <p className="mt-3 text-xl text-muted">
+          Every AI model in it runs at Sarvam. Calls work in {LANGUAGES} languages.
+        </p>
+        <ul className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+          {TOOLS.map(([name, job]) => (
+            <li
+              key={name}
+              className="flex flex-col gap-1 rounded-2xl bg-white p-4 last:bg-accent last:text-white md:p-5"
+            >
+              <h3 className="text-xl leading-tight font-semibold">{name}</h3>
+              <p className="text-lg leading-snug opacity-80">{job}</p>
             </li>
           ))}
         </ul>
-        <p className="rounded-3xl bg-[#f2b134] p-6 text-xl md:p-8 md:text-2xl">
-          <b className="font-semibold">They only need a browser.</b> No app and no account. You
-          send the link the way you normally message them, and it works for an hour.
-        </p>
-        <div>
-          <Fold
-            title="More promises"
-            note="These are rules in the code, with tests. They aren’t just instructions to an AI."
-          >
-            <Lines items={PROMISES.slice(3)} />
-          </Fold>
-          <Fold title="What doesn’t work yet">
-            <Lines items={NOT_YET} />
-          </Fold>
-          <Fold
-            title="What each Sarvam model does"
-            note="Every AI model in the app runs at Sarvam, and all but one are its own. They supply the answers, and plain code decides each move in the call."
-          >
-            <Lines items={SARVAM} />
-          </Fold>
-        </div>
       </section>
 
       <section className="on-green pt-14 md:pt-20">
