@@ -5,7 +5,7 @@ title: Elefonto
 abstract: "An app that gets people talking to family and friends. It opens the call in the user's cloned voice, connects both people if they are free, and otherwise an AI companion chats and sends a recap."
 authors:
   - name: Artigence
-repository-code: "https://github.com/VivekWisdom/MissUCall"
-url: "https://missucall.vercel.app"
+repository-code: "https://github.com/VivekWisdom/Elefonto"
+url: "https://www.elefonto.com"
 license: MIT
 date-released: "2026-12-25"

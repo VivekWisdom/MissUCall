@@ -6,7 +6,7 @@ You send someone you love a call link. When they open it, an AI says hello first
 
 Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 
-**Try it:** https://missucall.vercel.app. You don't need to sign in: your space is private to your browser and is deleted after three days. Sign in with Google to keep it and open it on your other devices. A practice person is included, so you can play both sides.
+**Try it:** https://www.elefonto.com. You don't need to sign in: your space is private to your browser and is deleted after three days. Sign in with Google to keep it and open it on your other devices. A practice person is included, so you can play both sides.
 
 ## A call, step by step
 

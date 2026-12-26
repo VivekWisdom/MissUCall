@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** M0 to M5, M7 to M12, M16 to M19, M21 to M23, M29, and the web and server parts of M27, M30, M31 and M33 are online at https://missucall.vercel.app and https://www.elefonto.com, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
+**Now:** M0 to M5, M7 to M12, M16 to M19, M21 to M23, M29, and the web and server parts of M27, M30, M31 and M33 are online at https://www.elefonto.com, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
 **Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
 
@@ -9,7 +9,8 @@
 ## 27 December
 - **New name and logo, on the branch `elefonto`: not online.** The app and the AI in it are both called Elefonto. The name has a red thread from the first o to the last. The elephant is new too: its amber trunk is part of it and holds a phone receiver. The icons, the call screens and the phone app's code show the same one. Checked in a browser at 360 px and wide, on a made-up database and with the calls faked. Not seen on a phone: the Android app needs a new build for its icon and call screens.
   - The film on the landing page is the old one. It still shows the old elephant and the name MissUCall, and closes with "Miss U? Call.". The AI in it is heard, and named in the captions, as Jumbo. The closing text is changed in `scripts/video/edit.py`, but the film hasn't been made again. Before that, move the name up in `scripts/video/stage.js`: it is taller now and would touch the line under it.
-- **https://www.elefonto.com shows the same app.** `elefonto.com` leads there, and Supabase accepts both for signing in with Google. A space is kept per address, unless the user signs in. Not proven: a real sign-in there. The phone line, notifications and the Android app still use missucall.vercel.app.
+  - `https://www.elefonto.com` is the main address, kept as `site` in `app.config.json`. Links people send keep the address they are on. The Android app from 0.3.0 opens the main address: a phone paired before goes on ringing, but its owner has to sign in again, and a space that was never kept with Google stays behind at the old address. Not built yet, and never tried on a phone.
+- **https://www.elefonto.com shows the same app.** `elefonto.com` leads there, and Supabase accepts both for signing in with Google. A space is kept per address, unless the user signs in. Not proven: a real sign-in there. `https://missucall.vercel.app` stays as a second address of the same site, for links already sent and the Android app that is installed (0.2.0).
 - **Week plan, second version: online since 27 December, and its agent is on.** No change to the database. Tried once in the live version as a new visitor with a made-up family: a plan, "Kavya is travelling till Thursday, and Papa prefers evenings", using it, and the calendar. Both changes were right, the agent took 7.8 seconds, its session at Sarvam was gone afterwards, and the server's logs didn't have the sentence.
   - A day's limit for changes in one's own words: 5 for each visitor and 20 for all of them together. An answer to the agent's question counts as one more. After that the buttons still work.
   - To switch the agent off for one version, deploy it with `vercel deploy --prod -e PLAN_AGENT_ID=`. To keep it off, remove `PLAN_AGENT_ID` from Vercel's settings and deploy again.
