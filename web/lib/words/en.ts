@@ -424,6 +424,15 @@ export const en = {
     hint: "The link works for an hour. They have nothing to install.",
   },
 
+  /** An invitation to the app for the person's phone. They agree in the app, not here. */
+  phoneApp: {
+    title: "Make their phone ring",
+    about:
+      "If they have our app, their phone rings when you call. They have to agree in the app first. Without the app, call links work as before.",
+    make: "Make an app link",
+    hint: "The link works once, within 24 hours. A new link replaces the last one.",
+  },
+
   /** Times and days in words. The clock itself and the dates come from `lib/times.ts`. */
   times: {
     today: "today",

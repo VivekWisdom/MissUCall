@@ -7,7 +7,7 @@ import pytest
 
 from missucall.core import rules
 from missucall.core.language import Language
-from missucall.core.rules import Person, Refusal, why_not_call
+from missucall.core.rules import Person, Refusal, may_ring, why_not_call
 
 INDIA = ZoneInfo("Asia/Kolkata")
 NOON = datetime(2026, 12, 25, 12, 0, tzinfo=INDIA)
@@ -92,3 +92,22 @@ def test_nobody_is_called_in_a_language_that_is_switched_off(monkeypatch, practi
     monkeypatch.setattr(rules, "OFFERED", (Language.HINDI, Language.ENGLISH))
     assert why_not_call(bengali, NOON) is Refusal.LANGUAGE_OFF
     assert why_not_call(person(), NOON) is None
+
+
+@pytest.mark.parametrize("practice", [True, False])
+@pytest.mark.parametrize(
+    ("change", "hour", "allowed"),
+    [
+        ({}, 12, True),
+        ({}, 9, True),
+        ({}, 8, False),
+        ({}, 20, False),
+        ({"stopped_at": "2026-12-02T10:00:00+00:00"}, 12, False),
+        ({"consent_at": None}, 12, False),
+    ],
+)
+def test_a_phone_rings_only_with_consent_and_in_the_day_whoever_it_is(
+    practice, change, hour, allowed
+):
+    """Anyone's phone can be paired with the practice person, so the rules can't skip it."""
+    assert may_ring(person(is_practice=practice, **change), NOON.replace(hour=hour)) is allowed

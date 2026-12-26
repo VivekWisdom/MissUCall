@@ -707,7 +707,12 @@ def visitors(client, monkeypatch, writes, sarvam):
     async def forget_old_sessions():
         kept["swept"] = True
 
-    for fake in (find_user, new_user, add_samples, use, expired_users, forget_old_sessions):
+    async def forget_old_invites():
+        kept["invites_swept"] = True
+
+    for fake in (find_user, new_user, add_samples, use, expired_users):
+        monkeypatch.setattr(store, fake.__name__, fake)
+    for fake in (forget_old_sessions, forget_old_invites):
         monkeypatch.setattr(store, fake.__name__, fake)
     return kept
 
@@ -828,6 +833,7 @@ def test_cleaning_up_deletes_expired_spaces_and_their_voices(visitors, sarvam, w
     timer = {"Authorization": "Bearer secret"}
     assert browser().get("/api/clean-up", headers=timer).json() == {"deleted": 1}
     assert sarvam["forgotten"] == ["svc-warm"]
+    assert visitors["invites_swept"]
     assert writes[-1] == ("forget_user", (1,), {})
     sarvam["forget_fails"] = True  # Sarvam is down: keep the space, so its voice isn't lost
     assert browser().get("/api/clean-up", headers=timer).json() == {"deleted": 0}

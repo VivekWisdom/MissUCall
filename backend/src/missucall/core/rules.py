@@ -1,6 +1,6 @@
 """Who may be called, and when. No network here."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from zoneinfo import ZoneInfo
@@ -71,3 +71,9 @@ def why_not_call(person: Person, now: datetime) -> Refusal | None:
     if not in_calling_hours(person, now):
         return Refusal.OUTSIDE_HOURS
     return None
+
+
+def may_ring(person: Person, now: datetime) -> bool:
+    """Whether their own phone may ring. Any phone can be paired, also for the practice person, so
+    consent and calling hours count for everyone here."""
+    return why_not_call(replace(person, is_practice=False), now) is None

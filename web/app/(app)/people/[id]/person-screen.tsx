@@ -17,6 +17,7 @@ import { lastTalked, type Person, relationInside } from "@/lib/people";
 import { dayAndMonth } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../person-form";
+import { AppInvite } from "./app-invite";
 import { type BetterTime, TheirTimes } from "./their-times";
 
 type Detail = Person & {
@@ -141,6 +142,8 @@ export function PersonScreen({ id }: { id: string }) {
           }
         />
       )}
+
+      {!person.stopped && <AppInvite person={person} />}
 
       {person.trend.length > 0 && (
         <section className="flex flex-col gap-1">

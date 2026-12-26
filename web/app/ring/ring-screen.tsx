@@ -20,6 +20,7 @@ import { htmlLang, langOf } from "@/lib/languages";
 import type { LogoState } from "@/lib/logo-motion";
 import { type Me, openingFor, type Person, type Refusal, type Style } from "@/lib/people";
 import { questionFor } from "@/lib/questions";
+import { messageWithLink } from "@/lib/to-them";
 import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
 import { chip, danger, label, primary, quiet, secondary } from "@/lib/ui";
 import type { Words } from "@/lib/words";
@@ -485,10 +486,10 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
         {call && status.state === "waiting" && !person.is_practice && (
           <SendLink
             key={call.id}
-            person={call.person}
+            message={messageWithLink(call.language, call.person, Boolean(style))}
             language={call.language}
             link={link}
-            cloned={Boolean(style)}
+            note={words.linkMessage.hint}
             onSent={() => setSent(true)}
           />
         )}
