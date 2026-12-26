@@ -233,17 +233,17 @@ def test_asked_who_it_is_the_ai_denies_being_the_user_or_human(language, not_the
 @pytest.mark.parametrize(
     ("language", "number", "digits"),
     [
-        (Language.HINDI, "एक सौ बारह", "एक, एक, दो"),
+        (Language.HINDI, "एक एक दो", "एक, एक, दो"),
         (Language.ENGLISH, "one one two", "One, one, two"),
-        (Language.BENGALI, "একশো বারো", "এক, এক, দুই"),
-        (Language.TAMIL, "நூற்றி பன்னிரண்டு", "ஒன்று, ஒன்று, இரண்டு"),
-        (Language.TELUGU, "నూట పన్నెండు", "ఒకటి, ఒకటి, రెండు"),
-        (Language.KANNADA, "ನೂರ ಹನ್ನೆರಡ", "ಒಂದು, ಒಂದು, ಎರಡು"),
-        (Language.MALAYALAM, "നൂറ്റിപ്പന്ത്രണ്ട", "ഒന്ന്, ഒന്ന്, രണ്ട്"),
-        (Language.MARATHI, "एकशे बारा", "एक, एक, दोन"),
-        (Language.GUJARATI, "એકસો બાર", "એક, એક, બે"),
-        (Language.PUNJABI, "ਇੱਕ ਸੌ ਬਾਰਾਂ", "ਇੱਕ, ਇੱਕ, ਦੋ"),
-        (Language.ODIA, "ଶହେ ବାର", "ଏକ, ଏକ, ଦୁଇ"),
+        (Language.BENGALI, "এক এক দুই", "এক, এক, দুই"),
+        (Language.TAMIL, "ஒன்று ஒன்று இரண்டு", "ஒன்று, ஒன்று, இரண்டு"),
+        (Language.TELUGU, "ఒకటి ఒకటి రెండు", "ఒకటి, ఒకటి, రెండు"),
+        (Language.KANNADA, "ಒಂದು ಒಂದು ಎರಡ", "ಒಂದು, ಒಂದು, ಎರಡು"),
+        (Language.MALAYALAM, "ഒന്ന് ഒന്ന് രണ്ട", "ഒന്ന്, ഒന്ന്, രണ്ട്"),
+        (Language.MARATHI, "एक एक दोन", "एक, एक, दोन"),
+        (Language.GUJARATI, "એક એક બે", "એક, એક, બે"),
+        (Language.PUNJABI, "ਇੱਕ ਇੱਕ ਦੋ", "ਇੱਕ, ਇੱਕ, ਦੋ"),
+        (Language.ODIA, "ଏକ ଏକ ଦୁଇ", "ଏକ, ଏକ, ଦୁଇ"),
     ],
 )
 def test_emergency_line_gives_the_number(language, number, digits):
@@ -283,7 +283,7 @@ def test_instructions_carry_the_safety_rules(language):
         ),
         (
             Language.BENGALI,
-            ("আমাদের কথাগুলো", "আমি রোহন-কে জানাব", "জানাতে না চাইলে, আমাকে শুধু বলে দেবেন"),
+            ("আমাদের কথাগুলো", "আমি রোহন-কে জানাব", "জানাতে না চাইলে, শুধু বলে দেবেন"),
             "মন কেমন মনে হয়",
         ),
         (
