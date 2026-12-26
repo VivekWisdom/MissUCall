@@ -41,7 +41,7 @@ export function PeopleScreen() {
               <span className="text-2xl font-semibold">{person.name}</span>
               <span className={hint}>{about(person, t)}</span>
               {standing(person, t) && (
-                <span className="text-lg text-accent">{standing(person, t)}</span>
+                <span className={`text-lg ${person.may_have_stopped ? "text-danger" : "text-accent"}`}>{standing(person, t)}</span>
               )}
             </Link>
           </li>

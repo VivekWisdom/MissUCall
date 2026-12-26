@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { api, useLoad } from "@/lib/api";
 import { dayNames, ownZone } from "@/lib/times";
-import { field, heading, hint, primary, secondary } from "@/lib/ui";
+import { field, hint, primary, secondary } from "@/lib/ui";
+import { Fold } from "./fold";
 import { LoadFailed } from "./load-failed";
 import { Loading } from "./loading";
 import { useWords } from "./screens";
@@ -187,17 +188,11 @@ function Help({ start }: { start: boolean }) {
 /** For Settings: closed, because seven days would push everything else off the screen. */
 export function OwnHoursSettings() {
   const t = useWords().account;
-  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
   return (
-    <details
-      className="rounded-2xl border-2 border-foreground/20 px-3 py-4"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className={`${heading} cursor-pointer`}>{t.hours}</summary>
-      <div className="flex flex-col gap-5 pt-4">
-        <p className={hint}>{t.hoursAbout}</p>
-        {open && <OwnHours />}
-      </div>
-    </details>
+    <Fold title={t.hours} onOpen={() => setOpened(true)}>
+      <p className={hint}>{t.hoursAbout}</p>
+      {opened && <OwnHours />}
+    </Fold>
   );
 }

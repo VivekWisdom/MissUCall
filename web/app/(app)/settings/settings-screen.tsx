@@ -42,7 +42,11 @@ export function SettingsScreen() {
 
       <KeepSpace me={me} />
 
-      <Page href="/voice" name={words.voice.title} about={words.voice.about} />
+      <Page
+        href="/voice"
+        name={words.voice.title}
+        about={me.can_send_messages ? words.family.voiceAbout : words.voice.about}
+      />
 
       {me.sees_numbers && (
         <Page href="/numbers" name={words.numbers.title} about={words.numbers.open} />

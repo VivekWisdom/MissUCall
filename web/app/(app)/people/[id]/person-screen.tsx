@@ -154,8 +154,6 @@ export function PersonScreen({ id }: { id: string }) {
         )}
       </div>
 
-      <VoiceMessage person={person} />
-
       {newest && (
         <section className="flex flex-col gap-3">
           <h2 className={heading}>
@@ -168,6 +166,8 @@ export function PersonScreen({ id }: { id: string }) {
       )}
 
       <div>
+        <VoiceMessage person={person} />
+
         <Thread
           person={person}
           version={`${person.days_since} ${changes}`}

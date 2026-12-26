@@ -10,8 +10,9 @@ import { htmlLang, langOf } from "@/lib/languages";
 import type { Me, Person } from "@/lib/people";
 import { dayAndMonth } from "@/lib/times";
 import { MESSAGE_PAGE } from "@/lib/to-them";
-import { card, field, heading, hint, label, primary, quiet, secondary } from "@/lib/ui";
+import { field, hint, label, primary, quiet, secondary } from "@/lib/ui";
 import type { Words } from "@/lib/words";
+import { Fold } from "./fold";
 import { Record } from "./record";
 import { useWords } from "./screens";
 
@@ -54,8 +55,8 @@ function Section({ person, hasVoice }: Props & { hasVoice: boolean }) {
   // Nothing more goes to someone who can't be called. What they answered stays.
   if (person.cannot_ring && !sent?.length) return null;
   return (
-    <section className={`${card} flex flex-col gap-4`}>
-      <h2 className={heading}>{t.sayTitle}</h2>
+    // Open by itself once they answered: an answer may ask for help.
+    <Fold title={t.sayTitle} open={sent?.some((one) => one.answer || one.urgent)}>
       {!person.cannot_ring &&
         (hasVoice ? (
           <Compose person={person} onSent={reload} />
@@ -68,7 +69,7 @@ function Section({ person, hasVoice }: Props & { hasVoice: boolean }) {
           </>
         ))}
       {sent && sent.length > 0 && <SentOnes sent={sent} path={path} onChange={reload} />}
-    </section>
+    </Fold>
   );
 }
 
