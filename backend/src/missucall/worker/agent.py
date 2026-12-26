@@ -24,7 +24,7 @@ from livekit.agents import (
 from livekit.agents.utils.audio import audio_frames_from_file
 from livekit.plugins import sarvam
 
-from .. import notify, store
+from .. import faults, notify, store
 from ..config import agent_name
 from ..core import age, companion, interpreter, limits, lines
 from ..core.flow import Event, Flow, Line, Move, Outcome, State
@@ -479,6 +479,7 @@ class Call:
             reading = await prism.understand(
                 self.sarvam, State.TRANSLATING, said, "", self.language
             )
+            self.keep_stop(reading)
             if reading.event in (Event.STOP, Event.EMERGENCY):
                 self.dispatch(reading.event)
             return True
@@ -572,6 +573,12 @@ class Call:
         task.add_done_callback(self.saves.discard)
         return task
 
+    def count(self, fault: faults.Fault) -> None:
+        """In the background: writing the recap can't wait for it."""
+        task = asyncio.create_task(faults.note(fault))
+        self.saves.add(task)
+        task.add_done_callback(self.saves.discard)
+
     def save(self, write: Callable[[], Awaitable[None]]) -> asyncio.Task[bool]:
         """Save in the background, trying again if the database doesn't answer."""
 
@@ -584,6 +591,7 @@ class Call:
                     logger.warning("save failed, attempt %d (%s)", attempt + 1, error)
                     await asyncio.sleep(2**attempt / 2)
             logger.error("gave up on a save")
+            await faults.note(faults.Fault.SAVE)
             return False
 
         task = asyncio.create_task(attempts())
@@ -600,6 +608,8 @@ class Call:
         if self.note:
             values["better_time"] = self.note
         await self.save(lambda: store.finish_call(self.record.id, outcome, **values))
+        if outcome is Outcome.FAILED:
+            self.count(faults.Fault.CALL)
         if outcome is Outcome.CONNECTED:
             self.save(lambda: store.they_talked(self.person.id))
         if self.note:
@@ -653,6 +663,7 @@ class Call:
                 found = await recap.write(self.sarvam, talk)
             except recap.RecapError:
                 self.save(lambda: store.recap_failed(self.record.id))
+                self.count(faults.Fault.RECAP)
                 return
         # Two saves, so that trying one again can't store the notes twice.
         if await self.save(lambda: store.save_notes(self.record, found)):
@@ -722,11 +733,13 @@ class Call:
         started = time.perf_counter()
         if state in CHATTING:
             self.talk.append(recap.Turn(True, said.strip()))
-        (event, unfinished, refuses_mood), _ = await asyncio.gather(
+        reading, _ = await asyncio.gather(
             prism.understand(self.sarvam, state, said, self.last_said, self.language),
             self.take_back(said),
         )
+        event, unfinished, refuses_mood, _ = reading
         logger.info("Prism %.2f s in %s: %s", time.perf_counter() - started, state, event)
+        self.keep_stop(reading)
         if refuses_mood and self.mood_wanted:
             self.mood_wanted = False
             self.save(lambda: store.refuse_mood(self.person.id))
@@ -748,6 +761,12 @@ class Call:
             self.owe_reply(self.waits.mid_sentence)
             return True
         return False
+
+    def keep_stop(self, reading: prism.Reading) -> None:
+        """ "Stop calling me" in the same breath as an emergency. Only the emergency decides what the
+        AI does next, but no later call may come from us."""
+        if reading.stops and reading.event is Event.EMERGENCY:
+            self.save(lambda: store.stop_calls(self.person.id))
 
     def owe_reply(self, quiet_for: float) -> None:
         """Answer once nobody has spoken for a moment, unless another turn arrives first."""

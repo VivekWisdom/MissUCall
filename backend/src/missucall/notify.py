@@ -24,6 +24,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from . import store
+from .config import app_name
 from .core.rules import Person
 from .logs import quiet_http
 
@@ -52,6 +53,7 @@ class Kind(StrEnum):
     CHATTED = "chatted"  # the user rang, and Jumbo kept them company
     ASKED = "asked"  # they were busy and named a better time
     TEST = "test"
+    BROKEN = "broken"  # only for the owner; see faults.py
 
 
 @dataclass(frozen=True)
@@ -62,11 +64,12 @@ class Note:
 
     def payload(self, language: str) -> bytes:
         """Everything a browser is told."""
+        about_us = self.kind is Kind.BROKEN
         found = {
             "kind": self.kind,
-            "name": self.person.name if self.person else None,
+            "name": app_name() if about_us else self.person.name if self.person else None,
             "language": language,
-            "open": f"/people/{self.person.id}" if self.person else "/",
+            "open": f"/people/{self.person.id}" if self.person else "/numbers" if about_us else "/",
             # An emergency stays, whatever else comes about the same call.
             "tag": f"{self.call_id}{self.kind}" if self.kind is Kind.EMERGENCY else self.call_id,
         }
@@ -143,11 +146,11 @@ def lock(
     return head + AESGCM(key).encrypt(nonce, text + b"\x02", None)
 
 
-async def _send(http: httpx.AsyncClient, browser: store.Browser, body: bytes) -> bool:
-    """Whether the service took it. A browser that no longer wants any is forgotten."""
+async def _send(http: httpx.AsyncClient, browser: store.Browser, body: bytes) -> bool | None:
+    """Whether the service took it. None for a browser that no longer wants any: it is forgotten."""
     key = _key()
     if key is None or not is_service(browser.endpoint):
-        return False
+        return None
     parts = urlsplit(browser.endpoint)
     claims = {
         "aud": f"{parts.scheme}://{parts.netloc}",
@@ -177,7 +180,7 @@ async def _send(http: httpx.AsyncClient, browser: store.Browser, body: bytes) ->
             )
         if response.status_code in (404, 410):
             await store.forget_browser(browser.user_id, browser.endpoint)
-            return False
+            return None
     except Exception as error:  # noqa: BLE001  a notification must never break what it is about
         logger.warning("a notification failed (%s)", type(error).__name__)
         return False
@@ -186,16 +189,26 @@ async def _send(http: httpx.AsyncClient, browser: store.Browser, body: bytes) ->
     return response.is_success
 
 
-async def tell(user: store.User, note: Note, *, only: str | None = None) -> bool:
-    """Tell all of the user's browsers, or one. Whether at least one was reached. Never raises."""
+async def send(user: store.User, note: Note, *, only: str | None = None) -> list[bool | None]:
+    """One answer for each of the user's browsers, or for one. Never raises."""
     if public_key() is None:
-        return False
+        return []
     try:
         browsers = await store.browsers_of(user.id)
     except store.StoreError as error:
         logger.warning("no notification without the database (%s)", type(error).__name__)
-        return False
+        return []
     body = note.payload(user.language)
     wanted = [each for each in browsers if only in (None, each.endpoint)]
     async with httpx.AsyncClient(timeout=ANSWERS_WITHIN, follow_redirects=False) as http:
-        return any(await asyncio.gather(*(_send(http, each, body) for each in wanted)))
+        return list(await asyncio.gather(*(_send(http, each, body) for each in wanted)))
+
+
+async def tell(user: store.User, note: Note, *, only: str | None = None) -> bool:
+    """Tell all of the user's browsers, or one. Whether at least one was reached. Never raises."""
+    from . import faults  # it uses this file
+
+    answers = await send(user, note, only=only)
+    if failed := answers.count(False):
+        await faults.note(faults.Fault.NOTIFICATION, failed)
+    return any(answers)

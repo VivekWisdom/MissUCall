@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from zoneinfo import ZoneInfo
 
-from . import notify, store
+from . import faults, notify, store
 from .core import decisions, incoming
 from .core.flow import Event, Outcome, State
 from .core.incoming import Finished
@@ -88,6 +88,7 @@ async def take(call: Finished, user: store.User, person: Person | None) -> None:
             await (store.recap_failed if person else store.other_failed)(call.id)
         except store.StoreError:
             logger.error("and it couldn't be marked either")
+        await faults.note(faults.Fault.RECAP)
     if kind:
         await notify.tell(user, notify.Note(kind, person, str(call.id)))
 

@@ -20,7 +20,8 @@ export function Nav() {
           const here =
             href === "/"
               ? path === "/"
-              : path.startsWith(href) || (href === "/settings" && path === "/voice");
+              : path.startsWith(href) ||
+                (href === "/settings" && (path === "/voice" || path === "/numbers"));
           return (
             <li key={href} className="flex-1">
               <Link

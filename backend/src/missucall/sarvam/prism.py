@@ -27,6 +27,7 @@ class Reading(NamedTuple):
     event: Event | None
     unfinished: bool = False  # they paused in the middle of a sentence
     refuses_mood: bool = False  # they don't want the user told about their mood
+    stops: bool = False  # also when the event is an emergency, which comes first
 
 
 async def ask(sarvam: AsyncSarvamAI, questions: dict, state: dict[str, str]) -> dict:
@@ -66,6 +67,7 @@ async def understand(
         decisions.read(state, found, language, said),
         decisions.is_unfinished(found),
         decisions.refuses_mood(found),
+        decisions.asks_to_stop(state, found, language, said),
     )
 
 

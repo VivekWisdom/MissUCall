@@ -849,4 +849,43 @@ export const en = {
     paper: "This looks like a medical, bank or identity paper, so the app won’t keep it.",
     failed: "That didn’t work. Please try again.",
   },
+
+  /** Only the owner sees these. */
+  numbers: {
+    title: "How it’s going",
+    about:
+      "Only you see this page. It has counts, and nothing about anyone. Spaces that were deleted are no longer counted.",
+    open: "How calls ended, and what went wrong.",
+    days: (days: number) => `The last ${days} days`,
+    talked: (talked: number, answered: number) =>
+      `In ${talked} of ${answered} calls, the two people really talked.`,
+    answered: "Only calls that somebody answered are counted.",
+    none: "Nobody answered a call in these days.",
+    ended: "How the calls ended",
+    practice: "Practice calls",
+    rang: (calls: number) => `Calls that Jumbo answered on the phone number: ${calls}`,
+    outcomes: {
+      connected: "The two talked",
+      companion: "A chat with Jumbo",
+      busy: "They were busy",
+      missed: "They were free, but the two didn’t talk",
+      wrong_person: "Someone else answered",
+      stopped: "They asked for calls to stop",
+      emergency: "They may have needed help",
+      no_answer: "They answered, but said nothing",
+      failed: "The call broke",
+      hung_up: "They hung up before talking",
+      unanswered: "Nobody answered",
+      other: "Some other way",
+    },
+    broke: "What went wrong",
+    nothingBroke: "Nothing that the app noticed.",
+    faults: {
+      call: "Calls that didn’t work",
+      recap: "Recaps that couldn’t be written",
+      notification: "Notifications that didn’t arrive",
+      save: "Things that couldn’t be saved",
+    },
+    broken: "Something in the app isn’t working. Open it to see what.",
+  },
 };

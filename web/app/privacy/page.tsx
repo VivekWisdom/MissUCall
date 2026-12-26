@@ -50,6 +50,10 @@ const KEPT: [string, string][] = [
     "The address that your browser’s maker gives it for notifications, the two keys that lock them, and when you turned them on, for each browser. They go when you turn notifications off there, sign out or delete everything.",
   ],
   [
+    "When something breaks, and how calls end",
+    "The kind of failure and its time, such as “a recap”, for 90 days. The maker of this app sees how many there were, and how many calls ended in which way, only as numbers. Neither says whom it was about.",
+  ],
+  [
     "One cookie",
     "A random key that opens your space. The database holds only a scrambled form of it. While you sign in, a second one ties the sign-in to your browser. There are no ads and no trackers.",
   ],
@@ -198,6 +202,12 @@ export default function PrivacyPage() {
             calls, moods, notes, reminders, what you kept about them and their paired phone go too.
           </li>
         </ul>
+        <p>
+          One thing stays after you delete a person. If they said “stop calling me” and you had
+          saved their phone number, the app keeps a scrambled form of that number, without a name,
+          until your space goes. If you add someone with the same number again, the app still won’t
+          call them.
+        </p>
         <p>
           If this app called you, the person who added you can delete you. On a call, you can say
           “stop calling me”, ask Jumbo to keep something private, or say you don’t want your mood
