@@ -125,7 +125,16 @@ function notNow({ timezone: zone, availability, next_good }: Person, words: Word
 }
 
 /** With nobody named, it calls the practice person. */
-export function RingScreen({ personId, inSetup }: { personId: string | null; inSetup: boolean }) {
+export function RingScreen({
+  personId,
+  inSetup,
+  byLink,
+}: {
+  personId: string | null;
+  inSetup: boolean;
+  /** They chose the link for someone who has an account too. */
+  byLink: boolean;
+}) {
   const router = useRouter();
   const words = useWords();
   const t = words.ring;
@@ -165,6 +174,11 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
   const done = settled || talking;
 
   useEffect(() => () => void roomRef.current?.disconnect(), []);
+
+  const direct = !byLink && person?.connection === "on" ? `/talk?person=${person.id}` : null;
+  useEffect(() => {
+    if (direct) router.replace(direct);
+  }, [direct, router]);
 
   useEffect(() => {
     if (!call || done) return;

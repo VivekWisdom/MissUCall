@@ -1,1 +1,1 @@
-"""Parts of the database that grew too big for `store.py`. They use its helpers."""
+"""Database functions that came after `store.py`, one file for each area."""

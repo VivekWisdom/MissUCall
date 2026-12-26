@@ -12,6 +12,7 @@ import {
   Noto_Sans_Oriya,
 } from "next/font/google";
 import app from "../../app.config.json";
+import { PhoneApp } from "@/components/phone-app";
 import "./globals.css";
 
 // Mukta covers both Latin and Devanagari.
@@ -99,7 +100,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fonts.map((font) => font.variable).join(" ")} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <PhoneApp />
+      </body>
     </html>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useInPhoneApp } from "@/components/phone-app";
 import { useWords } from "@/components/screens";
 import type { CallLanguage } from "@/lib/call-languages";
 import { htmlLang } from "@/lib/languages";
+import { tellApp } from "@/lib/phone-app";
 import { hint, primary, secondary } from "@/lib/ui";
 
 type Props = {
@@ -24,9 +26,14 @@ export function SendLink({ message, language, link, note, onSent }: Props) {
   const [copied, setCopied] = useState(false);
   const [menuFailed, setMenuFailed] = useState(false);
   const text = `${message}\n${link}`;
-  const hasMenu = typeof navigator.share === "function" && !menuFailed;
+  const inApp = useInPhoneApp();
+  const hasMenu = inApp || (typeof navigator.share === "function" && !menuFailed);
 
   async function share() {
+    if (inApp) {
+      tellApp({ type: "share", text });
+      return onSent?.();
+    }
     try {
       await navigator.share({ text });
       onSent?.();

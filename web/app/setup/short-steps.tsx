@@ -7,6 +7,7 @@ import { KeepSpace } from "@/components/keep-space";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { Marked } from "@/components/marked";
+import { OwnHours } from "@/components/own-hours";
 import { Record } from "@/components/record";
 import { useWords } from "@/components/screens";
 import { useLoad } from "@/lib/api";
@@ -68,6 +69,18 @@ export function Sound({ next }: StepProps) {
         onSave={async () => next()}
       />
       <p className={hint}>{t.hint}</p>
+    </div>
+  );
+}
+
+/** Skipping it leaves 9 AM to 8 PM. */
+export function Hours({ next }: StepProps) {
+  const words = useWords();
+  return (
+    <div className="flex flex-1 flex-col gap-5">
+      <h1 className={title}>{words.account.hours}</h1>
+      <p className="text-xl">{words.account.hoursAbout}</p>
+      <OwnHours save={words.next} onSaved={next} />
     </div>
   );
 }

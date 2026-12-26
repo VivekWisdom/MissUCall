@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from .rules import FIRST_HOUR, LAST_HOUR
+from .hours import FIRST_HOUR, LAST_HOUR
 
 
 class Mood(StrEnum):

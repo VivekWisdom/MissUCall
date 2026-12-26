@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALL_LANGUAGES } from "./languages.ts";
-import { APP_PAGE, messageWithApp } from "./to-them.ts";
+import { APP_PAGE, messageToConnect, messageWithApp } from "./to-them.ts";
 
 test("every invitation to the app names the right people, and is worded in every language", () => {
   const seen = new Set<string>();
@@ -19,4 +19,13 @@ test("someone under 18 is asked to look at it with their parents", () => {
     const [adult, minor] = [true, false].map((is) => messageWithApp(language, "Mammi", is));
     assert.ok(minor.startsWith(adult) && minor.length > adult.length, language);
   }
+});
+
+test("the invitation to connect names them and says how long it works, in every language", () => {
+  const seen = ALL_LANGUAGES.map((language) => messageToConnect(language, "Mammi"));
+  for (const message of seen) {
+    assert.match(message, /Mammi/);
+    assert.match(message, /7|৭/);
+  }
+  assert.equal(new Set(seen).size, ALL_LANGUAGES.length);
 });

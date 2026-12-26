@@ -47,7 +47,7 @@ type Props = {
 
 const never = () => () => {};
 
-function zoneText(zone: string, mine: string | null, t: Words["personForm"]) {
+export function zoneText(zone: string, mine: string | null, t: Words["personForm"]) {
   const name = zone.replaceAll("_", " ");
   if (zone !== INDIA) return t.whereYouAre(name);
   return zone === mine ? t.indiaLikeYou(name) : t.india(name);

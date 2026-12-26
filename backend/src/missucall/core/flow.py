@@ -69,6 +69,9 @@ class Line(StrEnum):
     EMERGENCY_TOGETHER = "emergency_together"
     STOPS_TRANSLATING = "stops_translating"
     SAY_AGAIN = "say_again"  # to whoever spoke, when a translation can't be trusted
+    # Only to someone who rang another account and got no answer.
+    CANT_ANSWER = "cant_answer"
+    LEAVE_MESSAGE = "leave_message"
 
 
 class Outcome(StrEnum):
@@ -154,9 +157,12 @@ _MOVES = {
 
 
 class Flow:
-    def __init__(self, *, may_chat: bool = True, translate: bool = False) -> None:
+    def __init__(
+        self, *, may_chat: bool = True, translate: bool = False, for_message: bool = False
+    ) -> None:
         self._may_chat = may_chat
         self._translate = translate  # the user asked for it, and they speak different languages
+        self._for_message = for_message  # they rang the user, so nobody has to be fetched
         self.state = State.OPENING
         self.outcome: Outcome | None = None
         self.keep_all = False  # they want the whole chat kept between them and the companion
@@ -173,6 +179,8 @@ class Flow:
         move = _MOVES.get((self.state, event)) or _END.get(event)
         if move is None:
             return None
+        if event is Event.OPENING_DONE and self._for_message:
+            move = Move(State.COMPANION)
         if move.state is State.COMPANION and not self._may_chat:
             move = _NO_CHAT
         if event is Event.I_JOINED and self._translate:

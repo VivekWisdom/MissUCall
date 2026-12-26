@@ -23,7 +23,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from . import store
+from . import rings, store
 from .config import app_name
 from .core.rules import Person
 from .logs import quiet_http
@@ -35,6 +35,7 @@ SITE = "https://missucall.vercel.app"  # says who sends, as the standard asks. N
 BROWSERS = 10  # of one user
 ANSWERS_WITHIN = 5  # seconds
 WAITS_SECONDS = 24 * 60 * 60  # for a phone that is off. After a day it is on Today anyway
+RINGS_SECONDS = 30
 KEY_LASTS = 12 * 60 * 60  # the standard allows a day at most
 RECORD = 4096
 CURVE = ec.SECP256R1()
@@ -51,6 +52,7 @@ class Kind(StrEnum):
     EMERGENCY = "emergency"
     RANG = "rang"  # they rang, and Jumbo answered
     CHATTED = "chatted"  # the user rang, and Jumbo kept them company
+    DIRECT = "direct"  # another account is ringing right now
     ASKED = "asked"  # they were busy and named a better time
     TEST = "test"
     BROKEN = "broken"  # only for the owner; see faults.py
@@ -64,21 +66,31 @@ class Note:
 
     def payload(self, language: str) -> bytes:
         """Everything a browser is told."""
-        page = f"/people/{self.person.id}" if self.person else "/"
-        if self.kind is Kind.EMERGENCY and self.call_id:
-            page = f"/help#{self.call_id}"  # after the #, so that it reaches no server log
         about_us = self.kind is Kind.BROKEN
-        if about_us:
-            page = "/numbers"
         found = {
             "kind": self.kind,
             "name": app_name() if about_us else self.person.name if self.person else None,
             "language": language,
-            "open": page,
+            "open": self._page(),
             # An emergency stays, whatever else comes about the same call.
             "tag": f"{self.call_id}{self.kind}" if self.kind is Kind.EMERGENCY else self.call_id,
         }
         return json.dumps(found, ensure_ascii=False).encode()
+
+    def _page(self) -> str:
+        # After the #, so that a call's ID reaches no server log.
+        if self.kind is Kind.DIRECT:
+            return f"/talk#{self.call_id}"
+        if self.kind is Kind.EMERGENCY and self.call_id:
+            return f"/help#{self.call_id}"
+        if self.kind is Kind.BROKEN:
+            return "/numbers"
+        return f"/people/{self.person.id}" if self.person else "/"
+
+    @property
+    def waits(self) -> int:
+        """Seconds. Being rung is no news once it is over."""
+        return RINGS_SECONDS if self.kind is Kind.DIRECT else WAITS_SECONDS
 
 
 def is_service(endpoint: str) -> bool:
@@ -151,7 +163,9 @@ def lock(
     return head + AESGCM(key).encrypt(nonce, text + b"\x02", None)
 
 
-async def _send(http: httpx.AsyncClient, browser: store.Browser, body: bytes) -> bool | None:
+async def _send(
+    http: httpx.AsyncClient, browser: store.Browser, body: bytes, waits: int = WAITS_SECONDS
+) -> bool | None:
     """Whether the service took it. None for a browser that no longer wants any: it is forgotten."""
     key = _key()
     if key is None or not is_service(browser.endpoint):
@@ -179,7 +193,7 @@ async def _send(http: httpx.AsyncClient, browser: store.Browser, body: bytes) ->
                     f"k={public_key()}",
                     "content-encoding": "aes128gcm",
                     "content-type": "application/octet-stream",
-                    "ttl": str(WAITS_SECONDS),
+                    "ttl": str(waits),
                     "urgency": "high",
                 },
             )
@@ -206,11 +220,20 @@ async def send(user: store.User, note: Note, *, only: str | None = None) -> list
     body = note.payload(user.language)
     wanted = [each for each in browsers if only in (None, each.endpoint)]
     async with httpx.AsyncClient(timeout=ANSWERS_WITHIN, follow_redirects=False) as http:
-        return list(await asyncio.gather(*(_send(http, each, body) for each in wanted)))
+        sending = (_send(http, each, body, note.waits) for each in wanted)
+        return list(await asyncio.gather(*sending))
 
 
 async def tell(user: store.User, note: Note, *, only: str | None = None) -> bool:
-    """Tell all of the user's browsers, or one. Whether at least one was reached. Never raises."""
+    """Tell all of the user's browsers, or one. In an emergency their own phones ring too. Whether
+    at least one was reached. Never raises."""
+    if note.kind is not Kind.EMERGENCY:
+        return await _tell_browsers(user, note, only)
+    both = _tell_browsers(user, note, only), rings.for_help(user, note.person, note.call_id)
+    return any(await asyncio.gather(*both))
+
+
+async def _tell_browsers(user: store.User, note: Note, only: str | None) -> bool:
     from . import faults  # it uses this file
 
     answers = await send(user, note, only=only)

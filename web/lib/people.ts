@@ -42,6 +42,8 @@ export type Person = {
   mood_refused: boolean;
   consent_at: string | null;
   stopped: boolean;
+  /** Whether they have an account and are connected with the user. Never who ended it. */
+  connection: "none" | "on" | "ended";
   /** Heard after a phone call. Our calls are paused until the user has asked them. */
   may_have_stopped: boolean;
   days_since: number | null;
@@ -53,6 +55,7 @@ export const STEPS = [
   "kept",
   "name",
   "sound",
+  "hours",
   "voice",
   "people",
   "practice",

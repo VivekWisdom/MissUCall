@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FromContacts } from "@/components/from-contacts";
 import { useWords } from "@/components/screens";
 import { api, explain } from "@/lib/api";
 import type { Person } from "@/lib/people";
@@ -30,6 +31,11 @@ export function NewPerson() {
   return (
     <>
       <h1 className={title}>{t.addSomeone}</h1>
+      <FromContacts
+        onAdded={(people) =>
+          router.push(people.length === 1 ? `/people/${people[0].id}` : "/people")
+        }
+      />
       <PersonForm busy={busy} submit={t.addThem} onSubmit={add} />
       {failed !== null && (
         <p role="alert" className="text-xl text-danger">

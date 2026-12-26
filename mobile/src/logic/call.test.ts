@@ -123,6 +123,10 @@ test("a ring for help says whose, and hides the logo", () => {
   assert.equal(view(from("help"), t).title, "Rohan may need help");
   assert.equal(view(from("help"), t).logo, null);
   assert.equal(view(from("help", ...talking), t).title, web.bothOnLine);
+  // Nobody to join, as after a call from an ordinary phone: say what to do instead.
+  const gone = view(from("help", { type: "answered" }, { type: "over", phase: "ended" }), t);
+  assert.equal(gone.title, "Rohan may need help");
+  assert.equal(gone.note, t.ringThem);
   assert.equal(view(from("help", ...talking, over), t).logo, null);
 });
 

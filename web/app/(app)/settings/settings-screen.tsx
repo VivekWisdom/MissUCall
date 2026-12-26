@@ -8,6 +8,7 @@ import { KeepSpace } from "@/components/keep-space";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { NotificationSettings } from "@/components/notifications";
+import { OwnHoursSettings } from "@/components/own-hours";
 import { LanguageChoice, useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
 import type { CallLanguage } from "@/lib/call-languages";
@@ -49,6 +50,8 @@ export function SettingsScreen() {
         ))}
         {people.some((person) => !person.is_practice) && <p className={hint}>{t.theirName}</p>}
       </section>
+
+      <OwnHoursSettings />
 
       {me.notify_key && <NotificationSettings publicKey={me.notify_key} />}
 

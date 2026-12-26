@@ -8,6 +8,7 @@ class SetupStep(StrEnum):
     KEPT = "kept"  # what is saved, before anything is typed
     NAME = "name"
     SOUND = "sound"  # microphone and speaker
+    HOURS = "hours"  # when their own phone may ring
     VOICE = "voice"
     PEOPLE = "people"
     PRACTICE = "practice"

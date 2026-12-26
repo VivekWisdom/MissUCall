@@ -50,7 +50,7 @@ The call is a plain Python state machine (`backend/src/missucall/core/flow.py`).
 Each of these has automated tests.
 
 - Every call opens with a fixed line that says it's an AI. No model writes or skips it.
-- Nobody real is called without recorded consent, or outside 9 AM to 8 PM where they live.
+- Nobody real is called without recorded consent, or outside 9 AM to 8 PM where they live. People with their own account choose their own hours.
 - A reminder never calls anyone. Someone who said "stop calling me" drops out of the calendar.
 - Calling outside the times that suit them needs the user to confirm first.
 - "Stop calling me" blocks later calls. The user can't undo it.

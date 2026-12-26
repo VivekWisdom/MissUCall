@@ -121,7 +121,9 @@ export function view(call: Call, words: Words): View {
   // Two accounts, or a call for help: people, and no AI unless the room says so.
   const { kind, userName } = call.ring;
   const people = kind !== "call";
-  const helpNeeded = kind === "help" && waiting && !together;
+  // There was no line to join, so nothing has come of it yet. The room says something if there was.
+  const notJoined = kind === "help" && (phase === "ended" || phase === "failed") && !status;
+  const helpNeeded = (kind === "help" && waiting && !together) || notJoined;
 
   const titles: Record<Phase, string> = {
     ringing: words.ready,
@@ -150,7 +152,7 @@ export function view(call: Call, words: Words): View {
           : helpNeeded
             ? words.mayNeedHelp(userName)
             : titles[phase],
-    note: !emergency && waiting ? note() : null,
+    note: notJoined ? words.ringThem : !emergency && waiting ? note() : null,
     caption: translating && !emergency ? call.caption : null,
     // Hidden when someone may need help.
     logo: emergency || kind === "help" ? null : logoFor(call),

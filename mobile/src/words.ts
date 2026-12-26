@@ -56,6 +56,8 @@ type Own = {
   back: string;
   /** Another person's phone rings for help. */
   mayNeedHelp: (user: string) => string;
+  /** When there is no line to join, also because they rang from an ordinary phone. */
+  ringThem: string;
   /** For the phone's own question, before people are picked to invite. */
   whyContacts: string;
 };
@@ -102,6 +104,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "मेरे पास बुलावे का कोड है",
     back: "पीछे जाएँ",
     mayNeedHelp: (user) => `${user} को मदद की ज़रूरत हो सकती है`,
+    ringThem: "उन्हें 112 पर फ़ोन करने को कहा गया है। अपने फ़ोन से उन्हें अभी फ़ोन कीजिए।",
     whyContacts: "ताकि आप चुन सकें कि किसे बुलाना है। सिर्फ़ आपका चुना हुआ संपर्क लिया जाता है।",
   },
   en: {
@@ -145,6 +148,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "I have an invite code",
     back: "Back",
     mayNeedHelp: (user) => `${user} may need help`,
+    ringThem: "They were told to call 112. Ring them now from your own phone.",
     whyContacts: "So that you can pick whom to invite. Only the person you pick is used.",
   },
   bn: {
@@ -188,6 +192,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "আমার কাছে আমন্ত্রণের কোড আছে",
     back: "ফিরে যান",
     mayNeedHelp: (user) => `${user}-এর সাহায্যের দরকার হতে পারে`,
+    ringThem: "ওঁকে 112 নম্বরে ফোন করতে বলা হয়েছে। আপনার নিজের ফোন থেকে এখনই ওঁকে ফোন করুন।",
     whyContacts: "যাতে কাকে আমন্ত্রণ করবেন তা বেছে নিতে পারেন। শুধু আপনার বেছে নেওয়া মানুষটির তথ্যই নেওয়া হয়।",
   },
   ta: {
@@ -231,6 +236,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "என்கிட்ட அழைப்பிதழ் குறியீடு இருக்கு",
     back: "பின்னாடி போங்க",
     mayNeedHelp: (user) => `${user}-க்கு உதவி தேவைப்படலாம்`,
+    ringThem: "112-க்கு போன் பண்ணச் சொல்லி அவங்ககிட்ட சொல்லியாச்சு. உங்க போன்ல இருந்து உடனே அவங்களுக்கு போன் பண்ணுங்க.",
     whyContacts: "யாரை அழைக்கணும்னு நீங்க தேர்ந்தெடுக்கறதுக்காக. நீங்க தேர்ந்தெடுக்கறவங்க விவரம் மட்டும் எடுக்கப்படும்.",
   },
   te: {
@@ -274,6 +280,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "నా దగ్గర ఆహ్వాన కోడ్ ఉంది",
     back: "వెనక్కి",
     mayNeedHelp: (user) => `${user}‌కు సహాయం అవసరం కావచ్చు`,
+    ringThem: "112 కి ఫోన్ చేయమని వాళ్ళకి చెప్పాం. మీ ఫోన్ నుంచి వెంటనే వాళ్ళకి ఫోన్ చేయండి.",
     whyContacts: "ఎవరిని ఆహ్వానించాలో మీరు ఎంచుకోవడానికి. మీరు ఎంచుకున్నవారి వివరాలు మాత్రమే తీసుకుంటాం.",
   },
   kn: {
@@ -317,6 +324,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "ನನ್ನ ಬಳಿ ಆಹ್ವಾನದ ಕೋಡ್ ಇದೆ",
     back: "ಹಿಂದೆ",
     mayNeedHelp: (user) => `${user} ಅವರಿಗೆ ಸಹಾಯ ಬೇಕಾಗಬಹುದು`,
+    ringThem: "112 ಗೆ ಫೋನ್ ಮಾಡಲು ಅವರಿಗೆ ಹೇಳಲಾಗಿದೆ. ನಿಮ್ಮ ಫೋನ್‌ನಿಂದ ಈಗಲೇ ಅವರಿಗೆ ಫೋನ್ ಮಾಡಿ.",
     whyContacts: "ಯಾರನ್ನು ಆಹ್ವಾನಿಸಬೇಕು ಎಂದು ನೀವು ಆಯ್ಕೆ ಮಾಡಲು. ನೀವು ಆಯ್ಕೆ ಮಾಡಿದವರ ವಿವರ ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳಲಾಗುತ್ತದೆ.",
   },
   ml: {
@@ -360,6 +368,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "എന്റെ കൈവശം ക്ഷണ കോഡ് ഉണ്ട്",
     back: "തിരികെ",
     mayNeedHelp: (user) => `${user} എന്നയാൾക്ക് സഹായം വേണ്ടിവന്നേക്കാം`,
+    ringThem: "112-ലേക്ക് വിളിക്കാൻ അവരോട് പറഞ്ഞിട്ടുണ്ട്. നിങ്ങളുടെ ഫോണിൽ നിന്ന് ഉടനെ അവരെ വിളിക്കൂ.",
     whyContacts: "ആരെ ക്ഷണിക്കണമെന്ന് നിങ്ങൾക്ക് തിരഞ്ഞെടുക്കാൻ. നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ആളുടെ വിവരം മാത്രമേ എടുക്കൂ.",
   },
   mr: {
@@ -403,6 +412,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "माझ्याकडे आमंत्रणाचा कोड आहे",
     back: "मागे जा",
     mayNeedHelp: (user) => `${user} यांना मदतीची गरज असू शकते`,
+    ringThem: "त्यांना 112 वर फोन करायला सांगितलं आहे. तुमच्या फोनवरून त्यांना आत्ताच फोन करा.",
     whyContacts: "म्हणजे कोणाला आमंत्रण द्यायचे ते तुम्ही निवडू शकाल. फक्त तुम्ही निवडलेला संपर्क घेतला जातो.",
   },
   gu: {
@@ -446,6 +456,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "મારી પાસે આમંત્રણ કોડ છે",
     back: "પાછા જાઓ",
     mayNeedHelp: (user) => `${user}ને મદદની જરૂર હોઈ શકે છે`,
+    ringThem: "એમને 112 પર ફોન કરવાનું કહેવાયું છે. તમારા ફોનથી હમણાં જ એમને ફોન કરો.",
     whyContacts: "જેથી તમે કોને આમંત્રણ આપવું તે પસંદ કરી શકો. ફક્ત તમે પસંદ કરેલો સંપર્ક જ લેવામાં આવે છે.",
   },
   pa: {
@@ -489,6 +500,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "ਮੇਰੇ ਕੋਲ ਸੱਦੇ ਦਾ ਕੋਡ ਹੈ",
     back: "ਪਿੱਛੇ ਜਾਓ",
     mayNeedHelp: (user) => `${user} ਨੂੰ ਮਦਦ ਦੀ ਲੋੜ ਹੋ ਸਕਦੀ ਹੈ`,
+    ringThem: "ਉਹਨਾਂ ਨੂੰ 112 ਉੱਤੇ ਫ਼ੋਨ ਕਰਨ ਲਈ ਕਿਹਾ ਗਿਆ ਹੈ। ਆਪਣੇ ਫ਼ੋਨ ਤੋਂ ਉਹਨਾਂ ਨੂੰ ਹੁਣੇ ਫ਼ੋਨ ਕਰੋ।",
     whyContacts: "ਤਾਂ ਜੋ ਤੁਸੀਂ ਚੁਣ ਸਕੋ ਕਿ ਕਿਸ ਨੂੰ ਸੱਦਣਾ ਹੈ। ਸਿਰਫ਼ ਤੁਹਾਡਾ ਚੁਣਿਆ ਸੰਪਰਕ ਹੀ ਲਿਆ ਜਾਂਦਾ ਹੈ।",
   },
   od: {
@@ -532,6 +544,7 @@ const OWN: Record<Language, Own> = {
     haveCode: "ମୋ ପାଖରେ ନିମନ୍ତ୍ରଣ କୋଡ୍ ଅଛି",
     back: "ପଛକୁ ଯାଆନ୍ତୁ",
     mayNeedHelp: (user) => `${user}ଙ୍କୁ ସାହାଯ୍ୟ ଦରକାର ହୋଇପାରେ`,
+    ringThem: "ତାଙ୍କୁ 112 କୁ ଫୋନ୍ କରିବାକୁ କୁହାଯାଇଛି। ଆପଣଙ୍କ ଫୋନରୁ ଏବେ ହିଁ ତାଙ୍କୁ ଫୋନ୍ କରନ୍ତୁ।",
     whyContacts: "ଯାହାଫଳରେ କାହାକୁ ନିମନ୍ତ୍ରଣ କରିବେ ତାହା ଆପଣ ବାଛିପାରିବେ। କେବଳ ଆପଣ ବାଛିଥିବା ସମ୍ପର୍କ ହିଁ ନିଆଯାଏ।",
   },
 };

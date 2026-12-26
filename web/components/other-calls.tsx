@@ -6,7 +6,7 @@ import { api, useLoad } from "@/lib/api";
 import { langOf } from "@/lib/languages";
 import type { Me } from "@/lib/people";
 import { clockIn, dayAndMonth, ownZone } from "@/lib/times";
-import { hint, quiet } from "@/lib/ui";
+import { hint, quiet, secondary } from "@/lib/ui";
 import { useWords } from "./screens";
 
 type OtherCall = {
@@ -20,6 +20,8 @@ type OtherCall = {
   person_id: number | null;
   name: string | null;
   may_have_stopped: boolean;
+  /** They have an account too, and can be rung back. */
+  connected: boolean;
 };
 
 const REFRESH_MS = 30_000; // an emergency shows up here too
@@ -27,7 +29,7 @@ const REFRESH_MS = 30_000; // an emergency shows up here too
 /** Calls that Jumbo took on the phone: first from the user's people, then from other numbers. */
 export function OtherCalls() {
   const { data: me } = useLoad<Me>("/api/me");
-  return me?.has_line ? <List /> : null;
+  return me?.has_line || me?.signed_in ? <List /> : null;
 }
 
 function List() {
@@ -59,7 +61,10 @@ function List() {
     }
   }
 
-  function said({ state, notes }: OtherCall) {
+  function said({ state, notes, connected, name }: OtherCall) {
+    if (state === "none" && connected && name) {
+      return <p className="text-xl">{words.account.missed(name)}</p>;
+    }
     if (state === "writing") return <p className="text-xl">{t.writing}</p>;
     if (state === "failed") return <p className="text-xl">{t.failed}</p>;
     if (!notes.length) return <p className="text-xl">{t.nothing}</p>;
@@ -114,6 +119,11 @@ function List() {
           )}
           {call.may_have_stopped && (
             <p className="text-xl text-danger">{words.whyNot.may_have_stopped}</p>
+          )}
+          {call.connected && (
+            <Link href={`/talk?person=${call.person_id}`} className={secondary}>
+              {words.account.callBack}
+            </Link>
           )}
           {call.name ? (
             <Link href={`/people/${call.person_id}`} className={`${quiet} flex items-center`}>

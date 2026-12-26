@@ -3,8 +3,10 @@
 import { useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
 import { stopHere } from "@/lib/notify";
+import { inPhoneApp, tellApp } from "@/lib/phone-app";
 import type { Me } from "@/lib/people";
 import { heading, hint, secondary } from "@/lib/ui";
+import { leavePhoneApp } from "./phone-app";
 import { remembered, useWords } from "./screens";
 import { enter } from "./try-it";
 
@@ -15,7 +17,14 @@ const never = () => () => {};
  * Off to Google and back, through our API. A plain link, not Next's: it must never be fetched ahead
  * of a press, and it leaves the app.
  */
-export function GoogleSignIn({ className = secondary }: { className?: string }) {
+export function GoogleSignIn({
+  className = secondary,
+  to,
+}: {
+  className?: string;
+  /** The page to come back to, by a name the API knows. */
+  to?: "connect";
+}) {
   const t = useWords().keep;
   const failed = useSyncExternalStore(
     never,
@@ -32,7 +41,12 @@ export function GoogleSignIn({ className = secondary }: { className?: string }) 
       <a
         href="/api/sign-in"
         onClick={(event) => {
-          event.currentTarget.href = `/api/sign-in?language=${remembered()}`;
+          if (inPhoneApp()) {
+            event.preventDefault(); // Google refuses to open inside an app
+            tellApp({ type: "sign-in", language: remembered() });
+          }
+          const back = to ? `&to=${to}` : "";
+          event.currentTarget.href = `/api/sign-in?language=${remembered()}${back}`;
         }}
         className={`${className} gap-3`}
       >
@@ -56,6 +70,7 @@ export function KeepSpace({ me }: { me: Me }) {
     try {
       await stopHere(); // whoever uses this browser next must not see who rang
       await api("/api/sign-out", { method: "POST" });
+      leavePhoneApp();
       enter("/");
     } catch {
       setFailed(true);

@@ -9,7 +9,7 @@ import { api, useLoad } from "@/lib/api";
 import { type Me, STEPS, type Step } from "@/lib/people";
 import { hint, quiet } from "@/lib/ui";
 import { How } from "./how";
-import { Kept, Practice, Ready, Sound } from "./short-steps";
+import { Hours, Kept, Practice, Ready, Sound } from "./short-steps";
 import { Name } from "./name";
 import { People } from "./people";
 import { Voice } from "./voice";
@@ -22,6 +22,7 @@ const SCREENS: { [step in Step]: (props: StepProps) => React.ReactNode } = {
   kept: Kept,
   name: Name,
   sound: Sound,
+  hours: Hours,
   voice: Voice,
   people: People,
   practice: Practice,

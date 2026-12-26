@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AskFirst } from "@/components/ask-first";
+import { FromContacts } from "@/components/from-contacts";
 import { useWords } from "@/components/screens";
 import { api, explain, useLoad } from "@/lib/api";
 import { type Person, relationName } from "@/lib/people";
@@ -109,6 +110,7 @@ export function People({ me, next }: StepProps) {
         >
           {real.length ? t.addElse : words.addSomeone}
         </button>
+        <FromContacts onAdded={reload} />
       </div>
       {real.length > 0 && (
         <button type="button" onClick={next} className={primary}>

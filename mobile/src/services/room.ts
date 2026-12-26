@@ -2,8 +2,9 @@ import { type RemoteTrack, Room, RoomEvent, Track } from "livekit-client";
 import type { CallStatus } from "../logic/call";
 import type { Join } from "../logic/calls";
 
-// These three match web/lib/call.ts.
+// These four match web/lib/call.ts.
 const ALONE_MS = 4000; // so a brief dropout doesn't end the call
+const HELP_MS = 5 * 60_000; // the line stays open after someone was told to call 112
 const CAPTION_TOPIC = "caption";
 const UNDER = 0.2; // the other voice, under its translation
 
@@ -17,6 +18,7 @@ export const joinRoom: Join = async ({ url, token }, events) => {
     },
   });
   let alone: ReturnType<typeof setTimeout> | undefined;
+  let openUntil = 0;
   let status: CallStatus | null = null;
   const voices = new Map<RemoteTrack, boolean>(); // and whether each is an AI
 
@@ -30,9 +32,17 @@ export const joinRoom: Join = async ({ url, token }, events) => {
   };
   const checkAi = () =>
     events.onAi([...room.remoteParticipants.values()].some((person) => person.isAgent));
+  const hangUp = () => {
+    const left = openUntil - Date.now();
+    if (left > 0) alone = setTimeout(hangUp, left);
+    else void room.disconnect();
+  };
   const readStatus = () => {
     if (!room.metadata) return;
+    const before = status;
     status = JSON.parse(room.metadata) as CallStatus;
+    // Only for whoever was told so. The one who came to help has nobody else to wait for.
+    if (before && status.state === "help") openUntil ||= Date.now() + HELP_MS;
     setVolumes();
     events.onStatus(status);
   };
@@ -57,7 +67,7 @@ export const joinRoom: Join = async ({ url, token }, events) => {
     .on(RoomEvent.ParticipantDisconnected, () => {
       checkAi();
       if (room.remoteParticipants.size === 0) {
-        alone = setTimeout(() => void room.disconnect(), ALONE_MS);
+        alone = setTimeout(hangUp, ALONE_MS);
       }
     })
     .on(RoomEvent.Disconnected, () => {

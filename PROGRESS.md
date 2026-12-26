@@ -10,13 +10,17 @@
 - **M30, steps 1 and 2, are built and not online.** The alert goes out during a phone call, and one press joins someone who is still on the line. Not proven:
   - The agent at Sarvam doesn't have the tool yet. Nobody has seen how often or how fast it calls it, or whether the call's ID is the same during and after the call.
   - The open line was tested with a stand-in for the room, not in a real call between two browsers.
-  - The Android app still hangs up 4 seconds after Jumbo leaves, so there the button finds nobody and says to ring them.
   - The new texts in ten Indian languages need a fluent reader.
 - **M33 is built, not online:** the owner's page of counts, alerts when something breaks, a second try at a recap, a stop that can't be lost, and recap conversations in eight more languages.
   - Not proven: the migration hasn't run on a database, and no alert has reached a real browser.
   - No recap or spoken number was scored, because that costs credits. `scripts/eval_spoken_numbers.py` ran only with pretend answers.
   - No fluent speaker has read the new texts or the made-up conversations.
   - A stop and an emergency in one sentence on the phone line still loses the stop: `phone_line._said` reads one event for each turn.
+- **M31, the server and web part (built, not online).** Two accounts connect and ring each other, with own hours, and the user's own phones ring for a call or for help. Tested only on a made-up database and with made-up answers from the API.
+  - Not proven: the migration has never run on Postgres, and no call between two accounts has gone through LiveKit.
+  - Not proven: Jumbo's message mode has not been heard or scored in any language, nor has "stop" or an emergency in it.
+  - Not proven: no push for `direct` or `help` has reached a phone. Joining after an emergency needs M30's change, which keeps the line open.
+  - Nobody fluent has checked the new texts in any language but English.
 - **Notifications in the user's browser are online.** Switched on in Settings, or from a small offer on Today that never comes back after "Not now". They tell the user at once when someone rang, may need help, chatted with Jumbo, or named a better time. Only the name shows, never what was said. No new package, and our own code does the encryption, checked against the example in the standard (RFC 8291).
   - Checked: real notifications through Google to Chrome on a Mac, in five languages, with a throwaway key. The screens fit a 360 px phone in all 11 languages. Not tried: a real Android phone, and an iPhone, where the site must first be added to the Home Screen.
   - The table is live, and the API and the worker have the same key. The user's test from the live site arrived.
