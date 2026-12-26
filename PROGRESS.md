@@ -21,7 +21,7 @@
 - **M9 is online: sign in with Google to keep a space.** It is optional. Signing in keeps the space they have, without the three-day limit, and opens it on other devices. Daily limits stay. Signing out closes it in that browser only. "Delete everything" also deletes the sign-in at Supabase. Checked in a real browser with a stand-in for Google. The user has since signed in on the live site with a real account.
 - Our return address is now on Supabase's list. Its Site URL still ends in a stray dot, which does no harm while that address matches.
 - **M19 is online: a letter from home.** On a person's page the user photographs a letter or a recipe. Document AI reads it, the user corrects the text beside the photo, and only that text is saved. It can appear in "This month".
-- Ten made-up letters in Hindi, Bengali, Tamil and English were read almost without a mistake, in about 1.5 s each. They were drawn with handwriting fonts, tilted, on lined paper. **No real handwriting has been tried yet.**
+- Ten made-up letters in Hindi, Bengali, Tamil and English were read almost without a mistake, in about 1.5 s each. They were drawn with handwriting fonts, tilted, on lined paper. The user has since tried the camera and a real letter, and both work.
 - The user asked why the language had to be chosen first. It doesn't: in 18 made-up letters (all 11 languages, and one mixing Hindi and English) the text came out the same without it, so that step is gone. Take a photo and Choose from your photos are now two buttons. What was kept is one line each, opened by a tap.
 - **Jumbo may bring this up.** Each kept thing has a switch, off by default. For a letter, 105B drafts a short note, and Jumbo gets only what the user approves. Not shown for anyone under 18.
   - In test chats in four languages, Jumbo brought it up in 12 of 12 without notes from earlier calls and 11 of 12 with them. Once, in Tamil, it said "my notebook" while quoting the user. When they said they don't know the user, the prompt alone still let it out in 2 of 9, so code now takes the notes away. Prism caught all 44 made-up ways of saying so, in 11 languages. In 4 of 66 other replies, such as "I don't know the groom", it takes them away for nothing.
@@ -32,7 +32,7 @@
 - **Bugs found while checking, and fixed:** Chrome has no Punjabi dates and wrote "M12 27, Sun" on every screen with a date. Turning the phone sideways could move the calendar to another month.
 - Medical, bank and identity papers: Prism refused 12 of 12 made-up ones and kept 12 of 12 letters, including ones that mention a doctor or a bank (`scripts/eval_letter.py`).
 - Sarvam's two pages disagree on how long Document AI keeps a photo: 45 days, or with no end date until the workspace owner sets a period. The app says that Sarvam may keep it for a time.
-- The user tried calls in Punjabi, Tamil, Kannada and Hindi. They were good, with a few inconsistencies to fix later.
+- The user tried calls in Punjabi, Tamil, Kannada and Hindi. They were good. The inconsistencies they first noticed came from the tool they used to transcribe the calls, not from the app.
 - M20 planned: apps for Android and iPhone, as one cross-platform app.
 - **A film for "How it works" is online.** 95 seconds: the idea, setup at speed, then two real practice calls in Hindi with English text, and the recap. Stock voices and made-up names. The file is in git (`web/public/how-it-works.mp4`), and `scripts/video` makes it again.
 - **Bug found while checking, and fixed:** two backend tests talked to the live database. They changed nothing there. Now no test can reach a real service.
@@ -61,7 +61,7 @@
 - The relation is now a dropdown, with wife, husband, daughter, son and more.
 - **Sharing the call link.** For a real person the main button opens the phone's share menu, or WhatsApp where there is none, with a short Hindi message. The app no longer suggests that a phone will ring by itself.
 - **M11 is online.** Each person has usual times, one-off times and dates to avoid, on their own clock. Today respects them, and calling outside them asks first. The time zone is no longer assumed.
-- **M8 is online.** Anyone without a space sees the landing page at `/`, with an example opening and recap that are labelled as made up. `/privacy` says what is kept. The privacy page still needs a contact address.
+- **M8 is online.** Anyone without a space sees the landing page at `/`, with an example opening and recap that are labelled as made up. `/privacy` says what is kept. The privacy page gets a contact address once there is a domain.
 - **M10, calls in three languages.** Each person has a language for their calls: Hindi, English or Bengali. The messages to send and the page they open follow it, and a practice call can be tried in any of the three.
 - **M10, the user's screens in Bengali.** The user picks English or Bengali for setup, Today, People, My voice and calling. The landing and privacy pages stay in English, and so do the notes Jumbo's chats leave. No fluent speaker has checked the Bengali yet, and the app says so.
 - **New logo and tagline,** by the user: an elephant whose trunk is the U. The AI is now called Jumbo, after it.
