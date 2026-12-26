@@ -7,7 +7,7 @@ import httpx
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
-from ..core import letter
+from ..core import letter, month
 from . import prism
 
 logger = logging.getLogger("missucall.letter")
@@ -17,6 +17,8 @@ ASK_AGAIN = 1.0
 CHECK_SECONDS = 8
 WAITING = {"pending", "accepted", "running"}
 DONE = {"completed", "partially_completed"}
+NOTE_MODEL = "sarvam-105b"
+NOTE_SECONDS = 15
 
 
 async def read(sarvam: AsyncSarvamAI, photo: bytes) -> str:
@@ -35,6 +37,29 @@ async def read(sarvam: AsyncSarvamAI, photo: bytes) -> str:
     if refused:
         raise letter.Refused(letter.Problem.PAPER)
     return text
+
+
+async def short_note(sarvam: AsyncSarvamAI, text: str) -> str:
+    """What Jumbo might bring up from a letter. Empty if it failed: then the user writes it."""
+    try:
+        response = await asyncio.wait_for(
+            sarvam.chat.completions(
+                model=NOTE_MODEL,
+                reasoning_effort=None,
+                temperature=0.2,
+                max_tokens=300,
+                messages=[
+                    {"role": "system", "content": letter.note_prompt(text)},
+                    {"role": "user", "content": text},
+                ],
+            ),
+            NOTE_SECONDS,
+        )
+    except (ApiError, httpx.HTTPError, TimeoutError) as error:
+        logger.warning("a note about a letter failed (%s)", type(error).__name__)
+        return ""
+    answer = response.choices[0].message.content if response.choices else None
+    return month.clean_moment(answer or "").strip("-–— ")
 
 
 async def _parse(sarvam: AsyncSarvamAI, photo: bytes) -> str:

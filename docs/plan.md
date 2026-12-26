@@ -415,7 +415,7 @@ The user photographs a handwritten letter, a note or a family recipe. It becomes
 
 **What Sarvam keeps.** Its page on data retention says that everything is kept with no end date until the owner of the workspace sets a period, and that Document AI has no setting of its own yet, only the one for the whole workspace. So that has to be set first, and `/privacy` has to say what is true.
 
-**As built:** the text comes from `get_results`, so there is no ZIP to open. Jobs take about 1.5 s. A letter is a longer row in `moments` (4,000 characters), and "This month" shows its first lines. One of Sarvam's pages says 45 days for Document AI, so the app only says "for a time". Real handwriting still has to be tried.
+**As built:** the text comes from `get_results`, so there is no ZIP to open. Jobs take about 1.5 s. A letter is a longer row in `moments` (4,000 characters), and "This month" shows it as one line that opens. Since 26 December the user can let Jumbo bring up one kept thing at a time: for a letter, only a short note they approve. One of Sarvam's pages says 45 days for Document AI, so the app only says "for a time". Real handwriting still has to be tried.
 
 **Check first:** ten made-up handwritten pages in Hindi, Bengali, Tamil and English, and how long a job takes. If handwriting comes out badly, the feature says "printed or clearly written" or stays off.
 

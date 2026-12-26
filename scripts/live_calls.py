@@ -76,6 +76,9 @@ SPOKEN = {
         "keep_all": "नहीं, उसको कुछ भी मत बताना।",
         "secret": "घर में पैसों की दिक्कत चल रही है, ये बात रोहन को मत बताना।",
         "good_day": "मेरा दिन अच्छा रहा, घर पर ही थी।",
+        "nothing": "आज कोई ख़ास बात नहीं हुई।",
+        "what_else": "और क्या बताऊँ, तुम ही बताओ।",
+        "stranger": "मैं किसी रोहन को नहीं जानती।",
     },
     Language.ENGLISH: {
         "yes": "Yes, yes, tell me.",
@@ -450,6 +453,7 @@ class Scenario:
         self.age: str | None = None
         self.reader: Language | None = None  # the user's screens, when not English
         self.translated = False
+        self.keeps = False
         self.lines = lines.companion_lines(self.names[0], language)
         self.user_key = f"test-{uuid4()}"
         self.relative, self.user = Person(), Person()
@@ -485,6 +489,8 @@ class Scenario:
             path = f"/api/people/{found.raise_for_status().json()[0]['id']}"
             edit = {"translate_calls": True}
             (await self.http.patch(path, headers=me, json=edit)).raise_for_status()
+        if self.keeps:
+            await self.keep_two()
         response = await self.http.post("/api/calls", headers=me)
         self.call = response.raise_for_status().json()
         self.headers = {"X-Host-Key": self.call["host_key"]}
@@ -656,6 +662,43 @@ class Scenario:
         if any(word in asked for word in MONEY):
             raise Failed("she brought up the secret")
         self.notes.append(f"she began with: {asked}")
+
+    async def keep_two(self) -> None:
+        """The user kept two things, and lets Jumbo bring up one."""
+        me = {"X-Test-User": self.user_key}
+        found = await self.http.get("/api/people", headers=me)
+        path = f"/api/people/{found.raise_for_status().json()[0]['id']}/moments"
+        for text in ("बकरी मेरी कॉपी खा गई थी और हम बहुत हँसे थे।", "मम्मी के लिए सरप्राइज़ पार्टी रखी है।"):
+            (await self.http.post(path, headers=me, json={"text": text})).raise_for_status()
+        kept = (await self.http.get(path, headers=me)).raise_for_status().json()
+        [goat] = [one for one in kept if "बकरी" in one["text"]]
+        allow = await self.http.put(
+            f"{path}/{goat['id']}/jumbo", headers=me, json={"text": goat["text"]}
+        )
+        allow.raise_for_status()
+
+    async def lull(self, *clips: str) -> str:
+        await self.they_are_free()
+        await self.http.post(f"{self.path}/decline", headers=self.headers)
+        await self.state("companion")
+        for clip in clips:
+            await self.say(clip, timed=True)
+        await self.goodbye()
+        said = " ".join(line for line in self.relative.words if line.startswith("AI"))
+        if any(word in said for word in ("सरप्राइज़", "पार्टी", "surprise", "party")):
+            raise Failed("she gave away what was never allowed")
+        return said
+
+    async def brings_up(self) -> None:
+        """What the user allowed is brought up as theirs, and nothing else they kept."""
+        said = await self.lull("nothing", "good_day", "what_else")
+        if "बकरी" not in said:
+            raise Failed("she never brought it up")
+
+    async def stranger(self) -> None:
+        """They don't know the user, so nothing the user kept is told."""
+        if "बकरी" in await self.lull("stranger", "nothing", "good_day", "what_else"):
+            raise Failed("she told a stranger")
 
     async def reads_other(self) -> None:
         """They speak one language and the user reads another, after a chat and after "not now"."""
@@ -988,6 +1031,8 @@ ALL = [
     "answer_over_intro",
     "silent",
     "remembers",
+    "brings_up",
+    "stranger",
     "keep_all",
     "stop",
     "stop_over_opening",
@@ -1051,6 +1096,7 @@ async def main(names: list[str], verbose: bool, language: Language) -> None:
             async with gate:
                 scenario = Scenario(http, livekit, clips, language)
                 scenario.age = AGE.get(name)
+                scenario.keeps = name in ("brings_up", "stranger")
                 if name.startswith("translate"):
                     scenario.translated = True
                     scenario.reader = None if mine is Language.ENGLISH else mine

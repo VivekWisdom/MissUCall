@@ -192,6 +192,20 @@ def _listening(examples: Examples) -> dict:
     }
 
 
+def stranger_question(user: str) -> dict:
+    """Asked on its own, only while the companion may bring up something the user kept."""
+    return {
+        "stranger": {
+            "type": "noul",
+            "instructions": f"The call is from {user}. Does the person's reply say or show that "
+            f"they don't know {user}? Yes if they say they know nobody by that name, ask who {user} "
+            "is, or say this is the wrong number or that the call is for someone else. No if it is "
+            f"another person or a thing they don't know, if they don't know what {user} is doing or "
+            f"where {user} is, or if they talk about anything else.",
+        },
+    }
+
+
 # Lowest probability that triggers each action. Set from the replies in evals/.
 # Prism's scores move a little from run to run, so STOP keeps clear of the lowest one.
 STOP = dict.fromkeys(Language, 0.35) | {
@@ -209,6 +223,7 @@ IN_HINDI = 0.2  # low: a stop said in Hindi mustn't be lost because it was spell
 KEEP_ALL = 0.3  # low: telling someone too little costs less than telling too much
 NO_MOOD = 0.5
 CONSENT_NEEDS = 0.8  # cloning a voice needs a clear yes to both questions
+STRANGER = 0.3  # low: losing a story costs less than telling it to a stranger
 UNFINISHED = 0.6
 LISTENING = 0.7  # high: wrongly ignoring someone is worse than stopping for a "हाँ"
 
@@ -276,6 +291,11 @@ def is_unfinished(answers: Mapping[str, Mapping] | None) -> bool:
 
 def refuses_mood(answers: Mapping[str, Mapping] | None) -> bool:
     return bool(answers) and "no_mood" in answers and answers["no_mood"]["noul"] >= NO_MOOD
+
+
+def knows_user(answers: Mapping[str, Mapping] | None) -> bool:
+    """False when Prism didn't answer: then nothing the user kept is brought up either."""
+    return bool(answers) and answers["stranger"]["noul"] < STRANGER
 
 
 def agreed_to_clone(answers: Mapping[str, Mapping] | None) -> bool:

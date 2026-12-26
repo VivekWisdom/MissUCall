@@ -20,6 +20,7 @@ from .core.setup import SetupStep
 from .core.today import PastCall
 
 MEMORIES_KEPT_IN_MIND = 30
+KEPT_FOR_JUMBO = 20  # the newest ones the user lets Jumbo bring up
 RECENT_CALLS = 10
 
 
@@ -585,21 +586,46 @@ class Moment:
     text: str
     created_at: datetime
     is_letter: bool = False
+    for_jumbo: str | None = None  # what Jumbo may bring up. None: nothing
 
 
 async def moments_of(person_id: int) -> list[Moment]:
     """What the user kept about them, newest first."""
     params = {
         "person_id": f"eq.{person_id}",
-        "select": "id,text,created_at,is_letter",
+        "select": "id,text,created_at,is_letter,for_jumbo",
         "order": "created_at.desc",
         "limit": limits.MOMENTS,
     }
     rows = await _send("GET", "moments", params=params)
     return [
-        Moment(row["id"], row["text"], datetime.fromisoformat(row["created_at"]), row["is_letter"])
+        Moment(
+            row["id"],
+            row["text"],
+            datetime.fromisoformat(row["created_at"]),
+            row["is_letter"],
+            row["for_jumbo"],
+        )
         for row in rows
     ]
+
+
+async def let_jumbo(person_id: int, moment_id: int, text: str | None) -> None:
+    """What Jumbo may bring up from it, or None for nothing."""
+    params = {"id": f"eq.{moment_id}", "person_id": f"eq.{person_id}"}
+    await _send("PATCH", "moments", params=params, json={"for_jumbo": text})
+
+
+async def for_jumbo(person_id: int) -> list[str]:
+    """Only what the user allowed, one by one. The call gets nothing else that they kept."""
+    params = {
+        "person_id": f"eq.{person_id}",
+        "for_jumbo": "not.is.null",
+        "select": "for_jumbo",
+        "order": "created_at.desc",
+        "limit": KEPT_FOR_JUMBO,
+    }
+    return [row["for_jumbo"] for row in await _send("GET", "moments", params=params)]
 
 
 async def keep_moment(person_id: int, text: str, is_letter: bool) -> None:

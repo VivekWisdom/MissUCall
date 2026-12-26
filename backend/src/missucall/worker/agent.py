@@ -130,7 +130,12 @@ class Companion(Agent):
         """Prism reads every turn first. The chat model answers only in the companion state."""
         said = new_message.text_content or ""
         self._call.turns.append(said)
-        if await self._call.check(said):
+        quiet = await self._call.check(said)
+        if self._call.took_back:
+            # LiveKit copied the instructions before the check, and may have begun a reply with
+            # them. A changed copy makes it start again, without what the user kept.
+            turn_ctx.items = self.chat_ctx.copy().items
+        if quiet:
             # LiveKit forgets a turn that gets no reply. Keep it, so she never asks about it again.
             self._call.turns.remove(said)
             history = self.chat_ctx.copy()
@@ -147,13 +152,18 @@ class Companion(Agent):
 
 
 class Call:
-    def __init__(self, ctx: JobContext, record: store.Call, memories: list) -> None:
+    def __init__(
+        self, ctx: JobContext, record: store.Call, memories: list, kept: list[str]
+    ) -> None:
         self.ctx = ctx
         self.record = record
         self.person, self.user = record.person, record.user
         self.language = Language(self.person.language)
         self.user_name = in_language(self.user.name, self.language)
         self.memories = memories  # from earlier calls, never anything private
+        self.kept = kept  # what the user kept and lets Jumbo bring up
+        self.took_back = False  # they may not know the user, so none of it is for them
+        self.companion: Companion | None = None
         self.mood_wanted = self.person.mood_allowed
         self.mood_told = self.person.mood_told_at is not None
         self.talk: list[recap.Turn] = []  # the companion chat, kept only until the recap is written
@@ -200,19 +210,9 @@ class Call:
         self.session.on("user_state_changed", self.on_user_state)
         self.session.on("agent_state_changed", self.on_agent_state)
         self.session.on("error", self.on_error)
+        self.companion = Companion(self, self.instructions())
         await self.session.start(
-            agent=Companion(
-                self,
-                companion.instructions(
-                    self.user_name,
-                    self.person.name,
-                    self.language,
-                    self.memories,
-                    self.local_time(),
-                    self.person.relation,
-                    self.person.age_group,
-                ),
-            ),
+            agent=self.companion,
             room=room,
             room_options=room_io.RoomOptions(
                 participant_identity=RELATIVE, close_on_disconnect=False
@@ -221,6 +221,28 @@ class Call:
         )
         self.watcher = asyncio.create_task(self.watch_silence())
         self.action = asyncio.create_task(self.open())
+
+    def instructions(self) -> str:
+        return companion.instructions(
+            self.user_name,
+            self.person.name,
+            self.language,
+            self.memories,
+            self.local_time(),
+            self.person.relation,
+            self.person.age_group,
+            () if self.took_back else self.kept,
+        )
+
+    async def take_back(self, said: str) -> None:
+        """Someone who doesn't know the user mustn't hear what the user kept. In tests the prompt
+        alone let it out twice in nine chats, so it is taken away, for the rest of the call."""
+        if not self.kept or self.took_back:
+            return
+        if await prism.knows_user(self.sarvam, said, self.last_said, self.user_name, self.language):
+            return
+        self.took_back = True
+        await self.companion.update_instructions(self.instructions())
 
     async def render(self) -> None:
         """Prepare every fixed line first, so a later failure can't leave dead air."""
@@ -522,7 +544,7 @@ class Call:
                 turns=self.talk,
                 now=self.local_time(),
                 language=self.language,
-                known=[memory.text for memory in self.memories],
+                known=[*(memory.text for memory in self.memories), *self.kept],
                 mood=self.mood_wanted and self.mood_told,
             )
             try:
@@ -595,8 +617,9 @@ class Call:
         started = time.perf_counter()
         if state in CHATTING:
             self.talk.append(recap.Turn(True, said.strip()))
-        event, unfinished, refuses_mood = await prism.understand(
-            self.sarvam, state, said, self.last_said, self.language
+        (event, unfinished, refuses_mood), _ = await asyncio.gather(
+            prism.understand(self.sarvam, state, said, self.last_said, self.language),
+            self.take_back(said),
         )
         logger.info("Prism %.2f s in %s: %s", time.perf_counter() - started, state, event)
         if refuses_mood and self.mood_wanted:
@@ -756,7 +779,11 @@ async def call(ctx: JobContext) -> None:
     protect_logs()
     try:
         record = await store.find_call(UUID(call_id(ctx.job.room.name)))
-        memories = await store.remembered(record.person.id) if record else []
+        memories, kept = [], []
+        if record:
+            memories, kept = await asyncio.gather(
+                store.remembered(record.person.id), store.for_jumbo(record.person.id)
+            )
     except StoreError as error:
         logger.error("no call without the database (%s)", error)
         record = None
@@ -765,5 +792,5 @@ async def call(ctx: JobContext) -> None:
         await ctx.api.room.delete_room(api.DeleteRoomRequest(room=ctx.job.room.name))
         ctx.shutdown(reason="this call is not allowed")
         return
-    running[ctx.job.id] = Call(ctx, record, memories)
+    running[ctx.job.id] = Call(ctx, record, memories, kept)
     await running[ctx.job.id].run()

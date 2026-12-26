@@ -14,7 +14,8 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Run a call | `scripts/dev.sh` starts the API, worker and web app; Ctrl+C stops them. Then open `/ring`. Add `--visitor` to see what a new visitor sees |
 | Live call scenarios with synthetic people | `uv run --project backend scripts/live_calls.py` (needs the worker; makes and deletes its own test users). Add `--language en` and so on for the others |
 | Score Prism on labelled replies | `uv run --project backend scripts/eval_prism.py` (`--language ta` and so on for the others; the next two know Hindi, English and Bengali) |
-| Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (not during live calls: Sarvam limits requests) |
+| Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (`--kept` for what the user lets it bring up; not during live calls: Sarvam limits requests) |
+| Check the notes drafted from letters | `uv run --project backend scripts/eval_letter_note.py` (same limit) |
 | Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
 | Make the film again | `scripts/video/record.py <folder>`, `narrate.py <folder>`, `edit.py <folder>`, each with `uv run --project backend --with playwright` (needs the local stack; costs a few Sarvam calls) |
 | Check spoken reminders in 11 languages | `uv run --project backend scripts/eval_dictate.py` |
@@ -86,7 +87,8 @@ Each rule needs an automated test.
 - What is said to Sarvam Dictate (`sarvam/dictate.py`) only fills in a form. Nothing is saved until the user presses Save, the recording is never kept, and an unknown or shared name is asked about. The SDK has no method for it, so it is plain HTTP. Leave out empty fields: they are refused.
 - In "This month" (`core/month.py`) the model chooses by number, so lines show exactly as saved. Its title needs Prism's yes (0.4). If either fails, plain code picks and the title is plain. Always send `reasoning_effort="none"`. Never show mood, emergencies, stop requests or missed calls there.
 - A letter from home (`core/letter.py`, `sarvam/letter.py`) is a photo that Document AI reads, whatever language it is in. The camera and the photo library are separate buttons, because Android offers only the library otherwise. The browser makes it smaller first, which also drops the place it was taken. The photo and its file name are never kept. Prism refuses medical, bank and identity papers, and a page it couldn't check. Parts of the page that Document AI only describes, such as a drawing, are left out.
-- What the user keeps (`moments`, letters too) is only for them. The worker never reads it, so Jumbo never brings it up.
+- What the user keeps (`moments`, letters too) is only for them, unless they switch on "Jumbo may bring this up" for that one thing. It is off by default. `moments.for_jumbo` then holds exactly what Jumbo gets: the line itself, or a short note about a letter that the user approved, never the letter. The worker reads only that column (`store.for_jumbo`).
+- If they don't seem to know the user, or Prism doesn't answer that question, `Call.take_back` removes those notes for the rest of the call. The prompt alone told them to a stranger in 2 of 9 test chats. LiveKit begins a reply before the turn is checked, so the turn's own copy must change too.
 - `store.they_talked` also adds a row to `talks`, for the days in "This month".
 - `core/today.py` picks who to call. The practice person is suggested only while there is no real one.
 - Next.js keeps visited pages mounted but hidden. Wrap each page in `Fresh`, and in browser tests look only at visible elements.

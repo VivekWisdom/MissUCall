@@ -337,6 +337,14 @@ def test_earlier_calls_reach_her_with_their_age_and_what_to_avoid():
     assert "Banaras" not in avoid
 
 
+def test_what_the_user_allowed_is_told_as_theirs():
+    text = companion.instructions("रोहन", "मम्मी", HINDI, kept=["The goat ate my homework."])
+    before, after = text.split("- The goat ate my homework.")
+    assert "wrote down and lets you bring up" in before and "mean रोहन, never you" in before
+    assert "Never bring these up" not in after
+    assert "lets you bring up" not in companion.instructions("रोहन", "मम्मी", HINDI)
+
+
 @every_language
 def test_the_interpreter_says_what_it_is_and_what_it_hears(language):
     """Both are told in their own language before a word is translated."""

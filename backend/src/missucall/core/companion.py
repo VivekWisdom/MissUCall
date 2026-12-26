@@ -46,6 +46,19 @@ def _remembered(memories: Sequence[Memory], now: datetime) -> str:
     return "\n\n".join(parts) + "\n\n" if parts else ""
 
 
+def _allowed(kept: Sequence[str], user: str, person: str) -> str:
+    """What the user kept and lets her bring up. It is in their words, so "I" is the user."""
+    if not kept:
+        return ""
+    return (
+        f'What {user} wrote down and lets you bring up. In these notes "I", "me" and "my" '
+        f"mean {user}, never you. {person} didn't tell you any of this. When the chat has room, "
+        f"bring up one, in a few words of your own: say that {user} mentioned it, then ask "
+        f"{person} about it. Add nothing that isn't there. Leave them all out if {person} doesn't "
+        f"know {user}:\n" + "\n".join(f"- {text}" for text in kept) + "\n\n"
+    )
+
+
 def instructions(
     user: str,
     person: str,
@@ -54,8 +67,10 @@ def instructions(
     now: datetime | None = None,
     relation: str = "relative",
     age: AgeGroup | None = None,
+    kept: Sequence[str] = (),
 ) -> str:
-    remembered = _remembered(memories, now) if now else ""
+    remembered = _allowed(kept, user, person) + (_remembered(memories, now) if now else "")
+    unless = " or for something they wrote down below" if kept else ""
     speech = CALL_WORDS[language].chat
     manner = MANNER.get(age)
     speaking = f"\n- {manner.speaking} Never mention or guess their age." if manner else ""
@@ -79,7 +94,7 @@ is {user}.
 - If they say they don't know something or don't want to talk about it, leave that subject.
 - Never ask about their day in general again, or how they are.
 - When they run out of things to say, go back to a person, place or plan they mentioned earlier.{subjects}
-- Talk about their life, not about {user}. Bring {user} up only if they do.
+- Talk about their life, not about {user}. Bring {user} up only if they do{unless}.
 
 {remembered}You are company, not an assistant:
 - If they ask for a recipe, a how-to, a suggestion, facts, news or a task, don't provide it and \

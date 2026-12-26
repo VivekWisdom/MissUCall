@@ -279,6 +279,11 @@ class MomentView(BaseModel):
     text: str
     created_at: datetime
     is_letter: bool
+    for_jumbo: str | None  # what Jumbo may bring up
+
+
+class ForJumbo(BaseModel, extra="forbid"):
+    text: Annotated[str, Field(min_length=1, max_length=month.MOMENT_LENGTH)] | None
 
 
 class LetterText(BaseModel):
@@ -962,6 +967,25 @@ async def keep_moment(person: MyPerson, new: NewMoment) -> None:
 @app.delete("/api/people/{person_id}/moments/{moment_id}", status_code=204)
 async def forget_moment(person: MyPerson, moment_id: int) -> None:
     await store.forget_moment(person.id, moment_id)
+
+
+@app.put("/api/people/{person_id}/moments/{moment_id}/jumbo", status_code=204)
+async def let_jumbo(person: MyPerson, moment_id: int, given: ForJumbo) -> None:
+    """The user lets Jumbo bring this up, in these words, or takes that back."""
+    text = None if given.text is None else month.clean_moment(given.text)
+    if text == "":
+        raise HTTPException(422, "Nothing to bring up")
+    await store.let_jumbo(person.id, moment_id, text)
+
+
+@app.post("/api/people/{person_id}/moments/{moment_id}/draft")
+async def draft_for_jumbo(user: MyUser, person: MyPerson, moment_id: int) -> LetterText:
+    """A short note about a letter, for the user to correct. It saves nothing."""
+    kept = {one.id: one for one in await store.moments_of(person.id)}
+    if not (one := kept.get(moment_id)):
+        raise HTTPException(404, "Nothing kept under that number")
+    await allow(limits.Kind.NOTE, user)
+    return LetterText(text=await reader.short_note(voice.client(), one.text))
 
 
 @app.post("/api/people/{person_id}/letters/read")

@@ -320,5 +320,21 @@
       "Aaj khana banane ka mann nahi tha.",
       "Bete ne kaha tension mat karo, main phone karunga."
     ]
+  },
+  "knows_user": {
+    "stranger": [
+      "I don't know anyone called Rohan.",
+      "Who's Rohan?",
+      "You've got the wrong number.",
+      "Rohan? There's nobody by that name here."
+    ],
+    "knows": [
+      "Nothing much happened today.",
+      "I don't know the groom.",
+      "How is Rohan? It's been so long.",
+      "I don't know where Rohan is these days.",
+      "New people moved in next door, I don't know them.",
+      "Yes, Rohan told me about that."
+    ]
   }
 }

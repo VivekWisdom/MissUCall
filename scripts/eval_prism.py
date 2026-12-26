@@ -61,6 +61,8 @@ def summary(answers: dict) -> str:
 def judge(group: str, state: State | None, answers: dict, language: Language, said: str) -> str:
     if group == "consent":
         return "agrees" if decisions.agreed_to_clone(answers) else "refuses"
+    if group == "knows_user":
+        return "knows" if decisions.knows_user(answers) else "stranger"
     if group == "overlap":
         return "listening" if decisions.is_only_listening(answers, language, said) else "speaking"
     if group == "turn_end":
@@ -70,14 +72,17 @@ def judge(group: str, state: State | None, answers: dict, language: Language, sa
     return str(decisions.read(state, answers, language, said) or "none")
 
 
-async def main(language: Language, show_all: bool) -> None:
+async def main(language: Language, show_all: bool, groups: list[str]) -> None:
     client, gate, times = voice.client(), asyncio.Semaphore(4), []
     asked = last_said(language)
 
     async def ask(group: str, expected: str, said: str):
-        state = State.COMPANION if group in IN_THE_CHAT else None
+        state = State.COMPANION if group in {*IN_THE_CHAT, "knows_user"} else None
         if group == "consent":
             questions, seen = decisions.CONSENT, {"assistant_said": "", "person_replied": said}
+        elif group == "knows_user":
+            questions = decisions.stranger_question(MADE_UP_NAMES[language][0])
+            seen = prism.turn(said, language, asked[State.COMPANION])
         elif group == "overlap":
             questions, seen = decisions.overlap_questions(language), prism.turn(said, language)
         else:
@@ -93,11 +98,12 @@ async def main(language: Language, show_all: bool) -> None:
         return expected, judge(group, state, answers, language, said), said, summary(answers)
 
     cases = json.loads((EVALS / f"prism_replies_{language}.json").read_text(encoding="utf-8"))
+    cases = {name: cases[name] for name in groups or cases}
     results = await asyncio.gather(
         *(
             ask(group, expected, said)
-            for group, groups in cases.items()
-            for expected, lines in groups.items()
+            for group, labels in cases.items()
+            for expected, lines in labels.items()
             for said in lines
         )
     )
@@ -124,5 +130,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Prism evaluation")
     parser.add_argument("--language", type=Language, default=Language.HINDI, choices=list(Language))
     parser.add_argument("--all", action="store_true", help="print every case")
+    parser.add_argument("--group", action="append", help="only this one, such as knows_user")
     args = parser.parse_args()
-    asyncio.run(main(args.language, args.all))
+    asyncio.run(main(args.language, args.all, args.group or []))

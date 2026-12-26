@@ -9,7 +9,7 @@ from uuid import uuid4
 import aiohttp
 import pytest
 from livekit import api
-from livekit.agents import StopResponse, llm
+from livekit.agents import AgentSession, StopResponse, llm
 
 from missucall import store
 from missucall.core import age
@@ -57,7 +57,9 @@ def call(saved):
     made.person, made.user = person(), store.User(1, "रोहन")
     made.language, made.user_name = Language.HINDI, "रोहन"
     made.record = store.Call(uuid4(), datetime.now(UTC), made.person, made.user)
-    made.memories, made.talk, made.saves, made.checks = [], [], set(), set()
+    made.memories, made.kept, made.talk = [], [], []
+    made.took_back, made.companion = False, None
+    made.saves, made.checks = set(), set()
     made.mood_wanted, made.mood_told = True, True
 
     async def perform(_move):
@@ -130,6 +132,7 @@ def test_a_turn_without_a_reply_is_still_remembered(quiet):
 
     class FakeCall:
         turns: list[str] = []  # noqa: RUF012
+        took_back = False
 
         async def check(self, _said):
             return quiet
@@ -145,6 +148,43 @@ def test_a_turn_without_a_reply_is_still_remembered(quiet):
         return [item.text_content for item in companion.chat_ctx.items if item.role == "user"]
 
     assert asyncio.run(scenario()) == (["मैं किसी रोहन को नहीं जानती"] if quiet else [])
+
+
+class NeverAsked(llm.LLM):
+    def chat(self, **_request):
+        raise AssertionError("nothing should be generated here")
+
+
+@pytest.mark.parametrize("knows", [True, False])
+def test_a_stranger_never_hears_what_the_user_kept(call, monkeypatch, knows):
+    """In a real session: the reply to this very turn, and one LiveKit began early, lose it too."""
+    prism_says(monkeypatch, None)
+
+    async def knows_user(*_args):
+        return knows
+
+    monkeypatch.setattr(agent.prism, "knows_user", knows_user)
+    call.kept, call.took_back = ["The goat ate my homework"], False
+
+    async def scenario():
+        call.companion = agent.Companion(call, call.instructions())
+        call.turns = []
+        call.session = AgentSession(llm=NeverAsked())
+        await call.session.start(agent=call.companion, record=False)
+        call.flow.state = State.COMPANION
+        call.disclosed.set()
+        begun = call.companion.chat_ctx.copy()
+        now = call.companion.chat_ctx.copy()
+        assert "goat" in str(begun.to_dict())
+        said = llm.ChatMessage(role="user", content=["मैं किसी रोहन को नहीं जानती"])
+        await call.companion.on_user_turn_completed(now, new_message=said)
+        texts = [item.text_content for item in now.items if item.type == "message"]
+        later = [i.text_content for i in call.companion.chat_ctx.items if i.type == "message"]
+        await call.session.aclose()
+        return begun.is_equivalent(now), "goat" in str(texts), "goat" in str(later)
+
+    # `is_equivalent` is how LiveKit decides whether to use the reply it began.
+    assert asyncio.run(scenario()) == (knows, knows, knows)
 
 
 @pytest.mark.parametrize(
@@ -283,7 +323,7 @@ def test_the_call_follows_the_persons_language(monkeypatch, language, says):
 
     async def make(name):
         user = store.User(1, name)
-        return agent.Call(None, store.Call(uuid4(), datetime.now(UTC), them, user), [])
+        return agent.Call(None, store.Call(uuid4(), datetime.now(UTC), them, user), [], [])
 
     made = asyncio.run(make("रोहन"))
     assert (made.session, made.user_name) == (language, says)
@@ -337,7 +377,7 @@ def test_nobody_under_18_ever_chats_with_the_companion(monkeypatch, adult, event
     async def make():
         them = person(is_adult=adult)
         record = store.Call(uuid4(), datetime.now(UTC), them, store.User(1, "रोहन"))
-        return agent.Call(None, record, [])
+        return agent.Call(None, record, [], [])
 
     made = asyncio.run(make())
     for step in (Event.OPENING_DONE, Event.THEY_ARE_FREE):
@@ -361,7 +401,7 @@ def test_the_two_switches_reach_the_voice_and_the_listening(monkeypatch, slower,
     async def make():
         them = person(speak_slower=slower, wait_longer=longer)
         record = store.Call(uuid4(), datetime.now(UTC), them, store.User(1, "रोहन"))
-        return agent.Call(None, record, [])
+        return agent.Call(None, record, [], [])
 
     made = asyncio.run(make())
     assert made.session.tts._opts.pace == made.pace == (0.85 if slower else 1.0)

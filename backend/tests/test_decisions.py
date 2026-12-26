@@ -89,6 +89,12 @@ def test_they_can_turn_off_the_mood_note():
     assert not decisions.refuses_mood(None)
 
 
+def test_in_doubt_whether_they_know_the_user_nothing_kept_is_told():
+    assert decisions.knows_user({"stranger": yes_no(0.05)})
+    assert not decisions.knows_user({"stranger": yes_no(0.4)})
+    assert not decisions.knows_user(None)
+
+
 @pytest.mark.parametrize("key", ["stop", "stop_in_hindi"])
 def test_a_likely_stop_is_enough_on_a_bengali_call(key):
     """Bengali scores lower than Hindi, and a stop may be said in Hindi there."""

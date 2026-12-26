@@ -67,6 +67,14 @@ async def understand(
     )
 
 
+async def knows_user(
+    sarvam: AsyncSarvamAI, said: str, asked: str, user: str, language: Language
+) -> bool:
+    questions = decisions.stranger_question(user)
+    found = await ask_safely(TIMEOUT_SECONDS, sarvam, questions, turn(said, language, asked))
+    return decisions.knows_user(found)
+
+
 async def is_only_listening(sarvam: AsyncSarvamAI, said: str, language: Language) -> bool:
     questions = decisions.overlap_questions(language)
     found = await ask_safely(OVERLAP_TIMEOUT_SECONDS, sarvam, questions, turn(said, language))

@@ -184,12 +184,122 @@ def test_the_open_model_gets_only_the_start_of_a_letter():
     assert len(asked["content"]) < month.MOMENT_LENGTH + 10
 
 
-def test_jumbo_never_gets_what_the_user_kept():
-    """Moments and letters are read by the API only, never by the program that holds the call."""
+# --- what Jumbo may bring up
+
+
+def test_jumbo_gets_only_what_the_user_allowed(monkeypatch):
+    """The call asks for the approved words and nothing else that was kept."""
     from pathlib import Path
 
     import missucall
 
+    sent = []
+
+    async def send(method, table, **request):
+        sent.append((method, table, request["params"]))
+        return [{"for_jumbo": "The marigolds bloomed."}]
+
+    monkeypatch.setattr(store, "_send", send)
+    assert asyncio.run(store.for_jumbo(4)) == ["The marigolds bloomed."]
+    [(method, table, params)] = sent
+    assert (method, table) == ("GET", "moments")
+    assert (params["for_jumbo"], params["select"]) == ("not.is.null", "for_jumbo")
+    assert params["person_id"] == "eq.4"
+
     root = Path(missucall.__file__).parent
     files = [*(root / "worker").glob("*.py"), root / "core" / "companion.py"]
     assert files and not any("moments_of" in file.read_text() for file in files)
+
+
+def test_nothing_kept_is_for_jumbo_until_the_user_says_so(monkeypatch):
+    sent = []
+
+    async def send(_method, _table, **request):
+        sent.append(request["json"])
+
+    monkeypatch.setattr(store, "_send", send)
+    asyncio.run(store.keep_moment(1, "A surprise party", False))
+    assert "for_jumbo" not in sent[0]
+    assert store.Moment(1, "A surprise party", None).for_jumbo is None
+
+
+def test_the_user_allows_one_thing_and_takes_it_back(client, monkeypatch):  # noqa: F811
+    allowed = []
+
+    async def let_jumbo(*given):
+        allowed.append(given)
+
+    monkeypatch.setattr(store, "let_jumbo", let_jumbo)
+    path = "/api/people/1/moments/7/jumbo"
+    assert client.put(path, json={"text": " A  goat "}).status_code == 204
+    assert client.put(path, json={"text": None}).status_code == 204
+    assert allowed == [(1, 7, "A goat"), (1, 7, None)]
+    for wrong in ("", "  ", "x" * (month.MOMENT_LENGTH + 1)):
+        assert client.put(path, json={"text": wrong}).status_code == 422
+    assert client.put(path, json={}).status_code == 422
+    assert client.put(path.replace("/1/", "/2/"), json={"text": "hers"}).status_code == 404
+    assert len(allowed) == 2
+
+
+def test_allowing_touches_only_that_persons_thing(monkeypatch):
+    sent = []
+
+    async def send(method, table, **request):
+        sent.append((method, table, request))
+
+    monkeypatch.setattr(store, "_send", send)
+    asyncio.run(store.let_jumbo(4, 7, None))
+    where = {"id": "eq.7", "person_id": "eq.4"}
+    assert sent == [("PATCH", "moments", {"params": where, "json": {"for_jumbo": None}})]
+
+
+def test_a_draft_about_a_letter_is_only_a_draft(client, page, monkeypatch):  # noqa: F811
+    asked, allowed = [], []
+
+    async def moments_of(_person_id):
+        return [store.Moment(7, "Dear Meera, the marigolds bloomed", None, True)]
+
+    async def short_note(_sarvam, text):
+        asked.append(text)
+        return "The marigolds bloomed."
+
+    async def let_jumbo(*given):
+        allowed.append(given)
+
+    monkeypatch.setattr(store, "moments_of", moments_of)
+    monkeypatch.setattr(store, "let_jumbo", let_jumbo)
+    monkeypatch.setattr(reader, "short_note", short_note)
+    path = "/api/people/1/moments/7/draft"
+    assert client.post(path).json() == {"text": "The marigolds bloomed."}
+    assert asked[0].startswith("Dear Meera") and allowed == []
+    assert client.post(path.replace("/7/", "/8/")).status_code == 404
+    assert len(asked) == 1
+
+
+class Writes:
+    def __init__(self, answer):
+        self.answer, self.chat = answer, self
+
+    async def completions(self, **_request):
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return Made(choices=[Made(message=Made(content=self.answer))])
+
+
+@pytest.mark.parametrize(
+    ("answer", "note"),
+    [
+        (" The marigolds\nbloomed. ", "The marigolds bloomed."),
+        ("-", ""),
+        (None, ""),
+        (TimeoutError(), ""),
+        ("x" * 900, "x" * month.MOMENT_LENGTH),
+    ],
+)
+def test_a_failed_draft_leaves_the_words_to_the_user(answer, note):
+    assert asyncio.run(reader.short_note(Writes(answer), "Dear Meera")) == note
+
+
+def test_a_note_is_asked_for_in_the_language_of_the_letter():
+    assert "Write in English." in letter.note_prompt("Dear Rohan, the marigolds bloomed")
+    assert "Write in English." not in letter.note_prompt("गेंदे खिल गए हैं")
