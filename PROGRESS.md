@@ -4,11 +4,11 @@
 
 **Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
 
-**Built but not in use:** messages in your own voice, the week plan's agent, and the phone line for everyone (M32) are switched off. The new Android app (0.2.0) is built and can be installed, but no phone has run it.
+**Built but not in use:** messages in your own voice, the week plan's agent, and the phone line for everyone (M32) are switched off. The new Android app (0.2.0) is built and can be installed. The user tried it on 26 December and was satisfied; which steps of the list in `mobile/README.md` were covered isn't written down.
 
 ## 26 December
 - **M30, steps 1 and 2, are online for calls in the app.** The alert goes out during a phone call, and one press joins someone who is still on the line. Not proven:
-  - The agent at Sarvam has the tool since 26 December (version 5, on the number). In text chats it called it in 2 of 2 emergencies, after "call 112", and once each. No real call has tried it, so nobody has seen whether the call's ID is the same during and after the call. If it isn't, one call alerts twice.
+  - The agent at Sarvam has the tool since 26 December (version 5, on the number). In text chats it called it in 2 of 2 emergencies, after "call 112", and once each. On one real call from a phone the alert was sent about 17 seconds before the call ended, and only once: the call's ID is the same during and after it. Not tried by voice in other languages.
   - The live call worker can now ring an Android phone for help (`FCM_SERVICE_ACCOUNT`). It hasn't rung one yet.
   - The open line was tested with a stand-in for the room, not in a real call between two browsers.
   - The new texts in ten Indian languages need a fluent reader.
@@ -33,7 +33,7 @@
   - The table is live, and the API and the worker have the same key. The user's test from the live site arrived.
   - Bug found on the way, and fixed: after a phone call, a database error while reading earlier notes came before the check for an emergency. That check now comes first.
   - Not built: a "missed call" notice in the Android app for the person being called. It needs a new build of the app, and probably a new package.
-- **M31, the Android app's part, can be installed since 26 December (0.2.0, a private link from Expo).** The build compiles, the changed Kotlin too. Not proven, because no phone has run it: sign-in, push and `/api/direct` in the app have never met a real server; declining from the notification with the app closed doesn't tell the server. See `mobile/README.md`.
+- **M31, the Android app's part, can be installed since 26 December (0.2.0, a private link from Expo).** The build compiles, the changed Kotlin too. Not confirmed step by step: sign-in, push and `/api/direct` in the app; declining from the notification with the app closed doesn't tell the server. See `mobile/README.md`.
 - **M29, decluttering, is online.** Seen only with made-up data in desktop Chrome at 360×740; no person has tried it, on a phone or with a screen reader. The film and `scripts/video/record.py` still expect the old screens.
 - **Three fixes for the phone line, online.** They came from the first calls by a real person on the list.
   - Two of three calls were treated as a stranger's. Our server on Vercel took more than 5 seconds to wake up, because it installed the voice worker's packages each time. They are out of it now: 409 MB became 38 MB. Right after the deploy it answered in 0.12 s. A wake-up after a long quiet spell hasn't been measured.
@@ -144,7 +144,7 @@
 - In the other eight call languages the recap still sometimes holds back harmless news beside a secret, about as often as before (8 of 32 tries, 7 of 32 before).
 - Jumbo sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
 - Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
-- An emergency shows on `/ring` and on Today, and as a notification if the user switched those on. Otherwise nobody is alerted. From the phone number, the alert goes out during the call since 26 December, checked in text chats and not yet on a real call.
+- An emergency shows on `/ring` and on Today, and as a notification if the user switched those on. Otherwise nobody is alerted. From the phone number, the alert goes out during the call since 26 December, seen on one real call.
 - The shared phone number, "Only my people" and Jumbo ringing ordinary phones (M32) are built but switched off, and not on the agent at Sarvam. Nothing about them was tried on a real call. Not known: whether the greeting reads its sentence from a variable well, whether the caller's choice arrives as a digit, and whether India's rules cover calls to one's own family.
 - Without signing in, a space belongs to one browser's cookie, so clearing cookies loses it.
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.

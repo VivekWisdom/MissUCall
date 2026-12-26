@@ -67,8 +67,7 @@ In `.env` and on Vercel, never here: `LINE_USER_ID` (whose line it is), `LINE_HO
 
 ## Not proven yet
 
-- Whether the agent calls `alert_someone` every time, in each language. In text chats it did in 2 of 2 emergencies (one written in English, one in Hindi), after the words "call 112", and our server answered in about 0.1 seconds. No real call has tried it. The check after the call covers a miss.
-- Whether the Interaction ID that a tool gets is the same as `interaction_id` in the finished call. If it isn't, the user is alerted twice for one call.
+- Whether the agent calls `alert_someone` every time, in each language. In text chats it did in 2 of 2 emergencies (one written in English, one in Hindi), after the words "call 112", and our server answered in about 0.1 seconds. On one real call it did too. The check after the call covers a miss.
 - Whether a caller's own number survives call forwarding with every operator. It did in the one test, on 26 December.
 - Whether the transcript arrives in the caller's language or only in English.
 - How long after a call the summary appears.
