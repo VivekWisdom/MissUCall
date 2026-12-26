@@ -8,7 +8,7 @@ import os
 import shutil
 import wave
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from uuid import uuid4
@@ -68,6 +68,7 @@ class BadRecording(Exception):
 class Clip:
     text: str
     path: Path
+    new: bool = field(default=False, compare=False)  # spoken now, not saved from before
 
 
 def client() -> AsyncSarvamAI:
@@ -103,7 +104,7 @@ async def companion_clip(
 ) -> Clip:
     speaker = COMPANION_VOICE[language]
     path = bulbul_path(speaker, language, text, pace)
-    if not path.exists():
+    if new := not path.exists():
         response = await sarvam.text_to_speech.convert(
             text=text,
             language_code=code(language),
@@ -112,7 +113,7 @@ async def companion_clip(
             pace=pace,
         )
         _save(path, response.audios[0])
-    return Clip(text, path)
+    return Clip(text, path, new)
 
 
 async def cloned_opening(
@@ -129,7 +130,7 @@ async def cloned_opening(
     # call there gets its own copy, and `drop` deletes it straight after.
     own = f"-{uuid4()}" if config.HOSTED else ""
     path = _cloned_clips(chosen.voice_id) / f"{_digest(language, text, *_paced(pace))}{own}.wav"
-    if not path.exists():
+    if new := not path.exists():
         response = await sarvam.voice_cloning.convert(
             voice_id=chosen.voice_id,
             text=text,
@@ -138,7 +139,7 @@ async def cloned_opening(
             enable_qc=True,
         )
         _save(path, response.audio_b64 or response.audio)
-    return Clip(text, path)
+    return Clip(text, path, new)
 
 
 def drop(clip: Clip) -> None:

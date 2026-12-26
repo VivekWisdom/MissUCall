@@ -371,7 +371,8 @@ def test_the_opening_plays_even_if_the_status_cannot_be_shown(call, monkeypatch,
         played.append(line)
 
     room = SimpleNamespace(update_room_metadata=update)
-    call.ctx = SimpleNamespace(api=SimpleNamespace(room=room), room=SimpleNamespace(name="call-x"))
+    job = SimpleNamespace(room=SimpleNamespace(name="call-x"))
+    call.ctx = SimpleNamespace(api=SimpleNamespace(room=room), job=job)
     call.play = play
     asyncio.run(call.open())
     assert played == [Line.OPENING] and len(tries) == agent.PUBLISH_TRIES

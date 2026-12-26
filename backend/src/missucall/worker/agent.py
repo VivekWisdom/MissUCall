@@ -5,6 +5,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime
+from functools import partial
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -41,6 +42,7 @@ from ..rooms import (
 )
 from ..sarvam import prism, recap, voice
 from ..store import StoreError
+from .clips import Clips, NoClip
 from .interpreter import Interpreter, Side
 
 logger = logging.getLogger("missucall.worker")
@@ -83,6 +85,28 @@ INTERRUPTIBLE = {
     Line.ASK_SHARE,
     Line.ASK_SHARE_AGAIN,
 }
+
+# No call starts without these: the disclosure, whatever may follow it at once, and the lines for a
+# stop, an emergency, a fault and a goodbye.
+SPOKEN_FIRST = (
+    Line.OPENING,
+    Line.STOP_CONFIRMED,
+    Line.EMERGENCY,
+    Line.TECHNICAL,
+    Line.GOODBYE,
+    Line.HOLD,
+    Line.ASK_AGAIN,
+    Line.WHO_I_AM,
+)
+# Made next, while the opening plays. Then all the others.
+SPOKEN_NEXT = (
+    Line.ASK_TIME,
+    Line.WRONG_PERSON,
+    Line.ANOTHER_TIME,
+    Line.HANDOVER,
+    Line.STILL_HOLDING,
+    Line.COMPANION_INTRO,
+)
 
 server = AgentServer()
 
@@ -172,11 +196,12 @@ class Call:
         self.translates = interpreter.wanted(self.person, self.user.language)
         self.flow = Flow(may_chat=self.person.may_chat, translate=self.translates)
         self.interpreter: Interpreter | None = None  # in place of the session, once they talk
+        self.interpreter_lines: list[tuple[str, Line]] = []  # who hears it, and which
         self.interpreter_clips: dict[Line, dict[str, voice.Clip]] = {}  # by who hears it
         self.waits = age.waits(self.person.wait_longer)
         self.pace = age.pace(self.person.speak_slower)
         self.session = build_session(self.language, self.waits, self.pace)
-        self.clips: dict[Line, voice.Clip] = {}
+        self.clips = Clips({})
         self.last_said = ""
         self.note: str | None = None
         self.last_activity = time.monotonic()
@@ -194,7 +219,11 @@ class Call:
     # --- setup
 
     async def run(self) -> None:
-        await self.render()
+        try:
+            await self.prepare_lines()
+        except NoClip:
+            await self.give_up()
+            return
         room = self.ctx.room
         room.on("track_published", self.on_track)
         room.on("participant_connected", self.on_participant)
@@ -244,17 +273,17 @@ class Call:
         self.took_back = True
         await self.companion.update_instructions(self.instructions())
 
-    async def render(self) -> None:
-        """Prepare every fixed line first, so a later failure can't leave dead air."""
-        started = time.perf_counter()
+    def lines_to_speak(self) -> Clips:
+        """Every fixed line of this call, in the order they are likely to be needed."""
         texts = lines.companion_lines(
             self.user_name,
             self.language,
             tell_mood=self.mood_wanted and not self.mood_told,
             returning=bool(self.memories),
         )
-        opening, *rest = await asyncio.gather(
-            voice.opening_clip(
+        makers = {
+            Line.OPENING: partial(
+                voice.opening_clip,
                 self.sarvam,
                 self.user_name,
                 self.person.name,
@@ -262,32 +291,55 @@ class Call:
                 self.person.opening_style,
                 self.language,
                 self.pace,
-            ),
-            *(
-                voice.companion_clip(self.sarvam, text, self.language, self.pace)
-                for text in texts.values()
-            ),
-        )
-        self.clips = {Line.OPENING: opening} | dict(zip(texts, rest, strict=True))
-        if self.translates:
-            await self.render_interpreter()
-        logger.info("clips ready in %.2f s", time.perf_counter() - started)
-
-    async def render_interpreter(self) -> None:
-        theirs = Language(self.user.language)
-        to_them, to_me = lines.interpreter_lines(self.user_name, self.language, theirs)
-        wanted = [
-            (RELATIVE, line, text, self.language, self.pace) for line, text in to_them.items()
-        ]
-        wanted += [(HOST, line, text, theirs, age.USUAL_PACE) for line, text in to_me.items()]
-        clips = await asyncio.gather(
-            *(
-                voice.companion_clip(self.sarvam, text, language, pace)
-                for _, _, text, language, pace in wanted
             )
-        )
-        for (who, line, *_), clip in zip(wanted, clips, strict=True):
-            self.interpreter_clips.setdefault(line, {})[who] = clip
+        }
+        order = [*SPOKEN_FIRST[1:], *SPOKEN_NEXT, *texts]
+        for line in dict.fromkeys(order):
+            makers[line] = partial(
+                voice.companion_clip, self.sarvam, texts[line], self.language, self.pace
+            )
+        if self.translates:
+            theirs = Language(self.user.language)
+            to_them, to_me = lines.interpreter_lines(self.user_name, self.language, theirs)
+            for who, said, language, pace in (
+                (RELATIVE, to_them, self.language, self.pace),
+                (HOST, to_me, theirs, age.USUAL_PACE),
+            ):
+                for line, text in said.items():
+                    makers[who, line] = partial(
+                        voice.companion_clip, self.sarvam, text, language, pace
+                    )
+                    self.interpreter_lines.append((who, line))
+        return Clips(makers)
+
+    async def prepare_lines(self) -> None:
+        """No call starts without the disclosure and the lines for a stop, an emergency or a fault.
+        The rest are made while the opening plays. Raises NoClip."""
+        self.clips = self.lines_to_speak()
+        started = time.perf_counter()
+
+        def log(which: str) -> None:
+            seconds = time.perf_counter() - started
+            made = (len(self.clips.ready), self.clips.new)
+            logger.info("%s lines ready in %.2f s: %d, of which %d new", which, seconds, *made)
+
+        await self.clips.prepare(SPOKEN_FIRST)
+        log("first")
+        self.clips.prepare_rest().add_done_callback(lambda rest: rest.cancelled() or log("all"))
+
+    async def give_up(self) -> None:
+        """The call can't start. Say so on both screens, instead of leaving them waiting."""
+        logger.error("no call without its first lines")
+        self.left = True
+        self.flow.handle(Event.SERVICE_ERROR)
+        await self.publish(CallStatus(self.flow.state, self.flow.outcome))
+        room = self.ctx.job.room.name
+        leaving = api.RoomParticipantIdentity(room=room, identity=RELATIVE)
+        try:
+            await self.ctx.api.room.remove_participant(leaving)
+        except (aiohttp.ClientError, api.ServerError) as error:  # they may have gone already
+            logger.warning("hang up hit %s", type(error).__name__)
+        self.ctx.shutdown(reason="the call could not start")
 
     # --- carrying out moves
 
@@ -341,7 +393,11 @@ class Call:
                 limit = VISITOR_CHAT_LIMIT_SECONDS if visiting else CHAT_LIMIT_SECONDS
                 self.after(limit, Event.TIME_LIMIT)
             if move.line and RELATIVE in self.ctx.room.remote_participants:
-                await self.play(move.line)
+                try:
+                    await self.play(move.line)
+                except NoClip:
+                    if await self.go_on_without(move):
+                        return
                 if move.line is Line.COMPANION_INTRO:
                     self.introduced()
             if move.state is State.ENDED:
@@ -351,6 +407,18 @@ class Call:
         self.touch()
         if move.state in (State.CONNECTED, State.ENDED):
             await self.leave(hang_up=move.state is State.ENDED)
+
+    async def go_on_without(self, move: Move) -> bool:
+        """Sarvam couldn't speak this line, even when asked again. True if the call ends now."""
+        if move.state is State.ENDED:
+            await self.play(Line.GOODBYE)
+        elif move.state is not State.CONNECTED:
+            # An unanswered silence, or a chat without its introduction, is worse than an apology.
+            self.dispatch(Event.SERVICE_ERROR)
+            return True
+        elif Line.HANDOVER in self.clips.ready:
+            await self.play(Line.HANDOVER)
+        return False
 
     async def perform_translating(self, move: Move) -> None:
         """Moves from the moment the user joins, when the interpreter stays."""
@@ -379,6 +447,10 @@ class Call:
             await self.leave(hang_up=move.state is State.ENDED)
 
     async def start_translating(self) -> None:
+        # All of them first: a stop or an emergency can come at any moment. Without them, the two
+        # are simply connected.
+        for who, line in self.interpreter_lines:
+            self.interpreter_clips.setdefault(line, {})[who] = await self.clips.get((who, line))
         them = Side(RELATIVE, self.language, False, self.pace, self.waits.end_of_turn_ms)
         me = Side(HOST, Language(self.user.language), True)
         self.interpreter = Interpreter(
@@ -442,7 +514,7 @@ class Call:
             await asyncio.wait(self.checks, timeout=2)
 
     async def play(self, line: Line) -> None:
-        clip = self.clips[line]
+        clip = await self.clips.get(line)
         frames = audio_frames_from_file(str(clip.path), sample_rate=SAMPLE_RATE)
         speech = self.session.say(
             clip.text, audio=frames, allow_interruptions=line in INTERRUPTIBLE
@@ -451,7 +523,8 @@ class Call:
 
     async def publish(self, status: CallStatus) -> None:
         """Tell the user's page. Never raises: the person on the line comes first."""
-        wanted = api.UpdateRoomMetadataRequest(room=self.ctx.room.name, metadata=status.dump())
+        room = self.ctx.job.room.name  # ctx.room has no name until the AI has joined
+        wanted = api.UpdateRoomMetadataRequest(room=room, metadata=status.dump())
         for attempt in range(PUBLISH_TRIES):
             try:
                 update = self.ctx.api.room.update_room_metadata(wanted)
@@ -584,7 +657,10 @@ class Call:
 
     async def keep_holding(self) -> None:
         await asyncio.sleep(STILL_HOLDING_AFTER)
-        await self.play(Line.STILL_HOLDING)
+        try:
+            await self.play(Line.STILL_HOLDING)
+        except (RuntimeError, TimeoutError) as error:
+            logger.warning("the wait hit %s", type(error).__name__)
 
     def touch(self) -> None:
         self.last_activity = time.monotonic()
@@ -783,7 +859,8 @@ async def after_call(ctx: JobContext) -> None:
     call = running.pop(ctx.job.id, None)
     await ctx.room.disconnect()  # the AI is out of the room before any of this work
     if call:
-        if opening := call.clips.get(Line.OPENING):
+        call.clips.stop()
+        if opening := call.clips.ready.get(Line.OPENING):
             voice.drop(opening)
         await call.finish()
 
