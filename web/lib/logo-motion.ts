@@ -1,6 +1,6 @@
 /** How the logo moves. Plain numbers in and SVG attributes out, so it needs no animation library. */
 
-import { EAR_AT } from "../components/logo/shapes.ts";
+import { EAR_AT, ICON, LETTERS, THREAD } from "../components/logo/shapes.ts";
 
 /**
  * What the logo shows. The elephant is the AI, so it is there only while the AI is.
@@ -72,7 +72,6 @@ type Loose = {
   rings?: [size: number, strength: number][];
   /** A voice on its way through the U: where it is, how strong, and whose. */
   voice?: { at: number; strength: number; mine?: boolean };
-  top?: number;
 };
 
 export type Attributes = Record<string, string | number>;
@@ -107,9 +106,8 @@ export function draw({
   left = 1,
   rings = [],
   voice,
-  top,
 }: Loose): Pose {
-  const d = trunk(top ?? mix(54, 34 + hop, clamp(line, 0, 1)), dx, dy);
+  const d = trunk(mix(54, 34 + hop, clamp(line, 0, 1)), dx, dy);
   const ring = (at: number): Attributes => ({
     cx: round(18.5 + dx),
     cy: round(29 + dy),
@@ -228,42 +226,66 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
 /** How long the wave on Today takes, with a blink or two after it. */
 export const WELCOME_SECONDS = 8.2;
 
-/** How long the wordmark takes to play. */
-export const INTRO_SECONDS = 5.6;
+type Point = [x: number, y: number];
+const between = (a: Point, b: Point, p: number): Point => [mix(a[0], b[0], p), mix(a[1], b[1], p)];
+const curve = (...points: Point[]) => {
+  const [from, one, two, to] = points.map((point) => point.map(round).join(" "));
+  return `M${from}C${one} ${two} ${to}`;
+};
 
-/** The wordmark opening: a U rings, the elephant pops up behind it, and the letters come out. */
+const TIED: Point = [THREAD.from, THREAD.y];
+/** The thread between the two o's. `extra` lets it hang deeper, and `dip` lowers its right end. */
+export const hanging = (extra = 0, dip = 0) =>
+  curve(
+    TIED,
+    [THREAD.from + THREAD.lean, THREAD.y + THREAD.sag + extra],
+    [THREAD.to - THREAD.lean, THREAD.y + THREAD.sag + extra + dip],
+    [THREAD.to, THREAD.y + dip],
+  );
+
+/** How long the wordmark takes to play, and when the thread starts to drop, swings and is caught. */
+export const INTRO_SECONDS = 2.8;
+const [DROPS, SWINGS, CAUGHT] = [1, 1.4, 1.95];
+const LENGTH = 42;
+
+/** The thread `t` seconds into the opening. `dip` is how far the last o has been pulled down. */
+function falling(t: number, dip: number) {
+  if (t >= CAUGHT) {
+    const s = t - CAUGHT;
+    return hanging(11 * exp(-5 * s) * sin(15 * s), dip);
+  }
+  const down = LENGTH * clamp((t - DROPS) / (SWINGS - DROPS), 0, 1) ** 2;
+  const p = smooth((t - SWINGS) / (CAUGHT - SWINGS));
+  const loose = (part: number): Point => [THREAD.from, THREAD.y + down * part];
+  const to: Point = [THREAD.to, THREAD.y];
+  // The free end swings through a low arc, and the rest of the thread follows it.
+  const low: Point = [THREAD.to - 25, THREAD.y + LENGTH + 24];
+  return curve(
+    TIED,
+    between(loose(1 / 3), [THREAD.from + THREAD.lean, THREAD.y + THREAD.sag], p),
+    between(loose(2 / 3), [THREAD.to - THREAD.lean, THREAD.y + THREAD.sag], p),
+    between(between(loose(1), low, p), between(low, to, p), p),
+  );
+}
+
+/** The wordmark opening: the letters appear, a thread drops from the first o, the last catches it. */
 export function intro(t: number) {
-  const pop = t < 2.1 ? 0 : spring(t - 2.1);
-  const jolt = shake(t - 0.75, 0.55) + shake(t - 1.4, 0.55);
-  const rings = [0.75, 1.4].map((start): [number, number] => {
-    const p = clamp((t - start) / 0.8, 0, 1);
-    return [9 + 14 * p, p > 0 && p < 1 ? 0.85 * (1 - p) : 0];
-  });
-  const waving = clamp((t - 4.4) / 0.8, 0, 1);
-  const wave = sin(waving * TURN * 2) * sin(PI * waving);
-  const flapping = clamp((t - 2.7) / 0.8, 0, 1);
-  const eye = [2.6, 4.2, 5.3].reduce((open, start) => {
-    const p = (t - start) / 0.2;
-    return p > 0 && p < 1 ? 1 - sin(PI * p) : open;
-  }, 1);
+  const since = max(0, t - CAUGHT);
+  const dip = 5 * exp(-6 * since) * sin(13 * since);
+  const grown = spring(t);
+  const middle = 50 * ICON.scale * (1 - grown);
   return {
-    pose: draw({
-      up: pop > 1 ? 1 + (pop - 1) * 0.35 : pop,
-      top: mix(28, 54, clamp(pop, 0, 1)),
-      dx: 3 * jolt + 7 * wave,
-      tilt: 15 * jolt + 18 * wave,
-      flap: 1 + 0.15 * abs(sin(flapping * TURN * 1.5)) * sin(PI * flapping),
-      ear: 4 * wave,
-      eye,
-      rings,
+    icon: {
+      transform: `translate(${round(ICON.x + middle)} ${round(ICON.y + middle)}) scale(${ICON.scale * grown})`,
+    } as Attributes,
+    letters: LETTERS.map((_, nth): Attributes => {
+      const p = t - 0.1 - nth * 0.07;
+      const pulled = nth === LETTERS.length - 1 ? dip : 0;
+      return {
+        transform: `translate(0 ${round(14 * (1 - spring(p)) + pulled)})`,
+        opacity: round(smooth(p / 0.18)),
+      };
     }),
-    /** How far the U has risen, and how far it has moved to its place in the name. */
-    rise: spring(t),
-    settle: smooth((t - 3.3) / 0.55),
-    /** For a letter that is the `nth` from the elephant. */
-    letter: (nth: number) => {
-      const p = t - 3.5 - nth * 0.07;
-      return { out: spring(p), opacity: round(smooth(p / 0.18)) };
-    },
+    thread: { d: falling(t, dip), opacity: round(smooth((t - DROPS) / 0.1)) } as Attributes,
   };
 }

@@ -14,7 +14,7 @@ function Handset({ fill, holes }: { fill: string; holes: string }) {
 }
 
 /**
- * The elephant whose trunk is a U. `line` colours the trunk and `ground` is what is behind it,
+ * The elephant in the icon, whose trunk is also a phone. `line` colours the trunk and `ground` is what is behind it,
  * which also shows as the thin gaps. Give `id` only when it moves: the parts are then marked for
  * useLogoMotion, and the ones that only show while moving are drawn too.
  */
