@@ -1,34 +1,32 @@
 import type { Pose } from "@/lib/logo-motion";
-import { AMBER, EAR, HEAD } from "./shapes";
+import { AMBER, CREAM, EAR, EAR_COLOUR, EAR_GAP, EYE, HEAD, RECEIVER } from "./shapes";
 
-/** One end of the phone line, around the point where the trunk meets it. */
-function Handset({ fill, holes }: { fill: string; holes: string }) {
+/** A phone receiver, around the point where the trunk holds it. */
+function Receiver({ colour }: { colour: string }) {
   return (
     <>
-      <rect x="-11" y="-12" width="22" height="16" rx="5.5" fill={fill} />
-      <circle cx="-5.4" cy="-4" r="1.9" fill={holes} />
-      <circle cy="-4" r="1.9" fill={holes} />
-      <circle cx="5.4" cy="-4" r="1.9" fill={holes} />
+      <path d={RECEIVER.handle} fill="none" stroke={colour} strokeWidth={RECEIVER.width} strokeLinecap="round" />
+      {RECEIVER.ends.map((end) => (
+        <rect key={end.x} {...end} fill={colour} />
+      ))}
     </>
   );
 }
 
 /**
- * The elephant in the icon, whose trunk is also a phone. `line` colours the trunk and `ground` is what is behind it,
- * which also shows as the thin gaps. Give `id` only when it moves: the parts are then marked for
- * useLogoMotion, and the ones that only show while moving are drawn too.
+ * The elephant, who holds up a phone receiver with his trunk. `ground` is what is behind him: it
+ * also shows as his eye and as the gap around his ear. Give `id` only when he moves: the parts are
+ * then marked for useLogoMotion, and the ones that only show while moving are drawn too.
  */
 export function Elephant({
   at,
-  line,
+  receiver,
   ground,
-  ear,
   id,
 }: {
   at: Pose;
-  line: string;
+  receiver: string;
   ground: string;
-  ear: string;
   id?: string;
 }) {
   const part = (name: keyof Pose) => {
@@ -36,38 +34,45 @@ export function Elephant({
     return { ...rest, ...(strokeDashoffset !== undefined && { strokeDashoffset }), ...(id && { "data-part": name }) };
   };
   const level = `${id}-ear`;
+  const ear = { d: EAR, stroke: ground, strokeWidth: EAR_GAP };
   return (
     <g {...part("all")}>
       {id && (
         <>
           <clipPath id={level}>
-            <rect x="-10" width="40" height="50" {...part("earLevel")} />
+            <rect x="-10" width="45" height="50" {...part("earLevel")} />
           </clipPath>
           <circle fill="none" stroke={AMBER} strokeWidth="2" {...part("ring1")} />
           <circle fill="none" stroke={AMBER} strokeWidth="2" {...part("ring2")} />
         </>
       )}
       <g {...part("elephant")}>
-        <path d={HEAD} fill={AMBER} />
-        <g {...part("ear")}>
-          <path d={EAR} fill={id ? "#b98228" : ear} stroke={ground} strokeWidth="4.2" />
-          {id && (
-            <path d={EAR} fill={ear} stroke={ground} strokeWidth="4.2" clipPath={`url(#${level})`} />
-          )}
-        </g>
-        <ellipse cx="56" cy="38" rx="3" fill={ground} {...part("eye")} />
+        <circle {...HEAD} fill={AMBER} />
       </g>
-      <path fill="none" stroke={ground} strokeWidth="19" strokeLinecap="round" {...part("gap")} />
-      <path fill="none" stroke={line} strokeWidth="12.5" strokeLinecap="round" {...part("trunk")} />
+      <path {...part("trunk")} />
+      <g {...part("elephant")}>
+        <g {...part("ear")}>
+          <path {...ear} fill={EAR_COLOUR} />
+          {id && <path {...ear} fill={CREAM} clipPath={`url(#${level})`} />}
+        </g>
+        <ellipse cx={EYE.cx} cy={EYE.cy} rx={EYE.r} fill={ground} {...part("eye")} />
+      </g>
       {id && (
-        <path fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray="9 220" {...part("voice")} />
+        <path
+          fill="none"
+          pathLength="100"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray="9 220"
+          {...part("voice")}
+        />
       )}
       <g {...part("phone")}>
-        <Handset fill={line} holes={ground} />
+        <Receiver colour={receiver} />
       </g>
       {id && (
         <g {...part("phone2")}>
-          <Handset fill={AMBER} holes={ground} />
+          <Receiver colour={AMBER} />
         </g>
       )}
     </g>

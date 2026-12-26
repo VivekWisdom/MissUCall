@@ -82,6 +82,7 @@ main:has([data-urgent]) .hello {
 .thread-twist {
   fill: none;
   vector-effect: non-scaling-stroke;
+  stroke-linejoin: round; /* where he holds it, no point sticks out above the receiver */
 }
 .thread-core {
   stroke: var(--thread);
@@ -104,7 +105,6 @@ main:has([data-urgent]) .hello {
   --background: #1f6b4f;
   --foreground: #fdf8f1;
   --muted: #dbe8df;
-  --logo-ear: #fdf8f1;
   --thread: #f2b134;
   --twist: #b8321f;
   --green-bead: #7fb79c;
@@ -135,9 +135,10 @@ main:has([data-urgent]) .hello {
   --drop: 0.01;
 }
 
-/* The elephant's grip is at 78% of the hanging string, 65 hundredths of its width above the floor. */
+/* The elephant's grip is at 78% of the hanging string, 745 thousandths of its width above the floor. */
 .held {
-  height: calc(var(--cup) / 2 + 0.78 * var(--hang) + 0.65 * var(--jumbo));
+  height: calc(var(--cup) / 2 + 0.78 * var(--hang) + 0.745 * var(--jumbo));
+  overflow-clip-margin: 1px; /* or the round end of his trunk is cut flat */
 }
 .jumbo {
   width: var(--jumbo);

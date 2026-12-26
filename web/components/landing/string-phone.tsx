@@ -5,7 +5,6 @@
  */
 
 import { Elephant } from "@/components/logo/elephant";
-import { AMBER } from "@/components/logo/shapes";
 import { HOLDING } from "@/lib/logo-motion";
 
 /** Hangs from both ends, and is held up at 78 in the middle. */
@@ -66,15 +65,8 @@ export function Held({
         </span>
         <Cup flip className={`w-(--cup) ${them}`} />
       </div>
-      <svg viewBox="0 0 100 82" aria-hidden className="jumbo absolute bottom-0 overflow-visible">
-        {/* The logo floats, but here the leg has to reach the floor, like the trunk. */}
-        <rect x="74" y="66" width="20" height="16" rx="5" fill={AMBER} />
-        <Elephant
-          at={HOLDING}
-          line="var(--foreground)"
-          ground="var(--background)"
-          ear="var(--logo-ear, var(--background))"
-        />
+      <svg viewBox="0 0 100 91.5" aria-hidden className="jumbo absolute bottom-0 overflow-visible">
+        <Elephant at={HOLDING} receiver="var(--foreground)" ground="var(--background)" />
       </svg>
       {children}
     </div>

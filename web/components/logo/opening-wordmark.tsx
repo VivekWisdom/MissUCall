@@ -14,7 +14,6 @@ function show(svg: SVGSVGElement, now: ReturnType<typeof intro>) {
   set("icon", now.icon);
   set("letter", now.letters);
   set("thread", now.thread);
-  set("bead", now.beads);
   svg.classList.remove("logo-wait");
 }
 
@@ -27,8 +26,8 @@ function frame(svg: SVGSVGElement, seconds: number) {
 }
 
 /**
- * The wordmark, which plays once: a thread drops from the first o, the last o catches it, and beads
- * run along it. Pointing at it or tapping it sends the beads again.
+ * The wordmark, which plays once: a thread drops from the first o, swings, and the last o catches it.
+ * Pointing at it or tapping it makes the thread swing again.
  */
 export function OpeningWordmark({ icon, className = "" }: { icon?: boolean; className?: string }) {
   const root = useRef<SVGSVGElement>(null);

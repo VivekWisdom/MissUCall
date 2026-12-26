@@ -1,6 +1,16 @@
 /** How the logo moves. Plain numbers in and SVG attributes out, so it needs no animation library. */
 
-import { BEADS, EAR_AT, ICON, LETTERS, THREAD } from "../components/logo/shapes.ts";
+import {
+  AMBER,
+  CREAM,
+  EAR_AT,
+  EYE,
+  ICON,
+  LETTERS,
+  RECEIVER,
+  RECEIVER_AT,
+  THREAD,
+} from "../components/logo/shapes.ts";
 
 /**
  * What the logo shows. The elephant is the AI, so it is there only while the AI is.
@@ -9,7 +19,7 @@ import { BEADS, EAR_AT, ICON, LETTERS, THREAD } from "../components/logo/shapes.
  * - `hello`: the AI is speaking first
  * - `join`: they are free, and your 25 seconds are running
  * - `company`: the AI and the person are talking
- * - `together`: the AI has left, and the U is the line between two phones
+ * - `together`: the AI has left, and what stays is a U, the line between two phones
  * - `goodbye`: a good call has ended
  * - `welcome`: on Today, the elephant comes up and waves
  */
@@ -36,10 +46,53 @@ export const smooth = (x: number) => {
 /** From 0 to 1 with a small bounce. */
 export const spring = (t: number) => (t <= 0 ? 0 : 1 - exp(-7 * t) * Math.cos(12 * t));
 
-/** The U: the right arm (`top` is how high it reaches), the bend, then up to the handset. */
-function trunk(top: number, dx: number, dy: number) {
-  const x = round(18.5 + dx * 0.35);
-  return `M51.5 ${round(top)}V59C51.5 68.11 44.11 75.5 35 75.5C25.89 75.5 ${x} 68.11 ${x} 59Q${x} 46 ${round(18.5 + dx)} ${round(34 + dy)}`;
+type Point = [x: number, y: number];
+
+/** The middle of the trunk as two curves: from the head, round the bend, up to the tip. */
+const HIS: Point[] = [[54, 46], [54, 66], [50, 83], [35, 83], [20, 83], [17, 69], [18.5, 52]];
+/** The same when he has left: a plain U, the line between two phones. */
+const LINE: Point[] = [[51.5, 46], [51.5, 60], [48, 78], [35, 78], [22, 78], [18.5, 60], [18.5, 46]];
+const STEPS = 48;
+
+/**
+ * `line` is 0 while the elephant is there and 1 when only the line between two phones is left.
+ * `dx` and `dy` move the tip, and `hop` the other end of the line.
+ * `body` is a closed shape to fill. `middle` is a line to stroke, for a voice on its way.
+ */
+export function trunk({ line = 0, dx = 0, dy = 0, hop = 0 } = {}) {
+  const p = HIS.map(([x, y], i): Point => [mix(x, LINE[i][0], line), mix(y, LINE[i][1], line)]);
+  p[5] = [p[5][0] + dx * 0.35, p[5][1] + dy * 0.35];
+  p[6] = [p[6][0] + dx, p[6][1] + dy];
+  p[0] = [p[0][0], p[0][1] + hop * line];
+  const at = (s: number): Point => {
+    const [a, b, c, d] = s < 1 ? p.slice(0, 4) : p.slice(3, 7);
+    const t = s < 1 ? s : s - 1;
+    const u = 1 - t;
+    const w = [u ** 3, 3 * u * u * t, 3 * u * t * t, t ** 3];
+    return [0, 1].map((k) => a[k] * w[0] + b[k] * w[1] + c[k] * w[2] + d[k] * w[3]) as Point;
+  };
+  const points = Array.from({ length: STEPS + 1 }, (_, i) => at((2 * i) / STEPS));
+  const thin = 11;
+  const thick = mix(23, thin, line);
+  const sides: [string[], string[]] = [[], []];
+  points.forEach(([x, y], i) => {
+    const [a, b] = [points[max(0, i - 1)], points[min(STEPS, i + 1)]];
+    const [ux, uy] = [b[0] - a[0], b[1] - a[1]];
+    const half = mix(thick, thin, i / STEPS) / 2 / hypot(ux, uy);
+    sides[0].push(`${round(x - uy * half)} ${round(y + ux * half)}`);
+    sides[1].push(`${round(x + uy * half)} ${round(y - ux * half)}`);
+  });
+  const [end, start] = [thin / 2, round(thick / 2)];
+  const body = `M${sides[0].join("L")}A${end} ${end} 0 0 0 ${sides[1][STEPS]}L${sides[1].reverse().slice(1).join("L")}A${start} ${start} 0 0 0 ${sides[0][0]}Z`;
+  const n = p.map((q) => q.map(round).join(" "));
+  return { body, middle: `M${n[0]}C${n[1]} ${n[2]} ${n[3]}C${n[4]} ${n[5]} ${n[6]}` };
+}
+
+/** From his amber to the cream of the line. */
+function trunkColour(cream: number) {
+  const part = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+  const now = [1, 3, 5].map((at) => Math.round(mix(part(AMBER, at), part(CREAM, at), cream)));
+  return `#${now.map((x) => x.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** 1 is open and 0 is shut. */
@@ -56,7 +109,7 @@ function shake(p: number, length: number) {
 type Loose = {
   /** 1 when the elephant is up, 0 when it has ducked out. */
   up?: number;
-  /** 1 when there is a phone on each end of the U. */
+  /** 1 when only the line between two phones is left. */
   line?: number;
   dx?: number;
   dy?: number;
@@ -67,10 +120,12 @@ type Loose = {
   flap?: number;
   eye?: number;
   nod?: number;
-  /** How much of your time to join is left. */
+  /** How full the ear is: how much of your time to join is left. 0 when nobody waits for you. */
   left?: number;
+  /** 0 while the trunk is his, in amber, and 1 when it is the line, in cream. */
+  cream?: number;
   rings?: [size: number, strength: number][];
-  /** A voice on its way through the U: where it is, how strong, and whose. */
+  /** A voice on its way: where it is, from 0 at the head to 100 at the tip, how strong, and whose. */
   voice?: { at: number; strength: number; mine?: boolean };
 };
 
@@ -84,7 +139,6 @@ export type Pose = Record<
   | "ear"
   | "earLevel"
   | "eye"
-  | "gap"
   | "trunk"
   | "voice"
   | "phone"
@@ -103,56 +157,62 @@ export function draw({
   flap = 1,
   eye = 1,
   nod = 0,
-  left = 1,
+  left = 0,
+  cream = 0,
   rings = [],
   voice,
 }: Loose): Pose {
-  const d = trunk(mix(54, 34 + hop, clamp(line, 0, 1)), dx, dy);
+  const p = clamp(line, 0, 1);
+  const { body, middle } = trunk({ line: p, dx, dy, hop });
+  const [x, y] = [RECEIVER_AT.x + dx, mix(RECEIVER_AT.y, 34, p) + dy];
   const ring = (at: number): Attributes => ({
-    cx: round(18.5 + dx),
-    cy: round(29 + dy),
+    cx: round(x),
+    cy: round(y + 1),
     r: round(rings[at]?.[0] ?? 0),
     opacity: round(rings[at]?.[1] ?? 0),
   });
   return {
-    all: { transform: `translate(${round(15 * clamp(line, 0, 1))} 0)` },
+    all: { transform: `translate(${round(15 * p)} 0)` },
     ring1: ring(0),
     ring2: ring(1),
-    elephant: { transform: `translate(0 ${round(90 * (1 - up) + nod)})` },
-    ear: {
-      transform: `translate(${EAR_AT.x} ${EAR_AT.y}) rotate(${round(ear)}) scale(${round(flap * EAR_AT.scale)})`,
-    },
-    earLevel: { y: round(-11 + 34 * (1 - clamp(left, 0, 1))) },
-    eye: { ry: round(max(0.35, 3 * eye)) },
-    gap: { d },
-    trunk: { d },
+    // Once he has ducked out he isn't drawn at all, so nothing of him can show.
+    elephant: { transform: `translate(0 ${round(90 * (1 - up) + nod)})`, opacity: up > 0 ? 1 : 0 },
+    ear: { transform: `translate(${EAR_AT.x} ${EAR_AT.y}) rotate(${round(ear)}) scale(${round(flap)})` },
+    earLevel: { y: round(-16 + 46 * (1 - clamp(left, 0, 1))) },
+    eye: { ry: round(max(0.35, EYE.r * eye)) },
+    trunk: { d: body, fill: trunkColour(clamp(cream, 0, 1)) },
     voice: {
-      d,
-      stroke: voice?.mine ? "#7fb79c" : "#f4b23c",
+      d: middle,
+      // Cream on his trunk, where amber wouldn't show. On the cream line, green or amber.
+      stroke: cream < 0.5 ? CREAM : voice?.mine ? "#7fb79c" : AMBER,
       "stroke-dashoffset": round(4.5 - (voice?.at ?? 0)),
       opacity: round(voice?.strength ?? 0),
     },
-    phone: { transform: `translate(${round(18.5 + dx)} ${round(33 + dy)}) rotate(${round(tilt)})` },
-    phone2: { transform: `translate(51.5 ${round(33 + hop)}) scale(${round(max(0, line))})` },
+    phone: {
+      transform: `translate(${round(x)} ${round(y)}) rotate(${round(RECEIVER.tilt * (1 - p) + tilt)}) scale(${RECEIVER.scale})`,
+    },
+    phone2: { transform: `translate(51.5 ${round(34 + hop)}) scale(${round(max(0, line) * RECEIVER.scale)})` },
   };
 }
 
 /** The logo at rest, for the first paint and for people who asked for less motion. */
 export function still(state: LogoState, left = 1): Pose {
   const away = state === "together";
-  return draw({ up: away ? 0 : 1, line: away ? 1 : 0, left: state === "join" ? left : 1 });
+  const gone = away ? 1 : 0;
+  return draw({ up: 1 - gone, line: gone, cream: gone, left: state === "join" ? left : 0 });
 }
 
-/** The elephant with its trunk up, holding the thread on the landing page. The grip is at y = 17. */
-export const HOLDING = draw({ dy: -14 });
+/** The elephant with its trunk up, holding the thread on the landing page. The grip, the middle
+ * of the receiver's handle, is at y = 17. */
+export const HOLDING = draw({ dy: -19.6 });
 
-/** Two rings spreading from the handset, one every half `period`. */
+/** Two rings spreading from the receiver, one every half `period`. */
 function spreading(t: number, period: number, strength = 1): [number, number][] {
   const a = (t % period) / period;
   const b = ((t + period / 2) % period) / period;
   return [
-    [9 + 16 * a, 0.8 * (1 - a) * strength],
-    t > period / 2 ? [9 + 16 * b, 0.8 * (1 - b) * strength] : [0, 0],
+    [11 + 16 * a, 0.8 * (1 - a) * strength],
+    t > period / 2 ? [11 + 16 * b, 0.8 * (1 - b) * strength] : [0, 0],
   ];
 }
 
@@ -162,6 +222,8 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
   const look: Loose = {
     up: away === wasAway ? (away ? 0 : 1) : away ? 1 - smooth(t / 0.4) : spring(t - 0.1),
     line: away === wasAway ? (away ? 1 : 0) : away ? max(0, spring(t - 0.3)) : 1 - smooth(t / 0.25),
+    // The trunk is his until he has ducked out, and again before he comes back up.
+    cream: away === wasAway ? (away ? 1 : 0) : away ? smooth((t - 0.4) / 0.25) : 1 - smooth(t / 0.1),
     eye: blink(t),
   };
   if (state === "welcome") look.up = spring(t - 0.15);
@@ -173,7 +235,7 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
   if (state === "join") {
     return draw({
       ...look,
-      left,
+      left: left * smooth(t / 0.35),
       flap: 1 + 0.12 * spring(t),
       ear: -3 * sin(t * 5) * exp(-1.2 * t),
       eye: t < 0.6 ? 1.25 : look.eye,
@@ -192,7 +254,7 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
       ...look,
       flap: 1 + 0.13 * abs(sin(s * TURN * 0.72)) * sin(PI * part),
       ear: -5 * sin(s * TURN * 1.44) * sin(PI * part),
-      voice: { at: mix(88, -8, at), strength: sin(PI * at) },
+      voice: { at: mix(98, 12, at), strength: sin(PI * at) },
     });
   }
   if (away && t > 0.8) {
@@ -213,9 +275,10 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
     const w = exp(-1.1 * s) * min(1, s * 5);
     return draw({
       ...look,
-      dx: 7 * sin(s * 9) * w,
-      dy: -3 * w,
-      tilt: 18 * sin(s * 9) * w,
+      // No further, or the receiver hits his face.
+      dx: 3 * sin(s * 9) * w,
+      dy: -4 * w,
+      tilt: 14 * sin(s * 9) * w,
       ear: 6 * sin(s * 11) * w,
       flap: 1 + 0.08 * w,
     });
@@ -226,7 +289,6 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
 /** How long the wave on Today takes, with a blink or two after it. */
 export const WELCOME_SECONDS = 8.2;
 
-type Point = [x: number, y: number];
 /** A string as a curve: where it is tied, two points that pull it, and where it ends. */
 type Curve = [Point, Point, Point, Point];
 const between = (a: Point, b: Point, p: number): Point => [mix(a[0], b[0], p), mix(a[1], b[1], p)];
@@ -234,20 +296,6 @@ const path = (string: Curve) => {
   const [from, one, two, to] = string.map((point) => point.map(round).join(" "));
   return `M${from}C${one} ${two} ${to}`;
 };
-const point = ([a, b, c, d]: Curve, p: number) => {
-  const [ab, bc, cd] = [between(a, b, p), between(b, c, p), between(c, d, p)];
-  return between(between(ab, bc, p), between(bc, cd, p), p);
-};
-/** The point `part` of the way along the string, measured on the string itself. */
-export function along(string: Curve, part: number): Point {
-  const points = Array.from({ length: 49 }, (_, i) => point(string, i / 48));
-  const steps = points.slice(1).map((to, i) => hypot(to[0] - points[i][0], to[1] - points[i][1]));
-  let left = part * steps.reduce((sum, step) => sum + step, 0);
-  const at = steps.findIndex((step) => (left -= step) <= 0);
-  // The string has no length before it drops.
-  return at < 0 || !steps[at] ? points[48] : between(points[at], points[at + 1], 1 + left / steps[at]);
-}
-
 const TIED: Point = [THREAD.from, THREAD.y];
 /** The thread between the two o's. `extra` lets it hang deeper, and `dip` lowers its right end. */
 const hanging = (extra = 0, dip = 0): Curve => [
@@ -257,11 +305,10 @@ const hanging = (extra = 0, dip = 0): Curve => [
   [THREAD.to, THREAD.y + dip],
 ];
 
-/** How long the wordmark takes to play, and when the thread drops, swings, is caught and has beads. */
-export const INTRO_SECONDS = 2.9;
+/** How long the wordmark takes to play, and when the thread drops, swings and is caught. */
+export const INTRO_SECONDS = 2.4;
 const [DROPS, SWINGS] = [0.85, 1.15];
 export const CAUGHT = 1.6;
-const RUN = 1.65;
 const LENGTH = 42;
 
 /** The thread `t` seconds into the opening. `dip` is how far the last o has been pulled down. */
@@ -284,18 +331,12 @@ function falling(t: number, dip: number): Curve {
   ];
 }
 
-/**
- * The wordmark opening: the letters appear, a thread drops from the first o and the last catches it.
- * Then the beads run along it in one line, like news from one person to the other.
- */
+/** The wordmark opening: the letters appear, a thread drops from the first o and the last catches it. */
 export function intro(t: number) {
   const since = max(0, t - CAUGHT);
   const dip = 5 * exp(-6 * since) * sin(13 * since);
   const grown = spring(t);
   const middle = 50 * ICON.scale * (1 - grown);
-  const string = falling(t, dip);
-  // How far the line of beads still has to go. At 1 all of them are behind the first o.
-  const behind = (1 - clamp((t - RUN) / (INTRO_SECONDS - RUN), 0, 1)) ** 2.5;
   return {
     icon: {
       transform: `translate(${round(ICON.x + middle)} ${round(ICON.y + middle)}) scale(${ICON.scale * grown})`,
@@ -308,15 +349,7 @@ export function intro(t: number) {
         opacity: round(smooth(p / 0.18)),
       };
     }),
-    thread: { d: path(string), opacity: round(smooth((t - DROPS) / 0.1)) } as Attributes,
-    beads: Array.from({ length: BEADS.count }, (_, nth): Attributes => {
-      const first = 0.5 / BEADS.count;
-      const place = (nth + 0.5) / BEADS.count - behind;
-      const [x, y] = along(string, max(first / 2, place)).map(round);
-      // Each grows as it comes out from under the o, so that none touches a letter.
-      const size = BEADS.scale * smooth((place - first / 2) / (first / 2));
-      return { transform: `translate(${x} ${y}) scale(${round(size)})` };
-    }),
+    thread: { d: path(falling(t, dip)), opacity: round(smooth((t - DROPS) / 0.1)) } as Attributes,
   };
 }
 
