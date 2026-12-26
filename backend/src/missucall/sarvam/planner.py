@@ -61,6 +61,7 @@ class Wrong(StrEnum):
     WHO = "unknown_label"
     DAY = "day_not_in_week"
     NO_DAYS = "needs_days_or_until"
+    AWAY = "the_one_in_to_has_no_time_then"
     SHAPE = "not_a_change_we_know"
 
 
@@ -339,7 +340,21 @@ class Labels:
         rows = given.get("changes") if isinstance(given, dict) else None
         if not isinstance(rows, list) or len(rows) > MOST_CHANGES:
             return [Wrong.SHAPE]
-        return [self.read(row) for row in rows]
+        changes = [self.read(row) for row in rows]
+        everything = merged(self.week.changes, [one for one in changes if isinstance(one, Change)])
+        return [
+            Wrong.AWAY if isinstance(one, Change) and self._is_away(one, everything) else one
+            for one in changes
+        ]
+
+    def _is_away(self, change: Change, everything: Sequence[Change]) -> bool:
+        """Calls that would go to a caller who has no time on any of those days. The agent did this
+        once, when it mixed up who takes over from whom."""
+        no_time = [
+            one for one in everything if one.caller == change.to and not one.to and not one.part
+        ]
+        days = [day for day in self.week.days() if change.covers(day)]
+        return bool(change.to) and all(any(one.covers(day) for one in no_time) for day in days)
 
 
 def merged(before: Sequence[Change], new: Sequence[Change]) -> tuple[Change, ...]:
@@ -388,7 +403,7 @@ def checked(labels: Labels, given: object) -> tuple[tuple[Change, ...], Question
     changes = labels.read_all(given)
     if Wrong.SHAPE in changes:
         raise ValueError("not a change")
-    if Wrong.WHO in changes:
+    if Wrong.WHO in changes or Wrong.AWAY in changes:
         return (), Question.WHO
     if Wrong.DAY in changes or Wrong.NO_DAYS in changes:
         return (), Question.DAY

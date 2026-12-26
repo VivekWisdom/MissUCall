@@ -284,6 +284,30 @@ def test_a_change_that_is_not_allowed_becomes_a_question(home, cowork, wrong, as
     assert home.draft() == before
 
 
+def test_calls_never_go_to_someone_who_is_away_then(home, cowork):
+    """It mixed up who takes over from whom in 1 of 65 sentences."""
+    days = home.days[:4]
+    away, mixed_up = change(until=days[-1]), change("takes_over", "C1", days=days, to="C2")
+    right = change("takes_over", "C2", days=days, to="C1")
+    talks = cowork(
+        Cowork(
+            {"try": {"changes": [away, mixed_up]}},
+            says(away, right),
+            says(change("takes_over", "C3", days=days, to="C2")),
+            says(change("takes_over", "C1", days=home.days[3:6], to="C2")),
+        )
+    )
+    home.plan()
+    assert home.say("Kavya's away till Thursday, so I'll take her calls")["outcome"] == "plan"
+    assert talks.tried == [{"wrong": [{"change": 2, "wrong": "the_one_in_to_has_no_time_then"}]}]
+    before = home.draft()
+    changes = before["changes"]
+    assert home.say("And Kavya takes Arjun's", changes=changes)["outcome"] == "who"
+    assert home.draft()["changes"] == changes
+    # She has time on some of these days, so it is a plan. Code leaves the others out
+    assert home.say("Kavya takes mine from Wednesday", changes=changes)["outcome"] == "plan"
+
+
 def test_a_second_sentence_goes_on_from_the_first(home, cowork):
     thursday, friday = home.days[3], home.days[4]
     talks = cowork(Cowork(says(change(until=thursday)), says(change(until=friday))))
