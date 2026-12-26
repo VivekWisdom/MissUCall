@@ -18,6 +18,7 @@ import { dayAndMonth } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../person-form";
 import { AppInvite } from "./app-invite";
+import { Connection } from "./connection";
 import { TheirNumber } from "./their-number";
 import { type BetterTime, TheirTimes } from "./their-times";
 
@@ -115,7 +116,8 @@ export function PersonScreen({ id }: { id: string }) {
       <div className="flex flex-col gap-3">
         {person.cannot_ring ? (
           person.cannot_ring !== "no_consent" &&
-          person.cannot_ring !== "may_have_stopped" && (
+          person.cannot_ring !== "may_have_stopped" &&
+          person.connection !== "ended" && (
             <p className="text-xl">{words.whyNot[person.cannot_ring]}</p>
           )
         ) : (
@@ -162,7 +164,9 @@ export function PersonScreen({ id }: { id: string }) {
 
       <TheirNumber person={person} onDone={reload} />
 
-      {!person.stopped && <AppInvite person={person} />}
+      <Connection person={person} onDone={reload} />
+
+      {!person.stopped && person.connection === "none" && <AppInvite person={person} />}
 
       {person.trend.length > 0 && (
         <section className="flex flex-col gap-1">
@@ -241,7 +245,11 @@ export function PersonScreen({ id }: { id: string }) {
             {t.edit}
           </button>
         )}
-        {!person.is_practice && person.consent_at && !person.stopped && !person.may_have_stopped && (
+        {!person.is_practice &&
+          person.connection === "none" &&
+          person.consent_at &&
+          !person.stopped &&
+          !person.may_have_stopped && (
           <Confirm
             ask={t.noLongerAgrees}
             warning={t.noLongerAgreesWarning(person.name)}

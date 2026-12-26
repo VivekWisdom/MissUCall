@@ -40,3 +40,34 @@ alter table public.users
   add constraint users_setup_step_check check (setup_step in (
     'how', 'kept', 'name', 'sound', 'hours', 'voice', 'people', 'practice', 'ready', 'done'
   ));
+
+-- When they said that they are 18 or over, which connecting asks for.
+alter table public.users add column adult_said_at timestamptz;
+
+-- The account of a person who accepted an invite. Each of the two keeps their own row.
+-- Deliberately no foreign key: a second one between people and users would make every
+-- `people(*,users(...))` in the code that is online ambiguous, and those requests would fail.
+-- `forget_user` clears it, and one that points to nobody can't be rung.
+alter table public.people
+  add column linked_user_id bigint,
+  add constraint people_linked_to_another check (linked_user_id <> user_id),
+  add constraint people_linked_once unique (user_id, linked_user_id);
+create index people_linked_user_id_idx on public.people (linked_user_id);
+
+-- An invite to connect. Only its fingerprint is kept, for 7 days, and a new one replaces it.
+create table public.account_invites (
+  person_id bigint primary key references public.people (id) on delete cascade,
+  code_hash text not null unique check (code_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create index account_invites_expires_at_idx on public.account_invites (expires_at);
+alter table public.account_invites enable row level security;
+revoke all on public.account_invites from anon, authenticated;
+grant select, insert, update, delete on public.account_invites to service_role;
+
+-- What a visitor uses is counted by kind, and `core/limits.py` has the list. The shape is enough
+-- here, so that a new kind needs no migration.
+alter table public.usage
+  drop constraint usage_kind_check,
+  add constraint usage_kind_check check (kind ~ '^[a-z_]{1,30}$');

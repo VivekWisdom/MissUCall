@@ -68,8 +68,9 @@ from ..rooms import (
 from ..sarvam import dictate, translate, voice
 from ..sarvam import letter as reader
 from ..sarvam import month as chooser
+from ..stores import accounts as linked
 from ..stores import own_phones
-from . import my_hours, own_phone, phone
+from . import accounts, my_hours, own_phone, phone
 
 logger = logging.getLogger("missucall.api")
 
@@ -77,6 +78,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(phone.router)
 app.include_router(own_phone.router)
 app.include_router(my_hours.router)
+app.include_router(accounts.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
@@ -86,6 +88,7 @@ SIGN_IN_COOKIE = "sign_in"  # the proof key, only while the user is at Google
 SIGNED_IN = "s."  # how a signed-in browser's cookie starts. The other tokens have no dot
 SIGNED_IN_FOR = timedelta(days=90)
 SIGN_IN_TAKES = timedelta(minutes=10)
+COME_BACK_TO = {"connect": "/connect"}  # after signing in. Never an address from a link
 OUTSIDE_THEIR_TIMES = "outside_their_times"  # not a refusal: the user can confirm and go ahead
 LARGEST_RECORDING = 5_000_000  # bytes; 30 seconds of 24 kHz mono is 1.4 MB
 
@@ -209,6 +212,7 @@ class PersonView(BaseModel):
     mood_refused: bool
     consent_at: datetime | None
     stopped: bool
+    connection: Literal["none", "on", "ended"]  # with an account of their own
     may_have_stopped: bool  # our calls are paused until the user has asked them
     days_since: int | None
     cannot_ring: Refusal | None
@@ -511,6 +515,12 @@ def as_host(call_id: UUID, x_host_key: Annotated[str, Header()]) -> UUID:
 Host = Annotated[UUID, Depends(as_host)]
 
 
+def hides_hours(person: Person, reason: Refusal | None) -> bool:
+    """Someone with an account chose their hours for themselves. Shown on the user's screens, they
+    could be read off by looking again and again."""
+    return person.linked_user_id is not None and reason is Refusal.OUTSIDE_HOURS
+
+
 def refuse_if_not_allowed(person: Person) -> None:
     if reason := why_not_call(person, datetime.now(UTC)):
         raise HTTPException(409, reason)
@@ -551,7 +561,10 @@ async def start_call(user: MyUser, ring: Ring | None = None) -> NewCall:
         person = await my_person(ring.person_id, user)
     else:
         person = await store.practice_person(user)
-    refuse_if_not_allowed(person)
+    if hides_hours(person, reason := why_not_call(person, datetime.now(UTC))):
+        reason = None  # a link rings nobody, and answering it is still refused then
+    if reason:
+        raise HTTPException(409, reason)
     confirmed = ring is not None and ring.confirmed
     if availability.suits_now(person, datetime.now(UTC)) is False and not confirmed:
         raise HTTPException(409, OUTSIDE_THEIR_TIMES)
@@ -564,7 +577,8 @@ async def start_call(user: MyUser, ring: Ring | None = None) -> NewCall:
         host_key=host_key(call_id),
         person=person.name,
         language=person.language,
-        rings=await phone.ring(call_id, user, person),
+        # Someone with an account is rung there, by a call without Jumbo.
+        rings=not person.linked_user_id and await phone.ring(call_id, user, person),
     )
 
 
@@ -671,15 +685,24 @@ def recap_fields(row: dict) -> dict:
 # --- people
 
 
+def connection(person: Person) -> str:
+    """Whether they have an account and are connected. Never which of the two ended it."""
+    if not person.linked_user_id:
+        return "none"
+    return "on" if accounts.connected(person) else "ended"
+
+
 def view(person: Person) -> dict:
     now = datetime.now(UTC)
+    reason = why_not_call(person, now)
     return {
         **{key: getattr(person, key) for key in PersonView.model_fields if hasattr(person, key)},
         "mood_refused": person.mood_refused_at is not None,
         "stopped": person.stopped_at is not None,
         "may_have_stopped": person.stop_heard_at is not None and person.stopped_at is None,
         "days_since": today.days_since(person, now),
-        "cannot_ring": why_not_call(person, now),
+        "cannot_ring": None if hides_hours(person, reason) else reason,
+        "connection": connection(person),
         "availability": availability.current(person, now),
         "suits_now": availability.suits_now(person, now),
         "good_today": availability.good_today(person, now),
@@ -773,6 +796,8 @@ async def edit_person(user: MyUser, person: MyPerson, edit: PersonEdit) -> None:
     values = changes(edit, person.timezone)
     await refuse_a_shared_phone(user, values, person)
     if values.get("is_adult", person.is_adult) != person.is_adult:
+        if accounts.connected(person):
+            raise HTTPException(409, "connected")  # an account is for people of 18 and over
         # They agreed to something else: a chat and a mood note, or neither of them.
         values["consent_at"] = None
     if (
@@ -788,8 +813,10 @@ async def edit_person(user: MyUser, person: MyPerson, edit: PersonEdit) -> None:
 
 
 @app.delete("/api/people/{person_id}", status_code=204)
-async def forget_person(person: MyPerson) -> None:
+async def forget_person(person: MyPerson, user: MyUser) -> None:
     """Deletes them with their calls, moods and memories. The practice person starts afresh."""
+    if person.linked_user_id:
+        await linked.end(user.id, person.linked_user_id)
     await store.forget_person(person.id)
 
 
@@ -797,6 +824,8 @@ async def forget_person(person: MyPerson) -> None:
 async def record_consent(person: MyPerson, _said_yes: Agreed) -> None:
     if person.stopped_at:
         raise HTTPException(409, Refusal.STOPPED)
+    if person.linked_user_id and not person.stop_heard_at:
+        raise HTTPException(409, "connected")  # they said yes themselves, in their account
     await store.record_consent(person.id)
 
 
@@ -810,6 +839,8 @@ async def they_did_mean_stop(person: MyPerson) -> None:
 
 @app.delete("/api/people/{person_id}/consent", status_code=204)
 async def withdraw_consent(person: MyPerson) -> None:
+    if person.linked_user_id:
+        raise HTTPException(409, "connected")  # they end the connection instead
     await store.withdraw_consent(person.id)
 
 
@@ -1590,19 +1621,20 @@ def give_cookie(
 
 @app.get("/api/sign-in")
 async def start_sign_in(
-    request: Request, language: Language = Language.ENGLISH, app: str = ""
+    request: Request, language: Language = Language.ENGLISH, app: str = "", to: str = ""
 ) -> RedirectResponse:
     """Off to Google. The proof key stays in this browser, so nobody else can finish it.
 
     `language` is the one of the screens, for a new space. `app` is the phone app's challenge, when
-    it opened this browser to sign in.
+    it opened this browser to sign in. `to` is the page to come back to, if it is one we know.
     """
     if app and not own_phone.CHALLENGE.fullmatch(app):
         raise HTTPException(422, "Not a challenge")
     proof = sign_in.new_proof()
     back_to = f"{address_of(request)}/api/sign-in/back"
     response = RedirectResponse(sign_in.google_address(proof, back_to), 303)
-    give_cookie(request, response, SIGN_IN_COOKIE, f"{proof}.{language}.{app}", SIGN_IN_TAKES)
+    kept = f"{proof}.{language}.{app}.{to if to in COME_BACK_TO else ''}"
+    give_cookie(request, response, SIGN_IN_COOKIE, kept, SIGN_IN_TAKES)
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -1632,7 +1664,7 @@ async def finish_sign_in(
     started: Annotated[str, Cookie(alias=SIGN_IN_COOKIE)] = "",
 ) -> RedirectResponse:
     """Back from Google. Opens the space they kept, or keeps the one they have."""
-    proof, chosen, challenge, *_ = f"{started}...".split(".")
+    proof, chosen, challenge, page, *_ = f"{started}...".split(".")
     user = None
     try:
         user = await store.find_user(key_of(space)) if space and not challenge else None
@@ -1645,11 +1677,12 @@ async def finish_sign_in(
             response = RedirectResponse(app_link(code=await own_phone.code_for(waiting)), 303)
         else:
             token = await open_kept_space(account, user, chosen)
-            response = RedirectResponse("/", 303)
+            response = RedirectResponse(COME_BACK_TO.get(page, "/"), 303)
             give_cookie(request, response, COOKIE, token, SIGNED_IN_FOR)
     except (sign_in.SignInFailed, store.StoreError) as error:
         logger.warning("signing in failed (%s)", type(error).__name__)
-        failed = "/settings?sign-in=failed" if user else "/?sign-in=failed"
+        start = COME_BACK_TO.get(page) or ("/settings" if user else "/")
+        failed = f"{start}?sign-in=failed"
         response = RedirectResponse(app_link(failed="1") if challenge else failed, 303)
     response.delete_cookie(SIGN_IN_COOKIE)
     response.headers["Cache-Control"] = "no-store"
@@ -1691,4 +1724,5 @@ async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, in
     await store.forget_old_invites()
     await store.forget_old_others()
     await own_phones.forget_old_codes()
+    await linked.forget_old_invites()
     return {"deleted": await forget_expired(50)}

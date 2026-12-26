@@ -321,10 +321,20 @@ async def forget_voice(voice_id: str) -> None:
 
 async def forget_user(user_id: int) -> None:
     """Deletes them with their people, calls, moods and memories. Delete their voices first."""
+    from .stores import accounts
+
+    await accounts.leave_all(user_id)
     await _send("DELETE", "users", params={"id": f"eq.{user_id}"})
 
 
 # --- people
+
+
+async def _known(user_id: int, people: list[Person]) -> list[Person]:
+    """With what those who have an account decided there, or else they count as not agreeing."""
+    from .stores import accounts
+
+    return await accounts.with_their_side(user_id, people)
 
 
 PAST_CALL = "id,created_at,outcome,better_time,suggested_at,mood,question,translations"
@@ -340,14 +350,18 @@ async def people_of(user_id: int) -> list[tuple[Person, list[PastCall]]]:
         "calls.limit": RECENT_CALLS,
     }
     rows = await _send("GET", "people", params=params)
-    return [(_pick(Person, row), [_past_call(c) for c in row["calls"]]) for row in rows]
+    people = await _known(user_id, [_pick(Person, row) for row in rows])
+    return [
+        (person, [_past_call(c) for c in row["calls"]])
+        for person, row in zip(people, rows, strict=True)
+    ]
 
 
 async def find_person(user_id: int, person_id: int) -> Person | None:
     """Only if they belong to this user."""
     params = {"id": f"eq.{person_id}", "user_id": f"eq.{user_id}"}
     rows = await _send("GET", "people", params=params)
-    return _pick(Person, rows[0]) if rows else None
+    return (await _known(user_id, [_pick(Person, rows[0])]))[0] if rows else None
 
 
 async def find_by_phone(user_id: int, phone_key: str) -> Person | None:
@@ -394,8 +408,14 @@ async def _set_person(person_id: int, only_if: dict | None = None, **values) -> 
 
 
 async def stop_calls(person_id: int) -> None:
-    """They said "stop calling me". Keeps the first time they said it."""
-    await _set_person(person_id, {"stopped_at": "is.null"}, stopped_at=_now())
+    """They said "stop calling me". Keeps the first time they said it. Between two accounts it ends
+    for both."""
+    from .stores import accounts
+
+    params = {"id": f"eq.{person_id}", "stopped_at": "is.null"}
+    for row in await _send("PATCH", "people", params=params, json={"stopped_at": _now()}):
+        if row.get("linked_user_id"):
+            await accounts.end(row["user_id"], row["linked_user_id"])
 
 
 async def may_have_stopped(person_id: int, said_at: datetime) -> None:
@@ -548,12 +568,12 @@ async def find_call(call_id: UUID) -> Call | None:
     rows = await _send("GET", "calls", params=params)
     if not rows:
         return None
-    person = rows[0]["people"]
+    person, user = _pick(Person, rows[0]["people"]), _user(rows[0]["people"]["users"])
     return Call(
         id=call_id,
         created_at=datetime.fromisoformat(rows[0]["created_at"]),
-        person=_pick(Person, person),
-        user=_user(person["users"]),
+        person=(await _known(user.id, [person]))[0],
+        user=user,
         answers=rows[0]["answers"],
     )
 

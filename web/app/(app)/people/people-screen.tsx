@@ -9,7 +9,9 @@ import { lastTalked, type Person, relationName } from "@/lib/people";
 import { hint, primary, title } from "@/lib/ui";
 import type { Words } from "@/lib/words";
 
-function standing(person: Person, t: Words["people"]) {
+function standing(person: Person, words: Words) {
+  const t = words.people;
+  if (person.connection === "ended") return words.account.apart(person.name);
   if (person.stopped) return t.stopped;
   if (person.may_have_stopped) return t.mayHaveStopped;
   if (person.is_practice) return t.youPlayThem;
@@ -37,8 +39,8 @@ export function PeopleScreen() {
             >
               <span className="text-2xl font-semibold">{person.name}</span>
               <span className={hint}>{about(person, t)}</span>
-              {standing(person, t.people) && (
-                <span className="text-lg text-accent">{standing(person, t.people)}</span>
+              {standing(person, t) && (
+                <span className="text-lg text-accent">{standing(person, t)}</span>
               )}
             </Link>
           </li>

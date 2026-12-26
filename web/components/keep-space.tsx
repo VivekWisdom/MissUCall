@@ -17,7 +17,14 @@ const never = () => () => {};
  * Off to Google and back, through our API. A plain link, not Next's: it must never be fetched ahead
  * of a press, and it leaves the app.
  */
-export function GoogleSignIn({ className = secondary }: { className?: string }) {
+export function GoogleSignIn({
+  className = secondary,
+  to,
+}: {
+  className?: string;
+  /** The page to come back to, by a name the API knows. */
+  to?: "connect";
+}) {
   const t = useWords().keep;
   const failed = useSyncExternalStore(
     never,
@@ -38,7 +45,8 @@ export function GoogleSignIn({ className = secondary }: { className?: string }) 
             event.preventDefault(); // Google refuses to open inside an app
             tellApp({ type: "sign-in", language: remembered() });
           }
-          event.currentTarget.href = `/api/sign-in?language=${remembered()}`;
+          const back = to ? `&to=${to}` : "";
+          event.currentTarget.href = `/api/sign-in?language=${remembered()}${back}`;
         }}
         className={`${className} gap-3`}
       >
