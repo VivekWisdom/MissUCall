@@ -166,6 +166,41 @@ def next_good(person: Person, now: datetime) -> Slot | None:
     return next((slot for slot in slots if slot.end > now), None)
 
 
+def _usual_on(person: Person, day: date) -> list[Slot]:
+    """Their weekly good times on that day. A one-off time says nothing about other weeks."""
+    times, zone = _of(person)
+    return _on(Availability(usual=times.usual), zone, day)
+
+
+def usually_suits(person: Person, moment: datetime) -> bool | None:
+    """Whether this day and time suit them every week. None when we don't know."""
+    times, zone = _of(person)
+    if person.is_practice or not times.usual:
+        return None
+    slots = _usual_on(person, moment.astimezone(zone).date())
+    return any(slot.start <= moment < slot.end for slot in slots)
+
+
+def nearest_usual(person: Person, moment: datetime) -> datetime:
+    """The closest time in any week that suits them, at the same hour if it can be. It stays as it
+    is if it suits them, or if we don't know."""
+    if usually_suits(person, moment) is not False:
+        return moment
+    local, near = moment.astimezone(ZoneInfo(person.timezone)), []
+    for by in range(-3, 4):
+        same_hour = local + timedelta(days=by)
+        for slot in _usual_on(person, same_hour.date()):
+            # Not the last minute of a good time: they should have some of it left.
+            last = max(slot.start, slot.end - timedelta(minutes=15))
+            near.append(min(max(same_hour, slot.start), last))
+    return min(near, key=lambda at: abs(at - moment), default=moment)
+
+
+def is_away(person: Person, moment: datetime) -> bool:
+    times, zone = _of(person)
+    return times.avoids(moment.astimezone(zone).date().isoformat())
+
+
 def days_until_possible(person: Person, start: datetime) -> int | None:
     """Days from `start` to the first one we wouldn't rule out. None if that is over a year."""
     if person.is_practice:

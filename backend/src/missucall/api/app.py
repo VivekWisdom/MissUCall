@@ -253,6 +253,23 @@ class CalendarView(BaseModel):
     talked: list[TalkedView]  # days in the last month when they talked
 
 
+class SavedReminder(BaseModel):
+    id: int
+
+
+class SameTimeView(BaseModel):
+    """What to offer after a talk, on the user's clock."""
+
+    date: date
+    time: str
+    moved: bool  # to the nearest time that suits them
+
+
+class Fits(BaseModel):
+    suits: bool | None  # None: the user hasn't said what suits them
+    outside_hours: bool  # the app can't ring them then
+
+
 class HeardReminder(BaseModel):
     """What we understood. Nothing is saved until the user sends a ReminderEdit."""
 
@@ -838,8 +855,28 @@ async def my_reminder(reminder_id: int, user: MyUser) -> reminders.Reminder:
 MyReminder = Annotated[reminders.Reminder, Depends(my_reminder)]
 
 
-@app.post("/api/reminders", status_code=204)
-async def add_reminder(user: MyUser, new: ReminderEdit) -> None:
+@app.get("/api/people/{person_id}/same-time")
+async def same_time(user: MyUser, person: MyPerson, timezone: TimeZone) -> SameTimeView | None:
+    """After the two have talked: the same time next week, if it suits them."""
+    mine = await store.reminders_of(user.id)
+    now = datetime.now(UTC)
+    found = reminders.same_time_next_week(person, mine, now, ZoneInfo(timezone))
+    return found and SameTimeView(date=found.day, time=f"{found.at:%H:%M}", moved=found.moved)
+
+
+@app.get("/api/people/{person_id}/fits")
+async def fits(person: MyPerson, timezone: TimeZone, date: date, time: clock) -> Fits:
+    """Whether a day and time that the user chose suit them every week."""
+    zone = ZoneInfo(timezone)
+    moment = datetime.combine(date, time, zone)
+    return Fits(
+        suits=availability.usually_suits(person, moment),
+        outside_hours=reminders.outside_hours(person, date, time, zone),
+    )
+
+
+@app.post("/api/reminders", status_code=201)
+async def add_reminder(user: MyUser, new: ReminderEdit) -> SavedReminder:
     values = await reminder_values(user, new)
     people = {person.id: person for person, _ in await store.people_of(user.id)}
     now, left = datetime.now(UTC), 0
@@ -850,7 +887,7 @@ async def add_reminder(user: MyUser, new: ReminderEdit) -> None:
             left += 1
     if left >= limits.REMINDERS:
         raise HTTPException(429, limits.TooMany.YOURS)
-    await store.add_reminder(**values)
+    return SavedReminder(id=(await store.add_reminder(**values)).id)
 
 
 @app.put("/api/reminders/{reminder_id}", status_code=204)
@@ -864,7 +901,7 @@ async def forget_reminder(reminder: MyReminder) -> None:
 
 
 @app.get("/api/reminders/{reminder_id}/file")
-async def reminder_file(user: MyUser, reminder: MyReminder) -> Response:
+async def reminder_file(request: Request, user: MyUser, reminder: MyReminder) -> Response:
     """For the phone's own calendar, which can ring for it."""
     person = await store.find_person(user.id, reminder.person_id)
     if person is None or person.stopped_at:
@@ -873,7 +910,8 @@ async def reminder_file(user: MyUser, reminder: MyReminder) -> Response:
         "Content-Disposition": f'attachment; filename="reminder-{reminder.id}.ics"',
         "Cache-Control": "no-store",
     }
-    made = reminders.calendar_file(reminder, person, app_name())
+    link = f"{address_of(request)}/ring?person={person.id}"  # a number, never a name
+    made = reminders.calendar_file(reminder, person, app_name(), link)
     return Response(made, media_type="text/calendar", headers=headers)
 
 
@@ -1256,6 +1294,11 @@ def host_of(request: Request) -> str:
     return request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
 
 
+def address_of(request: Request) -> str:
+    host = host_of(request)
+    return f"{'http' if is_local(host) else 'https'}://{host}"
+
+
 def is_local(host: str) -> bool:
     return host.split(":")[0] in ("localhost", "127.0.0.1")
 
@@ -1284,8 +1327,8 @@ async def start_sign_in(
 
     `language` is the one of the screens, for a new space.
     """
-    proof, host = sign_in.new_proof(), host_of(request)
-    back_to = f"{'http' if is_local(host) else 'https'}://{host}/api/sign-in/back"
+    proof = sign_in.new_proof()
+    back_to = f"{address_of(request)}/api/sign-in/back"
     response = RedirectResponse(sign_in.google_address(proof, back_to), 303)
     give_cookie(request, response, SIGN_IN_COOKIE, f"{proof}.{language}", SIGN_IN_TAKES)
     response.headers["Cache-Control"] = "no-store"

@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
+from .availability import is_away, nearest_usual
 from .rules import Person, in_calling_hours
 from .today import PastCall, Reason, days_until, talked_at, why_call
 
@@ -75,6 +76,41 @@ def outside_hours(person: Person, day: date, at: time | None, zone: ZoneInfo) ->
     if at is None or person.is_practice:
         return False
     return not in_calling_hours(person, datetime.combine(day, at, zone))
+
+
+# --- the same time every week
+
+JUST_TALKED = timedelta(hours=4)
+WEEKS_AWAY = 8  # how long someone may be away before we stop looking for a first day
+
+
+@dataclass(frozen=True)
+class SameTime:
+    """What to offer after a talk. The day and the time are on the user's clock."""
+
+    day: date
+    at: time
+    moved: bool  # that time doesn't suit them, so this is the nearest one that does
+
+
+def same_time_next_week(
+    person: Person, mine: Sequence[Reminder], now: datetime, zone: ZoneInfo
+) -> SameTime | None:
+    """None for the practice person, after a stop, or when the user is reminded of them already."""
+    planned = any(one.person_id == person.id and one.repeat for one in mine)
+    if person.is_practice or person.stopped_at or planned:
+        return None
+    talked = talked_at(person)
+    began = talked if talked and now - JUST_TALKED <= talked <= now else now
+    local = began.astimezone(zone)
+    local = local.replace(minute=local.minute // 15 * 15, second=0, microsecond=0)
+    wanted = local + timedelta(days=7)  # the same time on the clock, even if the clocks change
+    found = nearest_usual(person, wanted).astimezone(zone)
+    for week in range(WEEKS_AWAY):
+        first = found + timedelta(weeks=week)
+        if not is_away(person, first):
+            return SameTime(first.date(), first.time(), moved=found != wanted)
+    return None
 
 
 def _worked_out(
@@ -243,8 +279,9 @@ def _folded(line: str) -> str:
     return "\r\n ".join([*parts, now])
 
 
-def calendar_file(reminder: Reminder, person: Person, app: str) -> str:
-    """One event that rings. Its time has no zone, so it follows the clock of the phone."""
+def calendar_file(reminder: Reminder, person: Person, app: str, link: str) -> str:
+    """One event that rings. Its time has no zone, so it follows the clock of the phone. `link`
+    opens the app. It is in the text too, because some calendars don't show an event's address."""
     first = f"{reminder.on_date:%Y%m%d}"
     if reminder.at_time:
         when, ring = [f"DTSTART:{first}T{reminder.at_time:%H%M}00", "DURATION:PT15M"], "PT0M"
@@ -260,7 +297,8 @@ def calendar_file(reminder: Reminder, person: Person, app: str) -> str:
         f"DTSTAMP:{reminder.set_at.astimezone(UTC):%Y%m%dT%H%M%SZ}",
         *when,
         f"SUMMARY:{title}",
-        *([f"DESCRIPTION:{_escaped(reminder.note)}"] if reminder.note else []),
+        f"DESCRIPTION:{_escaped(chr(10).join(filter(None, [reminder.note, link])))}",
+        f"URL:{link}",
         *([f"RRULE:FREQ={reminder.repeat.upper()}"] if reminder.repeat else []),
         "BEGIN:VALARM",
         "ACTION:DISPLAY",

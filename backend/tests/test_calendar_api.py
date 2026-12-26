@@ -3,6 +3,7 @@
 import asyncio
 import json
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -34,7 +35,8 @@ def saved(monkeypatch, database):  # noqa: F811
 
         monkeypatch.setattr(store, name, fake)
 
-    for name in ("add_reminder", "change_reminder", "forget_reminder"):
+    note("add_reminder", reminder(id=7))
+    for name in ("change_reminder", "forget_reminder"):
         note(name)
     for name in ("keep_moment", "forget_moment", "keep_choice"):
         note(name)
@@ -121,7 +123,7 @@ def test_a_visitor_can_only_dictate_so_often(client, database, heard, monkeypatc
 
 def test_a_reminder_is_saved_on_the_users_clock(client, saved):  # noqa: F811
     sent = new(time="18:30", note="  the   knee ", repeat="weekly")
-    assert client.post("/api/reminders", json=sent).status_code == 204
+    assert client.post("/api/reminders", json=sent).status_code == 201
     [(name, values)] = saved
     assert name == "add_reminder"
     assert values == {
@@ -170,7 +172,7 @@ def test_there_is_a_most(client, database, saved):  # noqa: F811
 def test_finished_ones_make_room(client, database, saved):  # noqa: F811
     database["person"] = person(last_talked_at=datetime.now(UTC).isoformat())
     database["reminders"] = [reminder(id=n) for n in range(limits.REMINDERS)]
-    assert client.post("/api/reminders", json=new()).status_code == 204
+    assert client.post("/api/reminders", json=new()).status_code == 201
     assert [name for name, *_ in saved] == ["forget_reminder"] * limits.REMINDERS + ["add_reminder"]
 
 
@@ -219,6 +221,37 @@ def test_today_and_the_file_show_it(client, database):  # noqa: F811
     found = client.get("/api/reminders/1/file")
     assert found.headers["content-type"].startswith("text/calendar")
     assert "SUMMARY:📞 मम्मी" in found.text
+    assert "URL:http://testserver/ring?person=1" in found.text.replace("https", "http")
+
+
+def test_the_same_time_is_offered_and_saving_it_gives_the_file(client, database, saved):  # noqa: F811
+    path = f"/api/people/1/same-time?timezone={ZONE}"
+    assert client.get(path).json() is None  # the practice person
+    began = datetime.now(UTC) - timedelta(minutes=50)
+    database["person"] = person(last_talked_at=began.isoformat())
+    offer = client.get(path).json()
+    local = began.astimezone(ZoneInfo(ZONE))
+    assert offer["date"] == (local.date() + timedelta(days=7)).isoformat()
+    assert offer["time"] == f"{local.hour:02}:{local.minute // 15 * 15:02}"
+    assert offer["moved"] is False
+    sent = new(date=offer["date"], time=offer["time"], repeat="weekly")
+    assert client.post("/api/reminders", json=sent).json() == {"id": 7}
+    assert saved[0][1]["repeat"] == "weekly"
+    database["reminders"] = [reminder(repeat="weekly")]
+    assert client.get(path).json() is None  # they have one now
+    assert client.get("/api/people/9/same-time?timezone=" + ZONE).status_code == 404
+
+
+def test_it_says_when_a_time_does_not_suit_them(client, database):  # noqa: F811
+    path = f"/api/people/1/fits?timezone={ZONE}&date=2027-01-03&time="
+    database["person"] = person()
+    assert client.get(path + "18:00").json() == {"suits": None, "outside_hours": False}
+    assert client.get(path + "21:30").json() == {"suits": None, "outside_hours": True}
+    sundays = {"usual": [{"days": [6], "from": "17:00", "to": "19:00"}], "once": [], "away": []}
+    database["person"] = person(availability=sundays)
+    assert client.get(path + "18:00").json()["suits"] is True
+    assert client.get(path + "19:00").json()["suits"] is False
+    assert client.get(path + "late").status_code == 422
 
 
 @pytest.fixture

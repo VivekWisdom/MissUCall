@@ -688,6 +688,15 @@ export const en = {
     suggested: "A good day to talk",
   },
 
+  ourTime: {
+    ask: "Same time next week?",
+    nearest: "This is the nearest time that usually suits them.",
+    yes: "Yes, every week",
+    other: "Choose another time",
+    unusual: "This time doesn’t usually suit them. You can still save it.",
+    saved: "Saved. You’ll see it in your calendar every week.",
+  },
+
   month: {
     title: "This month",
     with: (name: string) => `This month with ${name}`,

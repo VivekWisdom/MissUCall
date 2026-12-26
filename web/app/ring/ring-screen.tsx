@@ -10,6 +10,7 @@ import { Loading } from "@/components/loading";
 import { LogoMark } from "@/components/logo/logo-mark";
 import { Marked } from "@/components/marked";
 import { KeepMoment } from "@/components/keep-moment";
+import { OurTime } from "@/components/our-time";
 import { useWords } from "@/components/screens";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
 import { type CallStatus, isMicrophoneDenied, joinCall, talkWithoutAi } from "@/lib/call";
@@ -375,6 +376,9 @@ export function RingScreen({ personId, inSetup }: { personId: string | null; inS
       </div>
       {call && ended && status.outcome === "companion" && (
         <RecapView key={call.id} callId={call.id} hostKey={call.host_key} person={call.person} />
+      )}
+      {call && ended && status.outcome === "connected" && !person.is_practice && (
+        <OurTime key={`time-${call.id}`} person={person} />
       )}
       {call && ended && ["companion", "connected"].includes(status.outcome ?? "") && (
         <KeepMoment key={`keep-${call.id}`} person={person} />

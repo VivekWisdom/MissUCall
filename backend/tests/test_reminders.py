@@ -15,6 +15,7 @@ from .test_rules import person
 INDIA = ZoneInfo("Asia/Kolkata")
 NOW = datetime(2026, 12, 26, 11, 0, tzinfo=INDIA)  # a Saturday
 TODAY = NOW.date()
+LINK = "https://example.app/ring?person=1"
 MADE = datetime(2026, 12, 20, 9, 0, tzinfo=UTC)
 
 
@@ -187,19 +188,99 @@ def test_a_broken_answer_leaves_an_empty_form(answer):
 
 def test_the_calendar_file_rings_at_the_time_on_the_phone():
     made = reminders.calendar_file(
-        reminder(note="Ask about the knee, please", repeat=Repeat.WEEKLY), person(), "App"
+        reminder(note="Ask about the knee, please", repeat=Repeat.WEEKLY), person(), "App", LINK
     )
     lines = made.split("\r\n")
     assert "DTSTART:20261226T180000" in lines  # no zone: it follows the phone
     assert "SUMMARY:📞 मम्मी" in lines
-    assert "DESCRIPTION:Ask about the knee\\, please" in lines
+    # In the text too, because some calendars don't show the address of an event.
+    assert f"DESCRIPTION:Ask about the knee\\, please\\n{LINK}" in made.replace("\r\n ", "")
+    assert f"URL:{LINK}" in lines
     assert "RRULE:FREQ=WEEKLY" in lines
     assert "TRIGGER:PT0M" in lines
 
 
 def test_nothing_in_a_note_can_add_lines_to_the_file():
     note = reminders.clean_note("a\r\nBEGIN:VEVENT\r\n" + "ध" * 300)
-    made = reminders.calendar_file(reminder(note=note, at_time=None), person(), "App")
+    made = reminders.calendar_file(reminder(note=note, at_time=None), person(), "App", LINK)
     assert made.count("\r\nBEGIN:VEVENT\r\n") == 1
     assert all(len(line.encode()) <= 75 for line in made.split("\r\n"))
     assert "DTSTART;VALUE=DATE:20261226" in made
+
+
+# --- the same time next week
+
+SAT_6PM = datetime(2026, 12, 26, 18, 7, 31, tzinfo=INDIA)
+
+
+def next_week(them, *mine, now=SAT_6PM, zone=INDIA):
+    found = reminders.same_time_next_week(them, mine, now, zone)
+    return found and (found.day.isoformat(), f"{found.at:%H:%M}", found.moved)
+
+
+def times(*usual, away=()):
+    return {
+        "usual": [{"days": list(days), "from": start, "to": end} for days, start, end in usual],
+        "once": [],
+        "away": [{"from": first, "to": last} for first, last in away],
+    }
+
+
+def test_the_offer_is_when_the_talk_began_a_week_later():
+    long_talk = SAT_6PM + timedelta(minutes=50)
+    them = person(last_talked_at=SAT_6PM.isoformat())
+    assert next_week(them, now=long_talk) == ("2027-01-02", "18:00", False)
+    # The talk may not be saved yet, and one from another day says nothing.
+    assert next_week(person()) == ("2027-01-02", "18:00", False)
+    assert next_week(person(last_talked_at=talked(20))) == ("2027-01-02", "18:00", False)
+
+
+def test_no_offer_to_the_practice_person_after_a_stop_or_beside_a_repeated_one():
+    assert next_week(person(is_practice=True)) is None
+    assert next_week(person(stopped_at="2026-12-02T10:00:00+00:00")) is None
+    for repeat in Repeat:
+        assert next_week(person(), reminder(repeat=repeat)) is None
+    assert next_week(person(), reminder(repeat=repeat, person_id=2))
+    assert next_week(person(), reminder())  # once only
+
+
+@pytest.mark.parametrize(
+    ("usual", "wanted"),
+    [
+        ([((5,), "17:00", "19:00")], ("2027-01-02", "18:00", False)),  # it suits them
+        ([((5,), "10:00", "12:00")], ("2027-01-02", "11:45", True)),  # earlier that day
+        ([((6,), "17:00", "19:00")], ("2027-01-03", "18:00", True)),  # the day after
+        ([((4,), "17:00", "19:00"), ((1,), "18:00", "19:00")], ("2027-01-01", "18:00", True)),
+        ([((2,), "19:00", "19:10")], ("2026-12-30", "19:00", True)),  # a very short one
+    ],
+)
+def test_a_time_that_does_not_suit_them_moves_to_the_nearest_that_does(usual, wanted):
+    assert next_week(person(availability=times(*usual))) == wanted
+
+
+def test_their_good_times_are_on_their_clock_and_the_offer_on_the_users():
+    # Six in the evening in India is 12:30 in London, where only the evening suits them.
+    them = person(timezone="Europe/London", availability=times(((5,), "17:00", "19:00")))
+    assert next_week(them) == ("2027-01-02", "22:30", True)
+
+
+def test_the_clock_stays_the_same_when_the_clocks_change():
+    london = ZoneInfo("Europe/London")
+    before = datetime(2027, 3, 24, 18, 0, tzinfo=london)  # clocks go forward on the 28th
+    them = person(timezone="Europe/London")
+    assert next_week(them, now=before, zone=london) == ("2027-03-31", "18:00", False)
+
+
+def test_the_first_one_waits_until_they_are_back():
+    away = times(away=[("2026-12-30", "2027-01-10")])
+    assert next_week(person(availability=away)) == ("2027-01-16", "18:00", False)
+    gone = times(away=[("2026-12-30", "2027-06-10")])
+    assert next_week(person(availability=gone)) is None
+
+
+def test_a_talk_just_before_saving_does_not_settle_the_first_one():
+    """Otherwise the new reminder would begin a week late, or never show."""
+    them = person(last_talked_at=SAT_6PM.isoformat())
+    made = SAT_6PM + timedelta(minutes=10)
+    new = reminder(on_date=date(2027, 1, 2), repeat=Repeat.WEEKLY, set_at=made)
+    assert reminders.next_day(new, them, made) == date(2027, 1, 2)
