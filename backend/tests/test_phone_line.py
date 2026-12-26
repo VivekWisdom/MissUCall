@@ -291,8 +291,10 @@ def test_the_language_comes_from_the_alphabet(text, usual, expected):
     assert incoming.language_of(text, usual) is expected
 
 
-def test_modes_are_the_two_the_agent_knows():
-    assert set(Mode) == {"chat", "message"}
+def test_the_agent_online_gets_only_the_two_modes_it_knows():
+    """The others need the newer agent, so `answer` gives them only with LINE_CLOSES."""
+    assert set(Mode) == {"chat", "message", "choose", "closed", "full"}
+    assert {incoming.mode_for(who) for who in (None, person())} == {"chat", "message"}
 
 
 # --- their number

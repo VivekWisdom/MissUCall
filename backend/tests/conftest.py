@@ -16,3 +16,5 @@ def nothing_real(monkeypatch):
     # The phone line is on only in tests that set it up, also on a computer whose `.env` has it.
     for key in ("LINE_USER_ID", "LINE_HOOK_SECRET", "LINE_WEBHOOK_SECRET", "PHONE_KEY_SECRET"):
         monkeypatch.setenv(key, "")
+    for key in ("LINE_CLOSES", "LINE_SHARED", "LINE_NUMBER", "RING_OUT"):
+        monkeypatch.delenv(key, raising=False)

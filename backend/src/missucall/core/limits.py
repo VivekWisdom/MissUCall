@@ -23,6 +23,8 @@ class Kind(StrEnum):
     MONTH = "month"  # an open model choosing the moments for one person
     LETTER = "letter"  # a photographed page being read
     NOTE = "note"  # a short note about a letter, drafted for Jumbo
+    LINE = "line"  # a call to the shared phone number
+    RING_OUT = "ring_out"  # Jumbo ringing an ordinary phone
 
 
 class TooMany(StrEnum):
@@ -42,6 +44,8 @@ _A_DAY = {
     Kind.MONTH: (30, 500),
     Kind.LETTER: (10, 100),  # a page costs ₹0.50, also when it is refused
     Kind.NOTE: (20, 200),
+    Kind.LINE: (10, 50),  # ₹3.70 or more for each
+    Kind.RING_OUT: (2, 10),  # for the owner too: India's rules count these as automated calls
 }
 
 

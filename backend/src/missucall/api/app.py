@@ -68,14 +68,18 @@ from ..sarvam import dictate, translate, voice
 from ..sarvam import letter as reader
 from ..sarvam import month as chooser
 from ..stores import help as alerts
+from ..stores import line as lines
 from . import help as helping
-from . import phone
+from . import line as line_switches
+from . import phone, ring_out
 
 logger = logging.getLogger("missucall.api")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(phone.router)
 app.include_router(helping.router)
+app.include_router(line_switches.router)
+app.include_router(ring_out.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
@@ -1198,8 +1202,10 @@ async def sarvam_unreachable(_request: Request, _error: httpx.HTTPError) -> JSON
 # --- the phone line, answered by Sarvam Voice Agents
 
 
-def has_line(user: store.User) -> bool:
+async def has_line(user: store.User) -> bool:
     line = phone_line.settings()
+    if line and line.shared:
+        return (await lines.switches(user.id)).line_on
     return line is not None and line.user_id == user.id
 
 
@@ -1219,6 +1225,10 @@ class Ringing(BaseModel):
 class Caller(BaseModel):
     mode: incoming.Mode
     user_name: str
+    # Left out for an agent that doesn't know them yet.
+    says_hi: str | None = None
+    says_en: str | None = None
+    choices: str | None = None
 
 
 class Said(BaseModel):
@@ -1232,6 +1242,7 @@ class FinishedCall(BaseModel):
     user_phone_number: str = ""
     start_datetime: datetime | None = None
     interaction_transcript: list[Said] | None = None
+    final_agent_variables: dict | None = None  # among them what we told the agent at the start
 
 
 class OtherCall(BaseModel):
@@ -1252,16 +1263,31 @@ async def owner_of(line: phone_line.Settings) -> store.User:
     raise HTTPException(404, "There is no phone line")
 
 
-@app.post("/api/line/start")
+@app.post("/api/line/start", response_model_exclude_none=True)
 async def someone_is_ringing(
-    line: Line, ringing: Ringing, authorization: Annotated[str, Header()] = ""
+    line: Line,
+    ringing: Ringing,
+    tasks: BackgroundTasks,
+    authorization: Annotated[str, Header()] = "",
 ) -> Caller:
     """The agent asks this before it speaks. A number can be faked, so the answer holds nothing
     about the person: only whether Jumbo may chat, or just takes a message."""
     if not hmac.compare_digest(authorization.encode(), f"Bearer {line.hook_secret}".encode()):
         raise HTTPException(403, "Not allowed")
-    user, person = await asyncio.gather(owner_of(line), phone_line.who_rang(ringing.phone, line))
-    return Caller(mode=incoming.mode_for(person), user_name=user.name)
+    if line.shared:
+        found = await phone_line.answer_shared(ringing.phone, line)
+    else:
+        who = phone_line.who_rang(ringing.phone, line)
+        user, person = await asyncio.gather(owner_of(line), who)
+        found = await phone_line.answer(user, person, line)
+        if found.mode is incoming.Mode.CLOSED:
+            tasks.add_task(phone_line.turned_away, user)
+    caller = Caller(mode=found.mode, user_name=found.user_name)
+    if found.says:
+        caller.says_hi = incoming.says(found.says, Language.HINDI, found.names)
+        caller.says_en = incoming.says(found.says, Language.ENGLISH, found.names)
+        caller.choices = incoming.choices(found.names) if len(found.names) > 1 else ""
+    return caller
 
 
 @app.post("/api/line/done", status_code=204)
@@ -1294,6 +1320,13 @@ async def call_is_over(
         at=at if at.tzinfo else at.replace(tzinfo=UTC),
         turns=turns,
     )
+    told = sent.final_agent_variables or {}
+    if line.shared:
+        if rest := await phone_line.take_shared(call, line, told):
+            tasks.add_task(rest)
+        return
+    if line.closes and told.get("mode") == incoming.Mode.CLOSED:
+        return  # they heard that no message is taken
     user, person = await asyncio.gather(owner_of(line), phone_line.who_rang(call.phone, line))
     if person:
         is_new = await store.they_rang(call.id, person.id, call.at)
@@ -1352,7 +1385,7 @@ async def try_it_here(user: MyUser, found: ThisBrowser) -> None:
 @app.get("/api/line/calls")
 async def other_calls(user: MyUser) -> list[OtherCall]:
     """What Jumbo took on the phone: lately from people on the user's list, then from others."""
-    if not has_line(user):
+    if not await has_line(user):
         return []
     known, others = await asyncio.gather(store.rang_lately(user.id), store.other_calls_of(user.id))
     shown = []
@@ -1401,7 +1434,7 @@ async def me(user: MyUser) -> Me:
         setup_step=user.setup_step,
         language=user.language,
         call_languages=list(OFFERED),
-        has_line=has_line(user),
+        has_line=await has_line(user),
         can_translate=interpreter.ON,
         can_ring_phones=bool(push.services()),
         notify_key=notify.public_key(),

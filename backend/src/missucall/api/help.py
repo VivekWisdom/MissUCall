@@ -18,8 +18,10 @@ from pydantic import BaseModel, Field, ValidationError
 from .. import phone_line, store
 from ..core import incoming
 from ..core.flow import Outcome, State
+from ..core.rules import Person
 from ..rooms import HOST, RELATIVE, room_name
 from ..stores import help as alerts
+from ..stores import line as lines
 
 logger = logging.getLogger("missucall.help")
 router = APIRouter()
@@ -34,6 +36,7 @@ class Needed(BaseModel):
 
     interaction: Annotated[str, Field(min_length=1, max_length=200)]
     phone: str | None = None  # null for a hidden number
+    ring: str | None = None  # on a call that Jumbo placed: which one, with our own proof
 
 
 class Alerted(BaseModel):
@@ -55,11 +58,40 @@ async def someone_needs_help(
         needed = Needed.model_validate_json(await body_of(request))
     except ValidationError:
         raise HTTPException(422, "Not a call") from None  # its text would repeat what was sent
-    phone = needed.phone or ""
+    phone, call_id = needed.phone or "", incoming.id_for(needed.interaction)
+    if needed.ring:
+        await placed_by_us(needed.ring, call_id, line, tasks)
+        return Alerted()
+    if line.shared:
+        tasks.add_task(phone_line.alert_whoever, call_id, phone, line)
+        return Alerted()
     user, person = await asyncio.gather(owner_of(line), phone_line.who_rang(phone, line))
-    call_id = incoming.id_for(needed.interaction)
-    tasks.add_task(phone_line.alert, call_id, user, person, incoming.ending(phone))
+    if not await told_nothing_is_kept(user, person, line):
+        tasks.add_task(phone_line.alert, call_id, user, person, incoming.ending(phone))
     return Alerted()
+
+
+async def told_nothing_is_kept(
+    user: store.User, person: Person | None, line: phone_line.Settings
+) -> bool:
+    """A stranger on a line that is only for the user's people. In doubt, alert."""
+    if person or not line.closes:
+        return False
+    try:
+        return (await lines.switches(user.id)).only_my_people
+    except store.StoreError:
+        return False
+
+
+async def placed_by_us(
+    ticket: str, call_id: UUID, line: phone_line.Settings, tasks: BackgroundTasks
+) -> None:
+    from .ring_out import ring_of, rings
+
+    ring_id = ring_of(ticket, line)
+    if ring := await rings.find(ring_id) if ring_id else None:
+        ending = ring.person.phone_ending or ""
+        tasks.add_task(phone_line.alert, call_id, ring.user, ring.person, ending)
 
 
 # --- the screen behind the notification
