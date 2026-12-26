@@ -14,10 +14,10 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 2. It checks that they're free. If not, it asks for a better time and says goodbye.
 3. You get 25 seconds to join.
 4. **You join:** the AI says one line and leaves the room. It hears nothing after that. The one exception is live translation, which is off until you switch it on for someone: the AI tells you both that it stays, keeps nothing, and either of you can send it away.
-5. **You don't:** Jumbo takes over. It's an AI with its own voice and says so. It chats, takes messages, and remembers earlier calls. How it talks depends on their age group, and you can have it speak slower or wait longer.
+5. **You don't:** the AI takes over. It's also called Elefonto, has its own voice, and says that it's an AI. It chats, takes messages, and remembers earlier calls. How it talks depends on their age group, and you can have it speak slower or wait longer.
 6. You get a recap: mood and the reason for it, what they shared, what to ask next, and a good time to call.
 
-The Today screen then suggests one person to call, and says why. The calendar shows each month: who to call on which day, and when you talked. You can add a reminder by saying "call Mammi on Sunday at six", and keep one thing from a call, or a letter that you photograph. Jumbo never uses what you keep, unless you switch that on for one thing. "This month" puts the best of those lines on one page.
+The Today screen then suggests one person to call, and says why. The calendar shows each month: who to call on which day, and when you talked. You can add a reminder by saying "call Mammi on Sunday at six", and keep one thing from a call, or a letter that you photograph. The AI never uses what you keep, unless you switch that on for one thing. "This month" puts the best of those lines on one page.
 
 "Who calls whom this week" shares the calls out in a family or among friends, so that they don't all fall on Sunday. Plain code makes the plan from when everyone is free. Once you choose it, your own calls become reminders, and the others' turns show in your calendar in a lighter style. The app contacts nobody in it, and never says whether someone else's call took place.
 
@@ -28,9 +28,9 @@ The Today screen then suggests one person to call, and says why. The calendar sh
 | Instant Voice Cloning (beta) | The opening, and nothing else. One saved voice for each style: warm, neutral, happy, expressive, sad. |
 | Saaras v4 | Live speech to text, Hindi mixed with English. Also checks the spoken consent before a voice is cloned. |
 | Prism | Reads every reply for "stop calling me", an emergency, "I'm busy" and more. Checks each note for privacy and truth. Scores mood. |
-| Sarvam 105B | Jumbo's side of the chat, the notes for the recap, and translation. |
+| Sarvam 105B | The AI's side of the chat, the notes for the recap, and translation. |
 | Sarvam Translate | What the person said themselves in a recap, and live translation when 105B fails. |
-| Bulbul v4 Flash | Jumbo's voice. |
+| Bulbul v4 Flash | The AI's voice. |
 | Sarvam Dictate | Writes down a reminder or a moment you say aloud, and fills in the form. Nothing is saved until you check it. |
 | Document AI | Reads a photographed letter or recipe from home. You correct the text, and the photo isn't saved. |
 | DeepSeek V4.1 Flash, an open model on Sarvam's Token Factory | Picks the moments for "This month" and gives them a title. |
@@ -104,13 +104,13 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 
 - Calls with a link are in the browser, in 11 languages. Your own screens are in the same 11, and a recap is translated into yours by an AI, which can get things wrong. No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. You send a link and they open it. Keep your page open, because that is where you join.
 - Their phone rings by itself only with our app (`mobile/`). It has been tried on one Android phone, isn't in any store, and has never run on an iPhone.
-- Jumbo can also answer a real phone number when you can't pick up ([how](docs/phone-line.md)). So far only the maker of this app has one. Sarvam records those calls and keeps them for a day, so nobody else should call it yet.
+- The AI can also answer a real phone number when you can't pick up ([how](docs/phone-line.md)). So far only the maker of this app has one. Sarvam records those calls and keeps them for a day, so nobody else should call it yet.
 - It hasn't been tested with many real people, noisy rooms or strong accents.
 - Nothing checks that a voice recording is really yours. You tick a box and say so.
 - Someone who is deleted and added again has lost their "stop calling me". Deleting removes everything about them, so nothing is left to know them by. The [plan](docs/plan.md) is to keep it with their phone number.
 - An emergency reaches you while the app is open, or as a notification where you switched those on. If neither works, nobody is told. It is not a safety service.
 - About one recap in seven has a mistake, usually a missed note. When someone keeps one worry private, a harmless one may be held back too.
-- What someone asks to keep private is forgotten by Jumbo too.
+- What someone asks to keep private is forgotten by the AI too.
 - It can't check anyone's age, or that a parent said yes. It trusts the user.
 
 See [PROGRESS.md](PROGRESS.md) for the full list.
@@ -118,7 +118,7 @@ See [PROGRESS.md](PROGRESS.md) for the full list.
 ## Licence, permission and citation
 
 - **Code:** [MIT](LICENSE). Use it, change it and share it, but keep the copyright and licence notice.
-- **Name, logo and Jumbo:** not covered by the MIT licence. That means the Elefonto name, the drawings in `brand/`, `web/components/logo/` and the app icons, and the Jumbo character. Please ask first, by opening an issue.
+- **Name, logo and elephant:** not covered by the MIT licence. That means the Elefonto name, the drawings in `brand/`, `web/components/logo/` and the app icons, and the elephant character. Please ask first, by opening an issue.
 - **Citation:** if you build on this project, please credit it with a link here. [CITATION.cff](CITATION.cff) has the details, and GitHub shows them under "Cite this repository".
 - **Sarvam wordmark:** `web/public/sarvam-wordmark.svg` belongs to Sarvam AI and isn't covered by the MIT licence. Its use follows their [brand guidelines](https://www.sarvam.ai/brand-guidelines).
 - **Font:** Mukta is under the [SIL Open Font License](web/assets/mukta-OFL.txt).
