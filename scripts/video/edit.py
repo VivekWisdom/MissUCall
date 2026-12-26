@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 from playwright.async_api import async_playwright
-from script import BUSY, BUSY_WORDS, JOIN, JOIN_WORDS, LEFT_AT, NARRATION
+from script import BUSY, BUSY_WORDS, JOIN, JOIN_WORDS, LEFT_AT, NARRATION, WEEK
 
 SITE = "http://localhost:3000"
 REPO = Path(__file__).parents[2]
@@ -24,7 +24,7 @@ FPS, RATE, BROWSERS = 30, 48000, 5
 GAP = 0.3
 TAP_SECONDS = 0.6
 EMPTY = 12_000  # bytes in a picture with nothing on it
-POSTER_AT = 37.0
+POSTER_AT = 40.7
 
 
 def sound(path: Path) -> np.ndarray:
@@ -64,6 +64,7 @@ class Film:
             for when, what in notes["events"]
             if what.startswith("tap")
         ]
+        self.marks = {what: when - zero for when, what in notes["events"]}
 
     def at(self, when: float) -> dict:
         frame = max(self.first, bisect_right(self.frames, when) - 1)
@@ -101,7 +102,12 @@ class Edit:
         self.now += seconds
 
     def build(self) -> None:
-        ends = self.narrate("hello", 0.6)
+        ends = self.narrate("week", 0.5)
+        each = (ends + 0.5) / len(WEEK)
+        week = {"scene": "week", "days": [[day, at * each] for at, day in enumerate(WEEK)]}
+        self.scene(ends + 0.5, lambda t: week | {"t": t}, True)
+
+        ends = self.narrate("hello", 0.5)
         hello = {"scene": "hello", "text": "Call the ones you miss.", "textAt": 1.4}
         self.scene(ends + 0.6, lambda t: hello | {"t": t}, True)
 
@@ -111,9 +117,9 @@ class Edit:
         story = {
             "scene": "story",
             "at": [0, free, busy],
-            "texts": ["You send a link", "Both free? You talk.", "Busy? Jumbo keeps them company."],
+            "texts": ["You send a link", "Both free? You talk.", "Busy? It keeps them company."],
         }
-        self.scene(ends + 0.5, lambda t: story | {"t": t}, True)
+        self.scene(ends + 0.3, lambda t: story | {"t": t}, True)
 
         self.build_setup()
         self.build_call("join", JOIN, JOIN_WORDS)
@@ -135,10 +141,10 @@ class Edit:
         end = {
             "scene": "end",
             "text": "Call the ones you miss.",
-            "textAt": 2.3,
-            "small": "A real practice call. The names are made up, and every voice is a stock AI voice.",
+            "textAt": 3.3,
+            "small": "Real practice calls, cut short. The names are made up, and every voice is a stock AI voice.",
         }
-        self.scene(ends + 1.6, lambda t: end | {"t": t}, True)
+        self.scene(ends + 1.3, lambda t: end | {"t": t}, True)
 
     def build_setup(self) -> None:
         consent = self.narrate("setup", 0.2) + 0.25
@@ -146,7 +152,9 @@ class Edit:
         film = self.films["setup"]
         # When each thing is said, and what the phone shows then.
         said = [0, 1.7, 2.7, 4.7, consent, consent + 2.6, ends + 0.6]
-        shown = [0.6, 3.8, 6.4, 8.6, 11.9, 14.8, 16]
+        titles = ["What do they call you?", "Open calls in your own voice", "Add someone"]
+        titles += ["Ask नानी first", "Try a call"]
+        shown = [0.6, *(film.marks[title] + 0.2 for title in titles), film.frames[-1]]
         steps = [
             {"at": said[1], "text": "Your name"},
             {"at": said[2], "text": "Your voice, or an AI voice"},
@@ -236,7 +244,8 @@ class Edit:
         return path
 
     def captions(self) -> str:
-        """Only what the narrator says. The words of the calls are in the picture."""
+        """Only what the narrator says. The words of the calls are in the picture, in its lower half,
+        so these are shown at the top."""
 
         def clock(t: float) -> str:
             return f"00:{int(t // 60):02}:{t % 60:06.3f}"
@@ -249,7 +258,7 @@ class Edit:
             each = (ends - starts) / len(text)
             for part in parts:
                 stops = min(ends, starts + each * (len(part) + 1))
-                cues.append(f"{clock(starts)} --> {clock(stops)}\n{part}")
+                cues.append(f"{clock(starts)} --> {clock(stops)} line:4%\n{part}")
                 starts = stops
         return "WEBVTT\n\n" + "\n\n".join(cues).replace("'", "’") + "\n"
 

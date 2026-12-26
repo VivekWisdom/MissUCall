@@ -18,8 +18,8 @@ import { LANGUAGES, PLACES, TOOLS } from "./words";
 const wide = "mx-auto w-full max-w-6xl px-6 md:px-12";
 const tan = "text-[#e0ab74]"; // the same cup on green, where the brown would sink in
 
-/** Off until the film is made again: it still shows the app's old name and logo. */
-const SHOW_FILM = false;
+/** Turn it off when a screen or a rule in the film changes, until it is made again. */
+const SHOW_FILM = true;
 
 /** Sarvam's own file, unchanged, as sarvam.ai/brand-guidelines asks: black on light, linked. */
 function PoweredBy() {
