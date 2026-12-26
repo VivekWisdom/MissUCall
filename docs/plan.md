@@ -712,9 +712,9 @@ Calls cost ₹3.50 for each started minute and ₹0.20 for each 30 seconds on Sa
 
 **Needs:** a yes to the cost, and Sarvam's answer. It doesn't depend on M31.
 
-## M33: trust and quality (planned)
+## M33: trust and quality (built, not online)
 
-New on 26 December. It gathers what no other milestone covers. Nothing is built.
+New on 26 December. It gathers what no other milestone covers. Built on 26 December: steps 1, 2 and 4, the second try and the test sets of step 3, and the script of step 7. **Not done:** no recap was scored, so "95% clean" is not shown, and the prompts are unchanged. Steps 5 and 6 need people: `docs/checks-with-people.md` is the list to follow.
 
 **What the numbers say.** Counted on 26 December, without samples and without reading anything said. The live data is small and mostly our own tests, so it shows a direction, not a result. The ranges are 95% intervals.
 

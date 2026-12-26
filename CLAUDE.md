@@ -17,7 +17,8 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 | Check the companion's memory and scope | `uv run --project backend scripts/eval_companion.py` (`--kept` for what the user lets it bring up; not during live calls: Sarvam limits requests) |
 | Check that a told story is noticed | `uv run --project backend scripts/eval_told.py` (same limit) |
 | Check the notes drafted from letters | `uv run --project backend scripts/eval_letter_note.py` (same limit) |
-| Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (same limit) |
+| Score recaps: privacy, mood, notes | `uv run --project backend scripts/eval_recap.py` (`--language ta` for the others, `--sample 3` for a small, cheap run; same limit) |
+| Check how spoken numbers sound | `uv run --project backend scripts/eval_spoken_numbers.py` (`--language ta` for one, `--pretend` calls nothing; same limit) |
 | Make the film again | `scripts/video/record.py <folder>`, `narrate.py <folder>`, `edit.py <folder>`, each with `uv run --project backend --with playwright` (needs the local stack; costs a few Sarvam calls) |
 | Check spoken reminders in 11 languages | `uv run --project backend scripts/eval_dictate.py` |
 | Check which photographed papers are refused | `uv run --project backend scripts/eval_letter.py` |
@@ -131,5 +132,11 @@ Each rule needs an automated test.
 - Under 18, the companion never chats and no mood is noted. `Flow(may_chat=...)` decides it. An edit that crosses 18 clears their consent, because they agreed to something else.
 - On the landing page `--drop` moves the string and Jumbo together, so Jumbo is always gone once the string is tight. `--hop` makes both jump. Don't animate one without the other.
 - The landing page is short on purpose: a pretend call to press through (`try-a-call.tsx`), the film, cards, and long lists that open with a tap. The pretend call calls nobody. `STARTS` in `words.ts` holds when each line of `example-opening.mp3` begins, so measure again if the recording changes.
+- `/numbers` (`core/success.py`, `api/trust.py`) is for the owner only, and holds counts only. The database does the counting, so no row about a person leaves it for that page. Sample calls are left out and practice calls are apart.
+- `faults.note` counts a failure by its kind, never whose it was, and tells the owner at most once an hour. It never raises. The notification that tells the owner goes through `notify.send`, which counts nothing, or a failing push service would loop.
+- `recap.write` tries a whole recap once more, whatever went wrong. A recap whose worker went down is marked as failed by the daily clean-up.
+- An emergency hides a stop in the same sentence from `decisions.read`. Use `Reading.stops` (`asks_to_stop`), so that both count.
+- `stopped_phones` holds a stop after the person is deleted: a keyed hash of their number, in one space. Call `remember_stop` before deleting someone or changing their number, and `keep_a_stop` wherever a number is saved.
+- The recap conversations in the eight newest languages were not used for tuning. Keep it so.
 - Commits here use the private GitHub address set in this repo's git config. Never commit with another email.
 - Never backdate or pad commits.
