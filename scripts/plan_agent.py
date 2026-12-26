@@ -3,10 +3,11 @@
 Usage:
     uv run --project backend scripts/plan_agent.py try --pretend    # calls nothing
     uv run --project backend scripts/plan_agent.py look             # only reads
-    uv run --project backend scripts/plan_agent.py make             # new, or a new version
+    uv run --project backend scripts/plan_agent.py make             # a new version
     uv run --project backend scripts/plan_agent.py tidy             # deletes every session of it
     uv run --project backend scripts/plan_agent.py try --half tune  # then `--half report`
 
+Without PLAN_AGENT_ID in .env, they use your only agent called week-plan.
 All but the first reach Sarvam. `make` and `tidy` change something there and `try` costs credits, so
 ask first. Never run `tidy` while the agent is on: it also ends what users have just begun.
 
@@ -18,6 +19,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import statistics
 import time
 from collections import Counter
@@ -39,6 +41,7 @@ STARTS = date(2026, 12, 27)
 INDIA, EVERY = "Asia/Kolkata", [0, 1, 2, 3, 4, 5, 6]
 PEOPLE = {"Mammi": "mother", "Papa": "father", "Nani": "grandmother"}
 CALLERS = {"you": week.YOU, "Kavya": "c1", "Arjun": "c2"}
+NAME = "week-plan"
 AT_ONCE = 3  # Sarvam limits requests a minute
 RIGHT, ASKED, WRONG, MISSED = "right", "asked instead", "WRONG", "no answer"
 
@@ -195,9 +198,23 @@ def _has(given: object, wanted: object) -> bool:
     return given == wanted
 
 
+def find() -> None:
+    """Without PLAN_AGENT_ID in .env, use the one agent of that name in the user's own account."""
+    if planner.agent_id():
+        return
+    with planner.client() as sarvam:
+        every = sarvam.agents.list(q=NAME)
+        found = [one.id for one in every if one.name == NAME and one.is_owned_by_me is not False]
+    if len(found) > 1:
+        raise SystemExit(f"{len(found)} agents are called {NAME}. Set PLAN_AGENT_ID in .env.")
+    if found:
+        os.environ["PLAN_AGENT_ID"] = found[0]
+        print(f"PLAN_AGENT_ID isn't set, so this uses your only agent called {NAME}.")
+
+
 def _needed_agent() -> str:
     if not (agent := planner.agent_id()):
-        raise SystemExit("Set PLAN_AGENT_ID in .env first.")
+        raise SystemExit(f"I found no agent called {NAME}. `make --new` makes one, after a yes.")
     return agent
 
 
@@ -226,18 +243,18 @@ def look() -> bool:
     return fine and not other and not any(extras.values())
 
 
-def make() -> None:
-    """With PLAN_AGENT_ID set, that agent gets a new version. Otherwise a new one is made."""
+def make(new: bool) -> None:
+    """The agent there gets a new version. Only `--new` makes another, so there is never one too many."""
     with planner.client() as sarvam:
-        if agent := planner.agent_id():
+        if not new:
+            agent = _needed_agent()
             sarvam.agents.instructions.replace(agent, data=planner.INSTRUCTIONS)
             sarvam.agents.settings.update(agent, body=planner.SETTINGS)
         else:
             made = sarvam.agents.create(
-                name="week-plan", instructions=planner.INSTRUCTIONS, settings=planner.SETTINGS
+                name=NAME, instructions=planner.INSTRUCTIONS, settings=planner.SETTINGS
             )
             agent = made.id
-            print(f"PLAN_AGENT_ID={agent}")
         extras = _extras(sarvam, agent)
         for one in extras["apps"]:
             sarvam.agents.apps.detach(agent, one.mcp_id)
@@ -247,7 +264,7 @@ def make() -> None:
             raise SystemExit(f"Still attached, so nothing was deployed: {[*left]}")
         version = sarvam.agents.versions.save(agent, note="scripts/plan_agent.py").version
         sarvam.agents.deploy(agent, version=version)
-    print(f"version {version} is live. Set PLAN_AGENT_ID={agent} in .env, then run `look`.")
+    print(f"version {version} is live. Its PLAN_AGENT_ID is {agent}. Now run `look`.")
 
 
 def tidy() -> None:
@@ -264,13 +281,20 @@ if __name__ == "__main__":
     parser.add_argument("what", choices=["look", "make", "tidy", "try"])
     parser.add_argument("--half", choices=["tune", "report"], help="which sentences (default: all)")
     parser.add_argument("--pretend", action="store_true", help="only what it would be sent")
+    parser.add_argument("--new", action="store_true", help="with `make`: make another agent")
     chosen = parser.parse_args()
+    if chosen.new and chosen.what != "make":
+        parser.error("--new is only for `make`")
     logging.basicConfig(level=logging.WARNING)
+    if not chosen.pretend and not chosen.new:
+        find()
     if chosen.what == "try":
         if not chosen.pretend:
             _needed_agent()
         asyncio.run(try_them(chosen.half, chosen.pretend))
     elif chosen.what == "look":
         raise SystemExit(0 if look() else "Not as it should be: run `make` after a yes.")
+    elif chosen.what == "make":
+        make(chosen.new)
     else:
-        {"make": make, "tidy": tidy}[chosen.what]()
+        tidy()
