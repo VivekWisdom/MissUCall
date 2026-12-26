@@ -603,9 +603,9 @@ Asked for on 26 December. Nothing is built.
 
 Sources: Sarvam on [pricing](https://docs.sarvam.ai/voice-agents/pricing.md), [incoming calls](https://docs.sarvam.ai/voice-agents/deploy/inbounds.md) and [start-of-call lookups](https://docs.sarvam.ai/voice-agents/build/on-start-on-end-hooks.md), [Jio on forwarding](https://www.jio.com/help/faq/mobile/services/hd-voice/what-is-call-forwarding-service), [Plivo on calls](https://www.plivo.com/docs/voice/api/calls.md), [Android on screening calls](https://developer.android.com/develop/connectivity/telecom/dialer-app/screen-calls).
 
-## M29: the important thing first (merged into M31)
+## M29: the important thing first (merged into M31; built, not online)
 
-Asked for on 26 December. Nothing is built.
+Asked for on 26 December. Built for all six screens. The film still shows the old ones.
 
 **Why.** Each feature added a block to a screen, so the screens grew long and what matters slid down. On a person's page the newest recap now comes after their times, number, app link, mood, kept things and stories.
 
