@@ -3,7 +3,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import app from "../../app.config.json";
 
-export const alt = `${app.name}, with an elephant whose trunk is the U. ${app.tagline}`;
+export const alt = `${app.name}, with a thread hanging from one o to the other. ${app.tagline}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -28,8 +28,8 @@ export default function Image() {
         }}
       >
         {/* eslint-disable-next-line jsx-a11y/alt-text -- it is drawn into a picture, which has its own */}
-        <img src={logo} width={920} height={156} />
-        <div style={{ marginTop: 48, fontSize: 60, lineHeight: 1.2 }}>{app.tagline}</div>
+        <img src={logo} width={860} height={251} />
+        <div style={{ marginTop: 36, fontSize: 60, lineHeight: 1.2 }}>{app.tagline}</div>
       </div>
     ),
     { ...size, fonts: [{ name: "Mukta", data: font, weight: 600, style: "normal" }] },
