@@ -823,5 +823,8 @@
   "jumboLine.other_country": "ଜମ୍ବୋ କେବଳ ଭାରତର ନମ୍ବରକୁ କଲ୍ କରିପାରିବ।",
   "jumboLine.adults_only": "ଜମ୍ବୋ କେବଳ ବୟସ୍କଙ୍କ ଫୋନ୍‌କୁ କଲ୍ କରେ।",
   "jumboLine.other_language": "ଏବେ ଜମ୍ବୋ କେବଳ ହିନ୍ଦୀ କିମ୍ବା ଇଂରାଜୀରେ ଫୋନ୍‌କୁ କଲ୍ କରିପାରିବ।",
-  "jumboLine.no_number": "ଆଗ ତାଙ୍କ ନମ୍ବର ସେଭ୍ କରନ୍ତୁ। ତା'ପରେ ଜମ୍ବୋ କଲ୍ କରିପାରିବ।"
+  "jumboLine.no_number": "ଆଗ ତାଙ୍କ ନମ୍ବର ସେଭ୍ କରନ୍ତୁ। ତା'ପରେ ଜମ୍ବୋ କଲ୍ କରିପାରିବ।",
+  "declutter.theirSettings": "{0}ଙ୍କ ସେଟିଂ",
+  "declutter.add": "ଯୋଡ଼ନ୍ତୁ",
+  "declutter.help": "ସାହାଯ୍ୟ"
 }

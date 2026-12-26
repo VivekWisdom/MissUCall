@@ -7,7 +7,8 @@ import { langOf } from "@/lib/languages";
 import type { Person } from "@/lib/people";
 import { CHARMS, layout, type Point, WIDTH } from "@/lib/thread";
 import { dateIn, laterDate, ownZone } from "@/lib/times";
-import { card, heading, hint } from "@/lib/ui";
+import { card, hint } from "@/lib/ui";
+import { Fold } from "./fold";
 import { Cup } from "./landing/string-phone";
 import { useWords } from "./screens";
 
@@ -44,13 +45,16 @@ export function Thread({ person, samples, version }: Props) {
       }))
     : data;
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className={heading}>
-        {words.thread.title}
-        {person.is_practice && (
-          <span className={`${hint} font-normal`}> · {words.person.sample}</span>
-        )}
-      </h2>
+    <Fold
+      title={
+        <>
+          {words.thread.title}
+          {person.is_practice && (
+            <span className={`${hint} font-normal`}> · {words.person.sample}</span>
+          )}
+        </>
+      }
+    >
       <Strung key={beads.length} beads={beads} name={person.name} />
       <p className={hint}>
         {person.is_practice
@@ -59,7 +63,7 @@ export function Thread({ person, samples, version }: Props) {
             ? words.thread.each
             : words.thread.empty}
       </p>
-    </section>
+    </Fold>
   );
 }
 

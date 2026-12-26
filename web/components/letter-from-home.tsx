@@ -7,10 +7,15 @@ import { Envelope } from "./envelope";
 import { KeepLetter } from "./keep-letter";
 import { useWords } from "./screens";
 
-type Props = { people: Pick<Person, "id" | "name">[]; onKept: () => void };
+type Props = {
+  people: Pick<Person, "id" | "name">[];
+  onKept: () => void;
+  /** Already behind a line of this name, so without one of its own. */
+  bare?: boolean;
+};
 
 /** The way in to `KeepLetter`: for one person on their page, or anyone from the calendar. */
-export function LetterFromHome({ people, onKept }: Props) {
+export function LetterFromHome({ people, onKept, bare }: Props) {
   const words = useWords();
   const t = words.letter;
   const alone = people.length === 1; // nobody to choose, so nothing to open first
@@ -23,10 +28,12 @@ export function LetterFromHome({ people, onKept }: Props) {
 
   return (
     <section className={`${card} flex flex-col gap-4`}>
-      <h2 className={`${heading} flex items-center gap-3`}>
-        <Envelope />
-        {t.title}
-      </h2>
+      {!bare && (
+        <h2 className={`${heading} flex items-center gap-3`}>
+          <Envelope />
+          {t.title}
+        </h2>
+      )}
       {kept && (
         <p role="status" className="text-xl">
           {words.moment.kept}

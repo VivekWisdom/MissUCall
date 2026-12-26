@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnswerHint, PracticeLanguage, usePracticeLanguage } from "@/components/call-language";
+import { Fold } from "@/components/fold";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { LogoMark } from "@/components/logo/logo-mark";
@@ -22,7 +23,7 @@ import { type Me, openingFor, type Person, type Refusal, type Style } from "@/li
 import { questionFor } from "@/lib/questions";
 import { messageWithLink } from "@/lib/to-them";
 import { clockIn, dateIn, dayIn, ownZone, sameClock, slotIn } from "@/lib/times";
-import { chip, danger, label, primary, quiet, secondary } from "@/lib/ui";
+import { chip, danger, hint, primary, quiet, secondary } from "@/lib/ui";
 import type { Words } from "@/lib/words";
 import { RecapView } from "./recap";
 import { SendLink } from "./send-link";
@@ -456,15 +457,6 @@ export function RingScreen({
       {(!call || ended) && person.is_practice && !person.stopped && me && (
         <PracticeLanguage practice={practice} offered={me.call_languages} disabled={busy} />
       )}
-      {!call && !cannot && !confirming && question && (
-        <AskThem
-          question={question}
-          guess={asked.guess}
-          onGuess={(guess) => setAsked({ ...asked, guess })}
-          onAnother={() => setAsked({ step: asked.step + 1, guess: "" })}
-          onSkip={() => setAsked(null)}
-        />
-      )}
       {!call && !cannot && !confirming && me && !style && (
         <p className="text-xl">
           <Marked text={t.aiVoice}>
@@ -476,27 +468,53 @@ export function RingScreen({
           </Marked>
         </p>
       )}
-      {!call && !cannot && !confirming && opening && (
-        <fieldset className="flex flex-col gap-3">
-          <legend className={`${label} mb-3`}>{t.howToOpen}</legend>
-          <div className="flex flex-wrap gap-2">
-            {recorded.map((one) => (
-              <label key={one.style} className={chip}>
-                <input
-                  type="radio"
-                  name="style"
-                  className="sr-only"
-                  checked={one === style}
-                  onChange={() => setPicked(one.style)}
-                />
-                {words.styles[one.style]}
-              </label>
-            ))}
-          </div>
-          <p lang={htmlLang(opening.lang)} className="text-xl">
-            “{opening.text}”
-          </p>
-        </fieldset>
+
+      {/* Who, and one button. How to open and what to ask are a tap away. */}
+      {!call && !cannot && !confirming && (opening || question) && (
+        <div>
+          {opening && (
+            <Fold
+              title={
+                <>
+                  {t.howToOpen}
+                  <span className={`${hint} font-normal`}> · {words.styles[style.style]}</span>
+                </>
+              }
+            >
+              <fieldset className="flex flex-col gap-3">
+                <legend className="sr-only">{t.howToOpen}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {recorded.map((one) => (
+                    <label key={one.style} className={chip}>
+                      <input
+                        type="radio"
+                        name="style"
+                        className="sr-only"
+                        checked={one === style}
+                        onChange={() => setPicked(one.style)}
+                      />
+                      {words.styles[one.style]}
+                    </label>
+                  ))}
+                </div>
+                <p lang={htmlLang(opening.lang)} className="text-xl">
+                  “{opening.text}”
+                </p>
+              </fieldset>
+            </Fold>
+          )}
+          {question && (
+            <Fold title={words.question.ask}>
+              <AskThem
+                question={question}
+                guess={asked.guess}
+                onGuess={(guess) => setAsked({ ...asked, guess })}
+                onAnother={() => setAsked({ step: asked.step + 1, guess: "" })}
+                onSkip={() => setAsked(null)}
+              />
+            </Fold>
+          )}
+        </div>
       )}
 
       <div className="flex flex-col gap-3">

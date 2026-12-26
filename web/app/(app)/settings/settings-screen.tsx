@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { CallLanguagePicker } from "@/components/call-language";
 import { Chevron } from "@/components/chevron";
+import { Fold } from "@/components/fold";
 import { KeepSpace } from "@/components/keep-space";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
@@ -11,25 +10,21 @@ import { NotificationSettings } from "@/components/notifications";
 import { OwnHoursSettings } from "@/components/own-hours";
 import { PhoneLine } from "@/components/phone-line";
 import { LanguageChoice, useWords } from "@/components/screens";
-import { api, useLoad } from "@/lib/api";
-import type { CallLanguage } from "@/lib/call-languages";
-import type { Me, Person } from "@/lib/people";
+import { useLoad } from "@/lib/api";
+import type { Me } from "@/lib/people";
 import { heading, hint, quiet, secondary, title } from "@/lib/ui";
 
-/** The language of the screens, and the language each person is called in. */
+/**
+ * The language of the screens, notifications and the account. The language of someone's calls is on
+ * their own page.
+ */
 export function SettingsScreen() {
   const words = useWords();
   const t = words.settings;
   const { data: me, failed, reload } = useLoad<Me>("/api/me");
-  const { data: people, failed: noPeople, reload: loadPeople } = useLoad<Person[]>("/api/people");
 
-  if (!me || !people) {
-    const error = failed ?? noPeople;
-    const again = () => {
-      reload();
-      loadPeople();
-    };
-    return error ? <LoadFailed error={error} onRetry={again} /> : <Loading />;
+  if (!me) {
+    return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
   }
   return (
     <>
@@ -39,42 +34,33 @@ export function SettingsScreen() {
         <p className={hint}>{t.appHint}</p>
       </section>
 
-      <Page href="/voice" name={words.voice.title} about={words.voice.about} />
-
-      <section className="flex flex-col gap-5">
-        <header className="flex flex-col gap-1">
-          <h2 className={heading}>{t.calls}</h2>
-          <p className={hint}>{t.callsHint}</p>
-        </header>
-        {people.map((person) => (
-          <CallsWith key={person.id} person={person} offered={me.call_languages} />
-        ))}
-        {people.some((person) => !person.is_practice) && <p className={hint}>{t.theirName}</p>}
-      </section>
+      {me.notify_key && <NotificationSettings publicKey={me.notify_key} />}
 
       <OwnHoursSettings />
-
-      {me.notify_key && <NotificationSettings publicKey={me.notify_key} />}
 
       <PhoneLine />
 
       <KeepSpace me={me} />
 
+      <Page href="/voice" name={words.voice.title} about={words.voice.about} />
+
       {me.sees_numbers && (
         <Page href="/numbers" name={words.numbers.title} about={words.numbers.open} />
       )}
 
-      <Link href="/setup" className={secondary}>
-        {t.setupAgain}
-      </Link>
-      <p className="flex justify-center gap-8">
-        <Link href="/how-it-works" className={`${quiet} flex items-center`}>
-          {words.voice.howItWorks}
+      <Fold title={words.declutter.help}>
+        <Link href="/setup" className={secondary}>
+          {t.setupAgain}
         </Link>
-        <Link href="/privacy" className={`${quiet} flex items-center`}>
-          {words.voice.privacy}
-        </Link>
-      </p>
+        <p className="flex justify-center gap-8">
+          <Link href="/how-it-works" className={`${quiet} flex items-center`}>
+            {words.voice.howItWorks}
+          </Link>
+          <Link href="/privacy" className={`${quiet} flex items-center`}>
+            {words.voice.privacy}
+          </Link>
+        </p>
+      </Fold>
     </>
   );
 }
@@ -92,43 +78,5 @@ function Page({ href, name, about }: { href: string; name: string; about: string
       </span>
       <Chevron />
     </Link>
-  );
-}
-
-function CallsWith({ person, offered }: { person: Person; offered: CallLanguage[] }) {
-  const words = useWords();
-  const [language, setLanguage] = useState(person.language);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function change(wanted: CallLanguage) {
-    setLanguage(wanted);
-    setBusy(true);
-    setFailed(false);
-    try {
-      await api(`/api/people/${person.id}`, { method: "PATCH", json: { language: wanted } });
-    } catch {
-      setLanguage(language);
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <CallLanguagePicker
-        title={words.settings.callsWith(person.name)}
-        value={language}
-        offered={offered}
-        disabled={busy}
-        onChange={change}
-      />
-      {failed && (
-        <p role="alert" className="text-xl text-danger">
-          {words.didntSave}
-        </p>
-      )}
-    </div>
   );
 }

@@ -156,6 +156,7 @@ Each rule needs an automated test.
 - `stopped_phones` holds a stop after the person is deleted: a keyed hash of their number, in one space. Call `remember_stop` before deleting someone or changing their number, and `keep_a_stop` wherever a number is saved.
 - The recap conversations in the eight newest languages were not used for tuning. Keep it so.
 - The app (`mobile/`) shows only our own site in its web view, and hears only that origin (`logic/bridge.ts`, matching `web/lib/phone-app.ts`). The sign-in verifier comes from the web view's WebCrypto, never `Math.random`. A ring's `kind` is `call`, `direct` or `help`; missing means `call`. A paired phone rings only for `call`, a signed-in one only for the others.
+- A screen shows what to know or do now, one main button, and a line for each of the rest (`components/fold.tsx`, the browser's `details`). An emergency, "may have asked us to stop" and a missing consent are never folded. On Today the question and good times sit below the buttons. People are in `lib/order.ts`'s order.
 - Commits here use the private GitHub address set in this repo's git config. Never commit with another email.
 - Never backdate or pad commits.
 - Messages in the user's own voice (`core/message.py`, `api/messages.py`) are off without `OWN_VOICE_MESSAGES=1`. An approval fits only the exact text, language and voice they heard, for an hour. Listening again checks the same hash before it speaks. No model writes or suggests one.

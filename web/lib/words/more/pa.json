@@ -823,5 +823,8 @@
   "jumboLine.other_country": "ਜੰਬੋ ਸਿਰਫ਼ ਭਾਰਤ ਦੇ ਨੰਬਰਾਂ ਉੱਤੇ ਕਾਲ ਕਰ ਸਕਦਾ ਹੈ।",
   "jumboLine.adults_only": "ਜੰਬੋ ਸਿਰਫ਼ ਬਾਲਗਾਂ ਦੇ ਫ਼ੋਨ ਉੱਤੇ ਕਾਲ ਕਰਦਾ ਹੈ।",
   "jumboLine.other_language": "ਹਾਲੇ ਜੰਬੋ ਸਿਰਫ਼ ਹਿੰਦੀ ਜਾਂ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਫ਼ੋਨ ਉੱਤੇ ਕਾਲ ਕਰ ਸਕਦਾ ਹੈ।",
-  "jumboLine.no_number": "ਪਹਿਲਾਂ ਉਹਨਾਂ ਦਾ ਨੰਬਰ ਸੇਵ ਕਰੋ। ਫਿਰ ਜੰਬੋ ਉਸ ਉੱਤੇ ਕਾਲ ਕਰ ਸਕੇਗਾ।"
+  "jumboLine.no_number": "ਪਹਿਲਾਂ ਉਹਨਾਂ ਦਾ ਨੰਬਰ ਸੇਵ ਕਰੋ। ਫਿਰ ਜੰਬੋ ਉਸ ਉੱਤੇ ਕਾਲ ਕਰ ਸਕੇਗਾ।",
+  "declutter.theirSettings": "{0} ਦੀ ਸੈਟਿੰਗ",
+  "declutter.add": "ਜੋੜੋ",
+  "declutter.help": "ਮਦਦ"
 }

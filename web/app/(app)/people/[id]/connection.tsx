@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { SendLink } from "@/app/ring/send-link";
 import { Confirm } from "@/components/confirm";
+import { Fold } from "@/components/fold";
 import { useWords } from "@/components/screens";
 import { api, explain, useLoad } from "@/lib/api";
 import type { Me, Person } from "@/lib/people";
 import { ownZone } from "@/lib/times";
 import { messageToConnect } from "@/lib/to-them";
-import { heading, hint, quiet, secondary } from "@/lib/ui";
+import { hint, quiet, secondary } from "@/lib/ui";
 
 type Props = { person: Person; onDone: () => void };
 
@@ -38,8 +39,7 @@ export function Connection({ person, onDone }: Props) {
   const stopped = person.may_have_stopped || (person.stopped && connection === "none");
   if (!me?.signed_in || person.is_practice || !person.is_adult || stopped) return null;
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className={heading}>{t.together}</h2>
+    <Fold title={t.together}>
       {connection === "on" ? (
         <>
           <p className="text-xl">{t.connected(name)}</p>
@@ -64,7 +64,7 @@ export function Connection({ person, onDone }: Props) {
           <Invite person={person} me={me} />
         </>
       )}
-    </section>
+    </Fold>
   );
 }
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { Fold } from "@/components/fold";
 import { useWords } from "@/components/screens";
 import { ApiError, api, limitReached, useLoad } from "@/lib/api";
 import type { Person, Refusal } from "@/lib/people";
-import { field, heading, hint, label, secondary } from "@/lib/ui";
+import { field, hint, label, secondary } from "@/lib/ui";
 
 type OnlyHere = "adults_only" | "other_language" | "no_number";
 type State = "ringing" | "connected" | "no_answer" | "busy" | "failed" | "unknown";
@@ -55,8 +56,7 @@ export function RingTheirPhone({ person }: { person: Person }) {
 
   const said = ring.state ?? (ring.cannot as OnlyHere | null);
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className={heading}>{t.ringTitle}</h2>
+    <Fold title={t.ringTitle} open={Boolean(ring.state)}>
       {said ? (
         <p role="status" className="text-xl">
           {t[said]}
@@ -86,6 +86,6 @@ export function RingTheirPhone({ person }: { person: Person }) {
           </button>
         </form>
       )}
-    </section>
+    </Fold>
   );
 }

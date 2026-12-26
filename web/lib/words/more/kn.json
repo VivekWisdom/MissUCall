@@ -823,5 +823,8 @@
   "jumboLine.other_country": "ಜಂಬೋ ಭಾರತದ ನಂಬರ್‌ಗಳಿಗೆ ಮಾತ್ರ ಕರೆ ಮಾಡಬಲ್ಲದು.",
   "jumboLine.adults_only": "ಜಂಬೋ ವಯಸ್ಕರ ಫೋನ್‌ಗೆ ಮಾತ್ರ ಕರೆ ಮಾಡುತ್ತದೆ.",
   "jumboLine.other_language": "ಸದ್ಯಕ್ಕೆ ಜಂಬೋ ಹಿಂದಿ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತ್ರ ಫೋನ್‌ಗೆ ಕರೆ ಮಾಡಬಲ್ಲದು.",
-  "jumboLine.no_number": "ಮೊದಲು ಅವರ ನಂಬರ್ ಸೇವ್ ಮಾಡಿ. ಆಮೇಲೆ ಜಂಬೋ ಕರೆ ಮಾಡಬಲ್ಲದು."
+  "jumboLine.no_number": "ಮೊದಲು ಅವರ ನಂಬರ್ ಸೇವ್ ಮಾಡಿ. ಆಮೇಲೆ ಜಂಬೋ ಕರೆ ಮಾಡಬಲ್ಲದು.",
+  "declutter.theirSettings": "{0} ಅವರ ಸೆಟ್ಟಿಂಗ್ಸ್",
+  "declutter.add": "ಸೇರಿಸಿ",
+  "declutter.help": "ಸಹಾಯ"
 }

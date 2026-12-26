@@ -5,6 +5,7 @@ import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { useWords } from "@/components/screens";
 import { useLoad } from "@/lib/api";
+import { inOrder } from "@/lib/order";
 import { lastTalked, type Person, relationName } from "@/lib/people";
 import { hint, primary, title } from "@/lib/ui";
 import type { Words } from "@/lib/words";
@@ -31,7 +32,7 @@ export function PeopleScreen() {
     <>
       <h1 className={title}>{t.people.title}</h1>
       <ul className="flex flex-1 flex-col divide-y divide-foreground/10">
-        {data.map((person) => (
+        {inOrder(data).map((person) => (
           <li key={person.id}>
             <Link
               href={`/people/${person.id}`}
@@ -46,9 +47,12 @@ export function PeopleScreen() {
           </li>
         ))}
       </ul>
-      <Link href="/people/new" className={primary}>
-        {t.addSomeone}
-      </Link>
+      {/* Stays above the tabs, however long the list is. */}
+      <div className="sticky bottom-16 -my-3 bg-background py-3">
+        <Link href="/people/new" className={primary}>
+          {t.addSomeone}
+        </Link>
+      </div>
     </>
   );
 }

@@ -823,5 +823,8 @@
   "jumboLine.other_country": "જંબો ફક્ત ભારતના નંબર પર કૉલ કરી શકે છે.",
   "jumboLine.adults_only": "જંબો ફક્ત પુખ્ત વયના લોકોના ફોન પર કૉલ કરે છે.",
   "jumboLine.other_language": "હમણાં જંબો ફક્ત હિન્દી કે અંગ્રેજીમાં ફોન પર કૉલ કરી શકે છે.",
-  "jumboLine.no_number": "પહેલાં એમનો નંબર સેવ કરો. પછી જંબો એના પર કૉલ કરી શકશે."
+  "jumboLine.no_number": "પહેલાં એમનો નંબર સેવ કરો. પછી જંબો એના પર કૉલ કરી શકશે.",
+  "declutter.theirSettings": "{0}નું સેટિંગ",
+  "declutter.add": "ઉમેરો",
+  "declutter.help": "મદદ"
 }

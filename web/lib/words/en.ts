@@ -1068,4 +1068,10 @@ export const en = {
     other_language: "Jumbo can only ring a phone in Hindi or English so far.",
     no_number: "Save their number first. Then Jumbo can ring it.",
   },
+  /** Names for the lines that open with a tap. */
+  declutter: {
+    theirSettings: (name: string) => `${name}’s settings`,
+    add: "Add",
+    help: "Help",
+  },
 };

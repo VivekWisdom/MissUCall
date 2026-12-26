@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Fold } from "@/components/fold";
 import { LetterFromHome } from "@/components/letter-from-home";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
@@ -11,13 +12,15 @@ import { api, useLoad } from "@/lib/api";
 import { type Calendar, type Draft, dayHeading, EMPTY, isOn } from "@/lib/calendar";
 import type { Person } from "@/lib/people";
 import { dateIn, ownZone } from "@/lib/times";
-import { heading, hint, quiet, secondary } from "@/lib/ui";
+import { heading, hint, primary, quiet, secondary } from "@/lib/ui";
 import { PlannedCard, Suggested, TalkedCard } from "./cards";
 import { Days } from "./days";
 import { ReminderForm } from "./reminder-form";
 import { ThisMonth } from "./this-month";
 
 type Heard = Omit<Draft, "id"> & { said: string };
+
+const SUGGESTED = 3; // good days to come
 
 export function CalendarScreen() {
   const words = useWords();
@@ -118,48 +121,60 @@ export function CalendarScreen() {
         </ul>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <Record
-          atOnce
-          seconds={28}
-          start={t.say}
-          save={words.save}
-          saving={t.writing}
-          onSave={async (clip) => {
-            const path = `/api/reminders/hear?timezone=${zone}`;
-            setDraft(await api<Heard>(path, { method: "POST", body: clip }));
-          }}
-        />
-        <p className={hint}>
-          {t.example} {t.notKept}
-        </p>
-        <button
-          type="button"
-          onClick={() => setDraft({ ...EMPTY, date: day < today ? null : day })}
-          className={secondary}
+      {/* One button, by voice or by hand. */}
+      <details className="group">
+        <summary
+          className={`${primary} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
         >
-          {t.type}
-        </button>
-      </section>
+          {words.declutter.add}
+        </summary>
+        <div className="flex flex-col gap-3 pt-3">
+          <Record
+            atOnce
+            calm
+            seconds={28}
+            start={t.say}
+            save={words.save}
+            saving={t.writing}
+            onSave={async (clip) => {
+              const path = `/api/reminders/hear?timezone=${zone}`;
+              setDraft(await api<Heard>(path, { method: "POST", body: clip }));
+            }}
+          />
+          <p className={hint}>
+            {t.example} {t.notKept}
+          </p>
+          <button
+            type="button"
+            onClick={() => setDraft({ ...EMPTY, date: day < today ? null : day })}
+            className={secondary}
+          >
+            {t.type}
+          </button>
+        </div>
+      </details>
 
       {later.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className={heading}>{t.suggestions}</h2>
-          <Suggested entries={later} people={people} onChange={setDraft} />
+          <Suggested entries={later.slice(0, SUGGESTED)} people={people} onChange={setDraft} />
         </section>
       )}
 
-      <section className="flex flex-col gap-3">
-        <h2 className={heading}>{words.family.weekTitle}</h2>
-        <p className="text-xl">{words.family.weekAbout}</p>
-        <Link href="/calendar/week" className={secondary}>
-          {words.family.makePlan}
-        </Link>
-      </section>
-
-      <LetterFromHome people={people} onKept={() => setLetters(letters + 1)} />
-
-      <ThisMonth key={letters} />
+      <div>
+        <Fold title={words.family.weekTitle}>
+          <p className="text-xl">{words.family.weekAbout}</p>
+          <Link href="/calendar/week" className={secondary}>
+            {words.family.makePlan}
+          </Link>
+        </Fold>
+        <Fold title={words.letter.title}>
+          <LetterFromHome bare people={people} onKept={() => setLetters(letters + 1)} />
+        </Fold>
+        <Fold title={words.month.title}>
+          <ThisMonth key={letters} />
+        </Fold>
+      </div>
     </>
   );
 }

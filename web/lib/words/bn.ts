@@ -1063,4 +1063,9 @@ export const bn: Words = {
     other_language: "জাম্বো আপাতত শুধু হিন্দি বা ইংরেজিতে ফোনে কল করতে পারে।",
     no_number: "আগে ওঁর নম্বর সেভ করুন। তারপর জাম্বো কল করতে পারবে।",
   },
+  declutter: {
+    theirSettings: (name) => `${of(name)} সেটিংস`,
+    add: "যোগ করুন",
+    help: "সাহায্য",
+  },
 };

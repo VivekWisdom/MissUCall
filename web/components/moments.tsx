@@ -5,7 +5,7 @@ import { api, useLoad } from "@/lib/api";
 import { langOf } from "@/lib/languages";
 import type { Person } from "@/lib/people";
 import { dayAndMonth } from "@/lib/times";
-import { card, heading, hint, quiet } from "@/lib/ui";
+import { card, hint, quiet } from "@/lib/ui";
 import { Chevron } from "./chevron";
 import { Envelope } from "./envelope";
 import { ForJumbo } from "./for-jumbo";
@@ -53,7 +53,6 @@ export function Moments({ person, onChange }: Props) {
   return (
     <>
       <section className={`${card} flex flex-col gap-4`}>
-        <h2 className={heading}>{t.title}</h2>
         {error && (
           <p role="alert" className="text-xl text-danger">
             {words.didntSave}

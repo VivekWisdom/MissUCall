@@ -30,6 +30,7 @@
   - Bug found on the way, and fixed: after a phone call, a database error while reading earlier notes came before the check for an emergency. That check now comes first.
   - Not built: a "missed call" notice in the Android app for the person being called. It needs a new build of the app, and probably a new package.
 - **M31, the Android app's part (built, not online).** Not proven: no build and no phone has run it, so the changed Kotlin is not compiled; sign-in, push and `/api/direct` have never met a real server; declining from the notification with the app closed doesn't tell the server. See `mobile/README.md`.
+- **M29, decluttering (built, not online).** Seen only with made-up data in desktop Chrome at 360×740; no person has tried it, on a phone or with a screen reader. The film and `scripts/video/record.py` still expect the old screens.
 - **Three fixes for the phone line, online.** They came from the first calls by a real person on the list.
   - Two of three calls were treated as a stranger's. Our server on Vercel took more than 5 seconds to wake up, because it installed the voice worker's packages each time. They are out of it now: 409 MB became 38 MB. Right after the deploy it answered in 0.12 s. A wake-up after a long quiet spell hasn't been measured.
   - Today said nothing about calls from people on the list. It now shows "They rang you" with the notes.
