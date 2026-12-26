@@ -55,7 +55,7 @@ _A_DAY = {
     Kind.MESSAGE: (10, 100),
     Kind.HEARD: (30, 300),
     Kind.PLAN: (20, 300),
-    Kind.CHANGE: (20, 200),
+    Kind.CHANGE: (5, 20),
     Kind.LINE: (10, 50),  # ₹3.70 or more for each
     Kind.RING_OUT: (2, 10),  # for the owner too: India's rules count these as automated calls
 }

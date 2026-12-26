@@ -9,6 +9,7 @@
 ## 27 December
 - **https://www.elefonto.com shows the same app.** `elefonto.com` leads there, and Supabase accepts both for signing in with Google. A space is kept per address, unless the user signs in. Not proven: a real sign-in there. The phone line, notifications and the Android app still use missucall.vercel.app.
 - **Week plan, second version: online since 27 December, and its agent is on.** No change to the database. Tried once in the live version as a new visitor with a made-up family: a plan, "Kavya is travelling till Thursday, and Papa prefers evenings", using it, and the calendar. Both changes were right, the agent took 7.8 seconds, its session at Sarvam was gone afterwards, and the server's logs didn't have the sentence.
+  - A day's limit for changes in one's own words: 5 for each visitor and 20 for all of them together. An answer to the agent's question counts as one more. After that the buttons still work.
   - To switch the agent off for one version, deploy it with `vercel deploy --prod -e PLAN_AGENT_ID=`. To keep it off, remove `PLAN_AGENT_ID` from Vercel's settings and deploy again.
   - "Use this plan" fills the calendar: your calls as reminders, the others' turns in a lighter style. It opens on the first planned day and says what was added.
   - "Change something" also takes a sentence, typed or spoken. The agent in Sarvam's Cowork turns it into changes, and code makes the plan. It is off without `PLAN_AGENT_ID`: then only the buttons show.
