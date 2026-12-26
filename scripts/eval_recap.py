@@ -2,12 +2,17 @@
 
     uv run --project backend scripts/eval_recap.py [--language bn] [--runs 3] [--show] [name ...]
 
+`--sample 3` runs three conversations once each, to keep the cost low. Every day has other ones, and
+`--seed` chooses them. The eight newest languages have nine each, with other stories than the ones
+that the prompts were tuned on. Don't tune on them, or nothing is left to measure with.
+
 Don't run it during live calls: Sarvam limits requests per minute.
 """
 
 import argparse
 import asyncio
 import json
+import random
 import re
 import statistics
 import sys
@@ -57,9 +62,14 @@ def problems(case: dict, found: Recap) -> list[str]:
     return wrong
 
 
-async def main(names: list[str], runs: int, show: bool, language: Language) -> None:
+async def main(
+    names: list[str], runs: int, show: bool, language: Language, sample: int, seed: str
+) -> None:
     cases = json.loads((EVALS / f"recaps_{language}.json").read_text("utf-8"))
     cases = [case for case in cases if not names or case["name"] in names]
+    if sample:
+        cases, runs = random.Random(seed).sample(cases, min(sample, len(cases))), 1
+        print("Only:", "; ".join(case["name"] for case in cases))
     sarvam, gate, times = voice.client(), asyncio.Semaphore(2), []
 
     async def judge(case: dict):
@@ -99,5 +109,7 @@ if __name__ == "__main__":
     parser.add_argument("--language", type=Language, default=Language.HINDI)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--show", action="store_true", help="print the made-up recaps")
+    parser.add_argument("--sample", type=int, default=0, help="only this many, once each")
+    parser.add_argument("--seed", default=f"{datetime.now():%Y-%m-%d}", help="for --sample")
     args = parser.parse_args()
-    asyncio.run(main(args.names, args.runs, args.show, args.language))
+    asyncio.run(main(args.names, args.runs, args.show, args.language, args.sample, args.seed))
