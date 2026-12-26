@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7 to M12 and M16 to M19 are online at https://missucall.vercel.app, 26 December 2026. M6, M13 to M15 and M20 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12 and M16 to M19 are online at https://missucall.vercel.app, 26 December 2026. M21 and M22 are built but not online yet. M23 is next. M6, M13 to M15, M20 and M24 to M26 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -454,6 +454,32 @@ The reason to have an app is that **their phone can ring**. Today they have to t
 
 Sources, read on 26 December: Apple's App Review Guidelines, Google Play's testing requirements, and LiveKit's community forum. What the ringing module can do is its author's word, not tested by us.
 
+## M21: call setup that survives Sarvam's limits (built)
+
+At most 3 speech requests at a time in each call. Only the opening and the safety lines are waited for, and a refused line is asked for again. See `worker/clips.py`.
+
+## M22: "Same time next week?" (built)
+
+After a real talk, one press makes it weekly, at a time that suits them, with a file for the phone's calendar.
+
+## M23: the thread, and one question (next)
+
+- **The thread:** one bead for each day the user and that person really talked. Chats with Jumbo never add one, and no bead is ever taken away for a missed day. A tap shows the date and what the user kept that day. Small charms at 5, 10 and 25.
+- **The question:** before a call, one light question from a fixed list, with separate ones for family and friends. The user can guess or skip. After the call: "I got it" or "They surprised me", and the answer can be kept.
+- Nothing about health, money or people who have died. No points, ranks, streaks or guilt.
+
+## M24: check how numbers sound (planned)
+
+`scripts/eval_spoken_numbers.py`: in each of the 11 languages, Jumbo's own voice and pace speak 5 made-up sentences with a time, date or amount. Saaras writes them down, `core/numbers.py` compares, and the mismatches are saved to listen to. About 110 short Sarvam requests, so ask first, and never during live calls.
+
+## M25: the "Miss U" page (planned)
+
+A simple page the other person can keep. One large button opens WhatsApp with a short message in their language and the app's link. They choose who gets it and press send. No login, nothing stored, and no names in the web address.
+
+## M26: a memory card (planned)
+
+One line the user picks becomes an image for the phone's share menu, with a preview first. It reminds the user to share only what the other person would be happy with.
+
 ## Order
 
 **Before the deadline (29 December):**
@@ -482,7 +508,9 @@ Sources, read on 26 December: Apple's App Review Guidelines, Google Play's testi
 
 Whatever isn't finished and checked by the end of 27 December stays off for the submission.
 
-**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, and M20, the apps for Android and iPhone.
+**Added on 26 December:** M21, M22 and M23, put online together.
+
+**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, M20, the apps for Android and iPhone, and the smaller M24, M25 and M26.
 
 ## How a real person is reached
 

@@ -2,7 +2,7 @@
 
 **Now:** M0 to M5, M7 to M12 and M16 to M19 are online at https://missucall.vercel.app, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
-**Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, starting with M15 incoming and M14 outgoing phone calls, M6 contacts, and M20 apps for Android and iPhone.
+**Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, starting with M15 incoming and M14 outgoing phone calls, M6 contacts, M20 apps for Android and iPhone, and the smaller M24 (how numbers sound), M25 (a "Miss U" page) and M26 (a memory card).
 
 ## 26 December
 - **M10 is online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
