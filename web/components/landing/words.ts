@@ -71,8 +71,12 @@ export const PROMISES: [string, string][] = [
 
 export const NOT_YET: [string, string][] = [
   [
-    "Their phone doesn’t ring by itself.",
-    "You send them the link, and it works for an hour. There is no phone line yet.",
+    "Their phone doesn’t ring by itself, unless they have our app.",
+    "The app is new: we’ve tried it on one Android phone, it isn’t in any store, and there is none for iPhone yet.",
+  ],
+  [
+    "The phone number isn’t open to everyone.",
+    "Jumbo can answer a real number when you can’t pick up. So far only the maker of this app has one. Sarvam records those calls and keeps them for a day.",
   ],
   [
     "Most of the languages are new.",
@@ -99,7 +103,7 @@ export const NOT_YET: [string, string][] = [
   ["It can’t check whose voice you record.", "You tick a box and say that it’s yours."],
   [
     "“Stop calling me” is lost if you delete someone",
-    "and add them again. The app has no phone number to know them by.",
+    "and add them again. Deleting removes everything about them, so the app can’t know that it’s the same person.",
   ],
   ["A space lasts three days unless you sign in.", "Until then it lives in one browser. Clear its cookies and it’s gone."],
 ];

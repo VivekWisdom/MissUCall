@@ -73,7 +73,7 @@ Checked without a phone: the logic by tests, both bundles, `expo prebuild` (perm
 On Android it has been built, and one call worked. The rest of these are open:
 
 - That the pinned versions link on an iPhone, and that the whole patch compiles on both.
-- That a push rings a phone that is locked, asleep or has the app closed.
+- That a push rings a phone that has been asleep for long, or has the app closed. On Android it rang while locked.
 - That Answer then connects. On a locked Android phone the app may start only after unlocking, so it has 60 seconds.
 - Sound: CallKit and LiveKit share it (`real.ts` starts LiveKit's sound only when CallKit says so). Also speaker, Bluetooth, mute from the phone's own screen, and the quieter voice under a translation.
 - "Talk again", which starts as an outgoing call, and calling 112 straight after hanging up.

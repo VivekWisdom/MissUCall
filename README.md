@@ -99,10 +99,12 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 
 ## What doesn't work yet
 
-- Calls are in the browser only, in 11 languages. Your own screens are in the same 11, and a recap is translated into yours by an AI, which can get things wrong. No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. There is no phone line, so their phone doesn't ring: you send a link and they open it. Keep your page open, because that is where you join.
+- Calls with a link are in the browser, in 11 languages. Your own screens are in the same 11, and a recap is translated into yours by an AI, which can get things wrong. No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. You send a link and they open it. Keep your page open, because that is where you join.
+- Their phone rings by itself only with our app (`mobile/`). It has been tried on one Android phone, isn't in any store, and has never run on an iPhone.
+- Jumbo can also answer a real phone number when you can't pick up ([how](docs/phone-line.md)). So far only the maker of this app has one. Sarvam records those calls and keeps them for a day, so nobody else should call it yet.
 - It hasn't been tested with many real people, noisy rooms or strong accents.
 - Nothing checks that a voice recording is really yours. You tick a box and say so.
-- Someone who is deleted and added again has lost their "stop calling me". The [plan](docs/plan.md) is to keep it with their phone number.
+- Someone who is deleted and added again has lost their "stop calling me". Deleting removes everything about them, so nothing is left to know them by. The [plan](docs/plan.md) is to keep it with their phone number.
 - An emergency shows only while you have the app open. It is not a safety service.
 - About one recap in seven has a mistake, usually a missed note. When someone keeps one worry private, a harmless one may be held back too.
 - What someone asks to keep private is forgotten by Jumbo too.

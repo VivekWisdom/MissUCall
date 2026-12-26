@@ -146,9 +146,8 @@ export function Landing({ inside }: { inside?: boolean }) {
           ))}
         </ul>
         <p className="rounded-3xl bg-[#f2b134] p-6 text-xl md:p-8 md:text-2xl">
-          <b className="font-semibold">They only need a browser.</b> No app and no account. Their
-          phone doesn’t ring by itself yet: you send the link the way you normally message them, and
-          it works for an hour.
+          <b className="font-semibold">They only need a browser.</b> No app and no account. You
+          send the link the way you normally message them, and it works for an hour.
         </p>
         <div>
           <Fold
