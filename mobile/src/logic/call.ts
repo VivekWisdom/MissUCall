@@ -1,7 +1,7 @@
 import type { LogoState } from "../../../web/lib/logo-motion.ts";
 import type { Words } from "../words.ts";
 import { Refused } from "./api.ts";
-import type { Ring } from "./ring.ts";
+import type { Kind, Ring } from "./ring.ts";
 
 /** What the call screen shows. It follows `web/app/call/call-screen.tsx`. */
 
@@ -44,7 +44,8 @@ const fresh = (ring: Ring): Call => ({
   ring,
   phase: "ringing",
   status: null,
-  aiHere: true,
+  // Only Jumbo's call begins with the AI. In the others, the room tells if one is there.
+  aiHere: ring.kind === "call",
   caption: null,
   muted: false,
   speaker: false,
@@ -81,7 +82,7 @@ export function next(call: Call | null, event: CallEvent): Call | null {
 }
 
 /** Why a call couldn't start. */
-export function whyNot(error: unknown): Phase {
+export function whyNot(error: unknown, kind: Kind = "call"): Phase {
   // Browsers say the first, LiveKit's WebRTC the second, and its errors are not `Error`s.
   const name = (error as { name?: unknown } | null)?.name;
   if (name === "NotAllowedError" || name === "SecurityError") return "blocked";
@@ -89,6 +90,8 @@ export function whyNot(error: unknown): Phase {
     if (error.status === 409 && error.detail === "stopped") return "stopped";
     // Only a full line is worth trying again soon. The others are limits for the day.
     if (error.status === 429) return error.detail === "busy" ? "busy" : "usedUp";
+    // Another account's ring that is gone: they hung up first.
+    if (kind !== "call" && [404, 409, 410].includes(error.status)) return "ended";
   }
   return "failed";
 }
@@ -115,6 +118,10 @@ export function view(call: Call, words: Words): View {
   const together = translating || (live && status?.state === "connected");
   const stopped = phase === "stopped" || (phase === "ended" && status?.outcome === "stopped");
   const waiting = phase === "ringing" || inCall(call);
+  // Two accounts, or a call for help: people, and no AI unless the room says so.
+  const { kind, userName } = call.ring;
+  const people = kind !== "call";
+  const helpNeeded = kind === "help" && waiting && !together;
 
   const titles: Record<Phase, string> = {
     ringing: words.ready,
@@ -128,6 +135,7 @@ export function view(call: Call, words: Words): View {
     usedUp: words.usedUp,
   };
   const note = () => {
+    if (people) return live && aiHere ? words.aiWillTalk : null;
     if (!together) return words.aiWillTalk;
     if (translating) return words.aiIsTranslating;
     return aiHere ? words.aiIsLeaving : words.aiHasLeft;
@@ -137,21 +145,27 @@ export function view(call: Call, words: Words): View {
       ? words.callNow112
       : stopped
         ? words.stopped
-        : together
+        : together || (people && live)
           ? words.bothOnLine
-          : titles[phase],
+          : helpNeeded
+            ? words.mayNeedHelp(userName)
+            : titles[phase],
     note: !emergency && waiting ? note() : null,
     caption: translating && !emergency ? call.caption : null,
-    logo: emergency ? null : logoFor(call),
+    // Hidden when someone may need help.
+    logo: emergency || kind === "help" ? null : logoFor(call),
     emergency,
     translating: translating && !emergency,
     controls: phase === "ringing" ? "answer" : inCall(call) ? "inCall" : "over",
-    canTalkAgain: !waiting && !stopped && !emergency && phase !== "usedUp",
+    // Calling another account back is done in the app's own screens.
+    canTalkAgain: !people && !waiting && !stopped && !emergency && phase !== "usedUp",
   };
 }
 
 /** The elephant is the AI, so it leaves the logo only once the AI has left the call. */
-function logoFor({ phase, status, aiHere }: Call): LogoState {
+function logoFor({ phase, status, aiHere, ring }: Call): LogoState {
+  // No AI, no elephant.
+  if (ring.kind !== "call") return aiHere ? "company" : "together";
   if (phase === "ringing") return "ringing";
   if (phase === "live") {
     if (status?.state === "connected" && !aiHere) return "together";

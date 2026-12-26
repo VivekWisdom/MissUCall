@@ -65,6 +65,17 @@ export function serverAt(site: string, fetcher: typeof fetch = fetch) {
     stop: (token: string) => ask<null>("POST", "/api/app/stop", { token }),
     answer: (callId: string) =>
       ask<Access>("POST", `/api/calls/${encodeURIComponent(callId)}/answer`),
+    // A ring from another account, or for help. The token is this phone's own, not a paired one.
+    answerDirect: (callId: string, token: string) =>
+      ask<Access>("POST", `/api/direct/${encodeURIComponent(callId)}/answer`, { token }),
+    declineDirect: (callId: string, token: string) =>
+      ask<null>("POST", `/api/direct/${encodeURIComponent(callId)}/decline`, { token }),
+    directState: (callId: string, token: string) =>
+      ask<{ state: "ringing" | "talking" | "ended" }>(
+        "GET",
+        `/api/direct/${encodeURIComponent(callId)}`,
+        { token },
+      ),
     withoutAi: (callId: string) =>
       ask<null>("POST", `/api/calls/${encodeURIComponent(callId)}/no-translation`),
   };

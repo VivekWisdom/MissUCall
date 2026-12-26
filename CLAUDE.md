@@ -140,5 +140,6 @@ Each rule needs an automated test.
 - An emergency hides a stop in the same sentence from `decisions.read`. Use `Reading.stops` (`asks_to_stop`), so that both count.
 - `stopped_phones` holds a stop after the person is deleted: a keyed hash of their number, in one space. Call `remember_stop` before deleting someone or changing their number, and `keep_a_stop` wherever a number is saved.
 - The recap conversations in the eight newest languages were not used for tuning. Keep it so.
+- The app (`mobile/`) shows only our own site in its web view, and hears only that origin (`logic/bridge.ts`, matching `web/lib/phone-app.ts`). The sign-in verifier comes from the web view's WebCrypto, never `Math.random`. A ring's `kind` is `call`, `direct` or `help`; missing means `call`. A paired phone rings only for `call`, a signed-in one only for the others.
 - Commits here use the private GitHub address set in this repo's git config. Never commit with another email.
 - Never backdate or pad commits.

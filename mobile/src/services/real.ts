@@ -1,11 +1,13 @@
 import { AudioDeviceModule, AudioEngineAvailability, registerGlobals } from "@livekit/react-native";
 import { permissions } from "@livekit/react-native-webrtc";
 import Constants from "expo-constants";
+import * as Contacts from "expo-contacts/legacy";
 import * as system from "expo-callkit-telecom";
 import * as SecureStore from "expo-secure-store";
 import { LogLevel, setLogLevel } from "livekit-client";
 import { PermissionsAndroid, Platform } from "react-native";
 import { serverAt } from "../logic/api";
+import { chosen } from "../logic/contacts";
 import { joinRoom } from "./room";
 import type { Services } from "./types";
 import { systemPhone } from "./system-phone";
@@ -57,9 +59,37 @@ const LOCKED_TOO: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
 
+/** One value in the Keychain or Keystore. Null takes it away. */
+function kept<T>(key: string) {
+  return {
+    read: async (): Promise<T | null> =>
+      JSON.parse((await SecureStore.getItemAsync(key, LOCKED_TOO)) ?? "null"),
+    write: (value: T | null) =>
+      value === null
+        ? SecureStore.deleteItemAsync(key, LOCKED_TOO)
+        : SecureStore.setItemAsync(key, JSON.stringify(value), LOCKED_TOO),
+  };
+}
+
+/** Android needs a yes before it hands over even the picked person's number. An iPhone doesn't. */
+async function pickContacts() {
+  if (Platform.OS === "android") {
+    const { granted } = await Contacts.requestPermissionsAsync();
+    if (!granted) return [];
+  }
+  return chosen(await Contacts.presentContactPickerAsync());
+}
+
+const site: string = Constants.expoConfig?.extra?.site;
+
 export const real: Services = {
   platform: Platform.OS === "ios" ? "ios" : "android",
-  server: serverAt(Constants.expoConfig?.extra?.site),
+  site,
+  scheme: [Constants.expoConfig?.scheme ?? ""].flat()[0],
+  server: serverAt(site),
+  pickContacts,
+  account: kept("account"),
+  verifier: kept("verifier"),
   phone: systemPhone,
   join: joinRoom,
   askToRing: async () => {
@@ -73,11 +103,5 @@ export const real: Services = {
   },
   pushToken,
   onPushToken,
-  saved: {
-    read: async () => JSON.parse((await SecureStore.getItemAsync(KEY, LOCKED_TOO)) ?? "null"),
-    write: (paired) =>
-      paired
-        ? SecureStore.setItemAsync(KEY, JSON.stringify(paired), LOCKED_TOO)
-        : SecureStore.deleteItemAsync(KEY, LOCKED_TOO),
-  },
+  saved: kept(KEY),
 };

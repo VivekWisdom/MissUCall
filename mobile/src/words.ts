@@ -50,6 +50,14 @@ type Own = {
   calls: string;
   onCall: string;
   whyMicrophone: string;
+  /** The first screen, for someone with an account of their own. */
+  useApp: string;
+  haveCode: string;
+  back: string;
+  /** Another person's phone rings for help. */
+  mayNeedHelp: (user: string) => string;
+  /** For the phone's own question, before people are picked to invite. */
+  whyContacts: string;
 };
 
 const OWN: Record<Language, Own> = {
@@ -90,6 +98,11 @@ const OWN: Record<Language, Own> = {
     calls: "कॉल",
     onCall: "कॉल चल रही है",
     whyMicrophone: "ताकि कॉल पर आपकी आवाज़ पहुँचे।",
+    useApp: "ऐप इस्तेमाल करें",
+    haveCode: "मेरे पास बुलावे का कोड है",
+    back: "पीछे जाएँ",
+    mayNeedHelp: (user) => `${user} को मदद की ज़रूरत हो सकती है`,
+    whyContacts: "ताकि आप चुन सकें कि किसे बुलाना है। सिर्फ़ आपका चुना हुआ संपर्क लिया जाता है।",
   },
   en: {
     openLink: "Open the link you were sent",
@@ -128,6 +141,11 @@ const OWN: Record<Language, Own> = {
     calls: "Calls",
     onCall: "On a call",
     whyMicrophone: "So that you can be heard on calls.",
+    useApp: "Use the app",
+    haveCode: "I have an invite code",
+    back: "Back",
+    mayNeedHelp: (user) => `${user} may need help`,
+    whyContacts: "So that you can pick whom to invite. Only the person you pick is used.",
   },
   bn: {
     openLink: "আপনাকে যে লিংকটা পাঠানো হয়েছে, সেটা খুলুন",
@@ -166,6 +184,11 @@ const OWN: Record<Language, Own> = {
     calls: "কল",
     onCall: "কল চলছে",
     whyMicrophone: "যাতে কলে আপনার কথা শোনা যায়।",
+    useApp: "অ্যাপ ব্যবহার করুন",
+    haveCode: "আমার কাছে আমন্ত্রণের কোড আছে",
+    back: "ফিরে যান",
+    mayNeedHelp: (user) => `${user}-এর সাহায্যের দরকার হতে পারে`,
+    whyContacts: "যাতে কাকে আমন্ত্রণ করবেন তা বেছে নিতে পারেন। শুধু আপনার বেছে নেওয়া মানুষটির তথ্যই নেওয়া হয়।",
   },
   ta: {
     openLink: "உங்களுக்கு அனுப்பின லிங்க்கை திறங்க",
@@ -204,6 +227,11 @@ const OWN: Record<Language, Own> = {
     calls: "அழைப்புகள்",
     onCall: "அழைப்பு நடந்துட்டு இருக்கு",
     whyMicrophone: "அழைப்புல உங்க குரல் கேட்கறதுக்காக.",
+    useApp: "ஆப்பைப் பயன்படுத்துங்க",
+    haveCode: "என்கிட்ட அழைப்பிதழ் குறியீடு இருக்கு",
+    back: "பின்னாடி போங்க",
+    mayNeedHelp: (user) => `${user}-க்கு உதவி தேவைப்படலாம்`,
+    whyContacts: "யாரை அழைக்கணும்னு நீங்க தேர்ந்தெடுக்கறதுக்காக. நீங்க தேர்ந்தெடுக்கறவங்க விவரம் மட்டும் எடுக்கப்படும்.",
   },
   te: {
     openLink: "మీకు పంపిన లింక్‌ని తెరవండి",
@@ -242,6 +270,11 @@ const OWN: Record<Language, Own> = {
     calls: "కాల్స్",
     onCall: "కాల్ నడుస్తోంది",
     whyMicrophone: "కాల్‌లో మీ మాట వినిపించడానికి.",
+    useApp: "యాప్ వాడండి",
+    haveCode: "నా దగ్గర ఆహ్వాన కోడ్ ఉంది",
+    back: "వెనక్కి",
+    mayNeedHelp: (user) => `${user}‌కు సహాయం అవసరం కావచ్చు`,
+    whyContacts: "ఎవరిని ఆహ్వానించాలో మీరు ఎంచుకోవడానికి. మీరు ఎంచుకున్నవారి వివరాలు మాత్రమే తీసుకుంటాం.",
   },
   kn: {
     openLink: "ನಿಮಗೆ ಕಳುಹಿಸಿದ ಲಿಂಕ್ ತೆರೆಯಿರಿ",
@@ -280,6 +313,11 @@ const OWN: Record<Language, Own> = {
     calls: "ಕರೆಗಳು",
     onCall: "ಕರೆ ನಡೆಯುತ್ತಿದೆ",
     whyMicrophone: "ಕರೆಯಲ್ಲಿ ನಿಮ್ಮ ಮಾತು ಕೇಳಿಸಲು.",
+    useApp: "ಆ್ಯಪ್ ಬಳಸಿ",
+    haveCode: "ನನ್ನ ಬಳಿ ಆಹ್ವಾನದ ಕೋಡ್ ಇದೆ",
+    back: "ಹಿಂದೆ",
+    mayNeedHelp: (user) => `${user} ಅವರಿಗೆ ಸಹಾಯ ಬೇಕಾಗಬಹುದು`,
+    whyContacts: "ಯಾರನ್ನು ಆಹ್ವಾನಿಸಬೇಕು ಎಂದು ನೀವು ಆಯ್ಕೆ ಮಾಡಲು. ನೀವು ಆಯ್ಕೆ ಮಾಡಿದವರ ವಿವರ ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳಲಾಗುತ್ತದೆ.",
   },
   ml: {
     openLink: "നിങ്ങൾക്ക് അയച്ച ലിങ്ക് തുറക്കൂ",
@@ -318,6 +356,11 @@ const OWN: Record<Language, Own> = {
     calls: "കോളുകൾ",
     onCall: "കോൾ നടക്കുന്നു",
     whyMicrophone: "കോളിൽ നിങ്ങൾ പറയുന്നത് കേൾക്കാൻ.",
+    useApp: "ആപ്പ് ഉപയോഗിക്കുക",
+    haveCode: "എന്റെ കൈവശം ക്ഷണ കോഡ് ഉണ്ട്",
+    back: "തിരികെ",
+    mayNeedHelp: (user) => `${user} എന്നയാൾക്ക് സഹായം വേണ്ടിവന്നേക്കാം`,
+    whyContacts: "ആരെ ക്ഷണിക്കണമെന്ന് നിങ്ങൾക്ക് തിരഞ്ഞെടുക്കാൻ. നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ആളുടെ വിവരം മാത്രമേ എടുക്കൂ.",
   },
   mr: {
     openLink: "तुम्हाला पाठवलेली लिंक उघडा",
@@ -356,6 +399,11 @@ const OWN: Record<Language, Own> = {
     calls: "कॉल",
     onCall: "कॉल सुरू आहे",
     whyMicrophone: "म्हणजे कॉलवर तुमचा आवाज पोहोचेल.",
+    useApp: "ॲप वापरा",
+    haveCode: "माझ्याकडे आमंत्रणाचा कोड आहे",
+    back: "मागे जा",
+    mayNeedHelp: (user) => `${user} यांना मदतीची गरज असू शकते`,
+    whyContacts: "म्हणजे कोणाला आमंत्रण द्यायचे ते तुम्ही निवडू शकाल. फक्त तुम्ही निवडलेला संपर्क घेतला जातो.",
   },
   gu: {
     openLink: "તમને મોકલેલી લિંક ખોલો",
@@ -394,6 +442,11 @@ const OWN: Record<Language, Own> = {
     calls: "કૉલ",
     onCall: "કૉલ ચાલુ છે",
     whyMicrophone: "જેથી કૉલ પર તમારો અવાજ પહોંચે.",
+    useApp: "ઍપ વાપરો",
+    haveCode: "મારી પાસે આમંત્રણ કોડ છે",
+    back: "પાછા જાઓ",
+    mayNeedHelp: (user) => `${user}ને મદદની જરૂર હોઈ શકે છે`,
+    whyContacts: "જેથી તમે કોને આમંત્રણ આપવું તે પસંદ કરી શકો. ફક્ત તમે પસંદ કરેલો સંપર્ક જ લેવામાં આવે છે.",
   },
   pa: {
     openLink: "ਤੁਹਾਨੂੰ ਭੇਜਿਆ ਲਿੰਕ ਖੋਲ੍ਹੋ",
@@ -432,6 +485,11 @@ const OWN: Record<Language, Own> = {
     calls: "ਕਾਲਾਂ",
     onCall: "ਕਾਲ ਚੱਲ ਰਹੀ ਹੈ",
     whyMicrophone: "ਤਾਂ ਜੋ ਕਾਲ ਉੱਤੇ ਤੁਹਾਡੀ ਆਵਾਜ਼ ਪਹੁੰਚੇ।",
+    useApp: "ਐਪ ਵਰਤੋ",
+    haveCode: "ਮੇਰੇ ਕੋਲ ਸੱਦੇ ਦਾ ਕੋਡ ਹੈ",
+    back: "ਪਿੱਛੇ ਜਾਓ",
+    mayNeedHelp: (user) => `${user} ਨੂੰ ਮਦਦ ਦੀ ਲੋੜ ਹੋ ਸਕਦੀ ਹੈ`,
+    whyContacts: "ਤਾਂ ਜੋ ਤੁਸੀਂ ਚੁਣ ਸਕੋ ਕਿ ਕਿਸ ਨੂੰ ਸੱਦਣਾ ਹੈ। ਸਿਰਫ਼ ਤੁਹਾਡਾ ਚੁਣਿਆ ਸੰਪਰਕ ਹੀ ਲਿਆ ਜਾਂਦਾ ਹੈ।",
   },
   od: {
     openLink: "ଆପଣଙ୍କୁ ପଠାଯାଇଥିବା ଲିଙ୍କ ଖୋଲନ୍ତୁ",
@@ -470,6 +528,11 @@ const OWN: Record<Language, Own> = {
     calls: "କଲ୍",
     onCall: "କଲ୍ ଚାଲିଛି",
     whyMicrophone: "ଯାହାଫଳରେ କଲ୍‌ରେ ଆପଣଙ୍କ କଥା ଶୁଣାଯିବ।",
+    useApp: "ଆପ୍ ବ୍ୟବହାର କରନ୍ତୁ",
+    haveCode: "ମୋ ପାଖରେ ନିମନ୍ତ୍ରଣ କୋଡ୍ ଅଛି",
+    back: "ପଛକୁ ଯାଆନ୍ତୁ",
+    mayNeedHelp: (user) => `${user}ଙ୍କୁ ସାହାଯ୍ୟ ଦରକାର ହୋଇପାରେ`,
+    whyContacts: "ଯାହାଫଳରେ କାହାକୁ ନିମନ୍ତ୍ରଣ କରିବେ ତାହା ଆପଣ ବାଛିପାରିବେ। କେବଳ ଆପଣ ବାଛିଥିବା ସମ୍ପର୍କ ହିଁ ନିଆଯାଏ।",
   },
 };
 

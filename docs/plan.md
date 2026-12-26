@@ -663,9 +663,9 @@ Asked for on 26 December, to come before other work. Steps 1 and 2 are built and
 
 **To test:** whether the agent calls the address every time, in several languages, and how long it takes. A few text chats at Sarvam. **Watch out:** handing the call over to the user's phone is possible at Sarvam, but their phone forwards calls to Jumbo when busy, so the call could come straight back.
 
-## M31: one app, both ways (planned)
+## M31: one app, both ways (planned; the Android app's part is built, not online)
 
-Asked for on 26 December. Nothing is built. It replaces today's split, where one person rings from the website and the other is only rung.
+Asked for on 26 December. In `mobile/`: the website's screens inside the app, sign-in through the phone's browser, rings from another account and for help, and the contact picker. None of it has run on a phone, and it needs the server's part. It replaces today's split, where one person rings from the website and the other is only rung.
 
 **The idea.** Everyone has the same app and their own account. Anyone can ring anyone they are connected with. The website and the Android app show the same screens. The link is a way back for someone who doesn't want an account or to share a number.
 

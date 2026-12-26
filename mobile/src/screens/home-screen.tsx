@@ -11,9 +11,11 @@ type Asking = "stop" | "remove" | null;
 export function HomeScreen({
   paired,
   onChange,
+  onUseApp,
 }: {
   paired: Paired;
   onChange: (paired: Paired | null) => void;
+  onUseApp: () => void;
 }) {
   const t = useWords();
   const user = paired.user_name;
@@ -86,6 +88,9 @@ export function HomeScreen({
           )}
           <Button kind="plain" onPress={() => ask("remove")}>
             {t.remove}
+          </Button>
+          <Button kind="plain" onPress={onUseApp}>
+            {t.useApp}
           </Button>
           {!paired.stopped &&
             services.tries?.map(({ name, run }) => (

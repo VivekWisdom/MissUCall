@@ -48,7 +48,12 @@ const config: ExpoConfig = {
   locales: Object.fromEntries(
     ALL_LANGUAGES.map((language) => [
       htmlLang(language),
-      { ios: { NSMicrophoneUsageDescription: wordsFor(language).whyMicrophone } },
+      {
+        ios: {
+          NSMicrophoneUsageDescription: wordsFor(language).whyMicrophone,
+          NSContactsUsageDescription: wordsFor(language).whyContacts,
+        },
+      },
     ]),
   ),
   android: {
@@ -60,6 +65,8 @@ const config: ExpoConfig = {
       "ACCESS_NETWORK_STATE",
       "MODIFY_AUDIO_SETTINGS",
       "POST_NOTIFICATIONS",
+      // Asked for only when they press to pick someone: the picker hands over no number without it.
+      "READ_CONTACTS",
       "RECORD_AUDIO",
       "WAKE_LOCK",
     ],
@@ -67,6 +74,8 @@ const config: ExpoConfig = {
       "android.permission.CAMERA",
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.SYSTEM_ALERT_WINDOW",
+      // The app never changes a contact.
+      "android.permission.WRITE_CONTACTS",
       "android.permission.WRITE_EXTERNAL_STORAGE",
     ],
     intentFilters: [
@@ -81,6 +90,7 @@ const config: ExpoConfig = {
   web: { bundler: "metro" },
   plugins: [
     ["expo-secure-store", { faceIDPermission: false }],
+    ["expo-contacts", { contactsPermission: wordsFor("en").whyContacts }],
     "@livekit/react-native-expo-plugin",
     [
       "expo-callkit-telecom",

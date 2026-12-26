@@ -20,6 +20,10 @@ const ring = {
 const CASES: [boolean, object][] = [
   [true, ring],
   [true, { ...ring, aps: {}, expires_at: "2026-12-26T15:30:45+05:30" }],
+  [true, { ...ring, kind: "call" }],
+  [true, { ...ring, kind: "direct" }],
+  [true, { ...ring, kind: "help" }],
+  [false, { ...ring, kind: "sales" }],
   [false, { ...ring, expires_at: "2026-12-26T09:59:59.900000+00:00" }],
   [false, { ...ring, expires_at: "soon" }],
   [false, { ...ring, expires_at: undefined }],

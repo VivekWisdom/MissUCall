@@ -1,6 +1,11 @@
 # The phone app
 
-For the person who is called. Their phone rings like for any other call, and they talk in the app. Android and iPhone share this code (Expo and React Native). The name of the app comes from `../app.config.json`.
+It has two ways in, chosen on the first screen:
+
+- **Use the app:** the website's own screens in a web view, for someone with an account. The app adds what a website can't do: ringing, picking a contact, sharing, and signing in with Google.
+- **I have an invite code:** for a relative without an account, who is only rung. Their phone rings like for any other call, and they talk in the app.
+
+Android and iPhone share this code (Expo and React Native). The name of the app comes from `../app.config.json`.
 
 **On 26 December 2026 it rang a Pixel 9a, and both sides heard each other.** It has never run on an iPhone. See [What is not proven](#what-is-not-proven).
 
@@ -11,7 +16,16 @@ pnpm install
 pnpm mock      # then w for a browser. Expo Go should work too, but is untried
 ```
 
-Mock mode pretends everything: no server, no push, no sound, no microphone. Open `/app?code=ta` for Tamil, `ta-young` for someone under 18, `old` for a used link. After "I agree", the home screen has a button for each kind of call.
+Mock mode pretends everything: no server, no push, no sound, no microphone, and no website. Open `/app?code=ta` for Tamil, `ta-young` for someone under 18, `old` for a used link. After "I agree", the home screen has a button for each kind of call. "Use the app" shows a stand-in for the website, which can ring as another account or for help.
+
+## The website inside the app
+
+`src/logic/bridge.ts` holds what the app and the page may say to each other; the website's half is `web/lib/phone-app.ts`. `src/logic/web-app.ts` acts on it.
+
+- Only the site in `extra.site` is shown. Other addresses open in the phone's browser, phone or messages. Messages from another origin, and unknown or malformed ones, are dropped.
+- **Signing in:** Google refuses its page inside an app. The web view's WebCrypto makes a random `verifier`, the phone's browser opens `/api/sign-in?app=<SHA-256 of it>`, and comes back to `<scheme>://signed-in?code=`. The verifier is in the Keychain or Keystore, and is used once. The app has no hashing or random numbers of its own.
+- Rings say who is calling: `kind` is `call` (Jumbo's, for a paired phone), `direct` or `help` (for a signed-in account, answered through `/api/direct`). While one of the last two rings, the app asks every 3 seconds whether it still does.
+- **Contacts:** the phone's own picker, one person at a time. Android then needs `READ_CONTACTS` to read the number, so it asks when the button is first pressed. Only the picked name and one number leave the phone. Writing contacts is blocked.
 
 ## Checks
 
@@ -80,3 +94,17 @@ On Android it has been built, and one call worked. The rest of these are open:
 - Links opening the app, TalkBack and VoiceOver, and very large system text.
 - Anything against the real server.
 - The texts in the ten Indian languages, by someone who speaks them.
+
+### To try on a real phone, for "Use the app"
+
+A new build is needed: `react-native-webview`, `expo-contacts` and the ring's `kind` are native code. None of these has run on a phone.
+
+1. The Android build compiles, with the changed `RingPush.kt`.
+2. "Use the app" shows the site. Close and reopen: still the same space, still signed in.
+3. Google sign-in opens the browser and comes back to the app, also after closing the app while the browser is open.
+4. A call from `/ring` inside the app: the microphone is asked for, and both sides hear.
+5. A ring from another account and a ring for help, with the app open, closed and locked. Decline from the notification with the app closed (the server is then not told, and gives up after 30 seconds).
+6. Back button, the offline screen and "Try again", the keyboard over a field, the camera and photo library for a letter, "Share", the calendar file download, a WhatsApp link, `tel:112`.
+7. Picking a contact: allowed, refused, several numbers.
+8. A native ring while a call is going on inside the web view.
+9. On an iPhone: all of it, and there is no way back from the website to the first screen.

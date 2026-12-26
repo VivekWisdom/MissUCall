@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Paired } from "../services/types.ts";
 import { Refused, serverAt } from "./api.ts";
-import { pair, problemWith, refresh, stop, unpair } from "./pairing.ts";
+import { mayRing, pair, problemWith, refresh, stop, unpair } from "./pairing.ts";
 
 const them = { user_name: "Rohan", person_name: "Mammi", language: "hi" } as const;
 const paired: Paired = { ...them, token: "old", stopped: false };
@@ -103,4 +103,18 @@ test("at each start the server decides, and being offline changes nothing", asyn
   assert.equal(gone.kept.now, null);
   const offline = setUp({}, paired);
   assert.equal(await refresh(paired, offline.needs), paired);
+});
+
+test("Jumbo rings only a paired person who hasn't said stop, the rest only someone signed in", async () => {
+  const phone = (saved: Paired | null, deviceToken: string | null) => ({
+    saved: { read: async () => saved, write: async () => undefined },
+    account: { read: async () => ({ language: null, deviceToken }), write: async () => undefined },
+  });
+  assert.equal(await mayRing("call", phone(paired, null)), true);
+  assert.equal(await mayRing("call", phone(null, "mine")), false);
+  assert.equal(await mayRing("call", phone({ ...paired, stopped: true }, "mine")), false);
+  for (const kind of ["direct", "help"] as const) {
+    assert.equal(await mayRing(kind, phone(null, "mine")), true);
+    assert.equal(await mayRing(kind, phone(paired, null)), false);
+  }
 });
