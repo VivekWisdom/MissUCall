@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 *.pem
+*.p8
 
 # recordings, voices and transcripts: never commit anyone's voice
 recordings/
