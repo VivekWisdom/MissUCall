@@ -52,16 +52,18 @@ class Ring:
     user_name: str
     language: str
     expires_at: datetime
+    kind: str = "call"  # "direct": another account rings. "help": someone may need help
 
     def payload(self) -> dict[str, str]:
         """Everything a phone is told. Google takes only text, so both get the same."""
-        return {
+        found = {
             "type": "ring",
             "call_id": str(self.call_id),
             "user_name": self.user_name,
             "language": self.language,
             "expires_at": self.expires_at.astimezone(UTC).isoformat(timespec="seconds"),
         }
+        return found if self.kind == "call" else found | {"kind": self.kind}
 
 
 class Service(Protocol):

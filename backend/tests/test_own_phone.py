@@ -1,7 +1,5 @@
 """Signing in from the phone app, and which phones are the user's own."""
 
-# ruff: noqa: F811  the fixture comes from world
-
 import asyncio
 import base64
 import hashlib
@@ -17,7 +15,7 @@ from missucall.api import phone
 from missucall.config import app_name
 from missucall.stores import own_phones
 
-from .world import ANDROID, world  # noqa: F401
+from .world import ANDROID
 
 ASHA = uuid4()
 

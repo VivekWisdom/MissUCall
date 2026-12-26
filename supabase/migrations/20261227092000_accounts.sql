@@ -71,3 +71,13 @@ grant select, insert, update, delete on public.account_invites to service_role;
 alter table public.usage
   drop constraint usage_kind_check,
   add constraint usage_kind_check check (kind ~ '^[a-z_]{1,30}$');
+
+-- One account rings another, without an AI. There are two rows, one in each space: the caller's has
+-- the call's own ID and times, and `direct_id` on the other one points to it. No foreign key: either
+-- of the two may delete their own.
+alter table public.calls
+  add column kind text not null default 'jumbo' check (kind in ('jumbo', 'direct')),
+  add column direct_id uuid unique,
+  add column rings_until timestamptz,
+  add column answered_at timestamptz;
+create index calls_ringing_idx on public.calls (created_at) where kind = 'direct' and incoming;

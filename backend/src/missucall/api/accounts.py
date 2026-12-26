@@ -94,6 +94,8 @@ async def invite(user: MyAccount, person: MyPerson, sent: Sender) -> Invite:
 def _still_open(found: store.Paired, user: store.User) -> bool:
     """It was made for one person, who may have got another account or said stop since."""
     person = found.person
+    if not person.is_adult:
+        return False
     if person.linked_user_id:
         return person.linked_user_id == user.id
     return not person.stopped_at
@@ -160,6 +162,8 @@ async def accept(user: MyAccount, sent: Accepted) -> NewlyConnected:
     mine = await accounts.find_linked(user.id, found.user.id)
     if mine and connected(mine):
         raise HTTPException(409, "already")
+    if mine and not mine.is_adult:
+        raise HTTPException(409, "adults_only")
     mine = mine or await _chosen(user, sent)
     if not await accounts.take_invite(code):
         raise GONE

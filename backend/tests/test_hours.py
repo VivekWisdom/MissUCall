@@ -1,7 +1,5 @@
 """The hours when someone's own phone may ring."""
 
-# ruff: noqa: F811  the fixture comes from world
-
 from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
@@ -11,7 +9,6 @@ from missucall.core import hours, reminders
 from missucall.core.rules import Refusal, TheirSide, may_ring, why_not_call
 
 from .test_rules import INDIA, person
-from .world import world  # noqa: F401
 
 WORK = {"from": "09:00", "to": "17:30"}
 EVERY_DAY = dict.fromkeys(hours.DAYS, WORK)

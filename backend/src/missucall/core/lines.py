@@ -16,6 +16,8 @@ WHILE_TRANSLATING = (
     Line.SAY_AGAIN,
 )
 
+FOR_MESSAGES = (Line.CANT_ANSWER, Line.LEAVE_MESSAGE)
+
 
 def clean_name(value: str) -> str:
     """Names are data. Keep them to one short line so they can't change the script."""
@@ -46,9 +48,36 @@ def companion_lines(
     if not returning:
         intro.append(words.question)
     texts = {**CALL_WORDS[language].lines, Line.COMPANION_INTRO: " ".join(intro)}
-    for line in WHILE_TRANSLATING:
+    for line in (*WHILE_TRANSLATING, *FOR_MESSAGES):
         del texts[line]
     return {line: text.format(**values) for line, text in texts.items()}
+
+
+def message_lines(user: str, language: Language) -> dict[Line, str]:
+    """For someone who rang the user and got no answer. The AI says first what it is."""
+    words = CALL_WORDS[language]
+    opening = " ".join(
+        [
+            words.lines[Line.CANT_ANSWER],
+            words.intro.tells,
+            words.intro.private,
+            words.lines[Line.LEAVE_MESSAGE],
+        ]
+    ).format(user=clean_name(user), name=words.companion)
+    usual = companion_lines(user, language)
+    needed = (
+        Line.STOP_CONFIRMED,
+        Line.EMERGENCY,
+        Line.TECHNICAL,
+        Line.GOODBYE,
+        Line.STILL_THERE,
+        Line.ASK_SHARE,
+        Line.ASK_SHARE_AGAIN,
+        Line.SHARE_NOTED,
+        Line.KEPT,
+        Line.CANT_COME,
+    )
+    return {Line.OPENING: opening} | {line: usual[line] for line in needed}
 
 
 def interpreter_lines(user: str, spoken: Language, theirs: Language) -> tuple[dict, dict]:

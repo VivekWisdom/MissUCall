@@ -181,7 +181,23 @@ def test_every_line_the_flow_can_ask_for_exists(language):
     assert set(lines.companion_lines("रोहन", language)) == set(Line) - {
         Line.OPENING,
         *lines.WHILE_TRANSLATING,
+        *lines.FOR_MESSAGES,
     }
+
+
+@every_language
+def test_someone_who_got_no_answer_first_hears_that_it_is_an_ai(language):
+    words = CALL_WORDS[language]
+    texts = lines.message_lines("रोहन", language)
+    opening = texts[Line.OPENING]
+    first = opening.split("।" if "।" in opening else ".")[0]
+    assert words.companion in first
+    assert "AI" in first
+    assert "रोहन" in opening
+    assert not any("{" in text for text in texts.values())
+    # Nothing of the cloned voice's wording, and no promise about a mood nobody notes here.
+    assert words.opening.disclosure.format(user="रोहन") not in opening
+    assert words.intro.tells_mood.format(user="रोहन") not in opening
 
 
 @every_language

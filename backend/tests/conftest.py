@@ -1,5 +1,7 @@
 import pytest
 
+from .world import two, world  # noqa: F401  accounts on a made-up database
+
 
 @pytest.fixture(autouse=True)
 def nothing_real(monkeypatch):

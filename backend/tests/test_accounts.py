@@ -4,44 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from .world import world  # noqa: F401
-
-ZONE = "Asia/Kolkata"
-YES = {"adult": True, "timezone": ZONE}
-ALWAYS = {
-    day: {"from": "00:00", "to": "00:00"}
-    for day in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-}
-NEVER = dict.fromkeys(ALWAYS)
-
-
-def invite(client, person: dict) -> str:
-    answer = client.post(f"/api/people/{person['id']}/connect", json=YES)
-    assert answer.status_code == 200, answer.text
-    return answer.json()["code"]
-
-
-def accept(client, code: str, **values):
-    sent = YES | {"code": code, "agreed": True, "relation": "friend"} | values
-    return client.post("/api/connect/accept", json=sent)
-
-
-def connect(world, one, other) -> tuple[dict, dict]:  # noqa: F811
-    """Returns the row each of them has about the other."""
-    mine = world.person(one, "Didi", timezone=ZONE)
-    answer = accept(other, invite(one, mine))
-    assert answer.status_code == 200, answer.text
-    theirs = next(p for p in world.db.rows("people") if p["id"] == answer.json()["person_id"])
-    return mine, theirs
-
-
-@pytest.fixture
-def two(world):  # noqa: F811
-    """Two accounts, connected, whose phones may ring at any hour."""
-    one = world.account("Meera", ring_hours=ALWAYS)
-    other = world.account("Tara", ring_hours=ALWAYS)
-    mine, theirs = connect(world, one, other)
-    return one, other, mine, theirs
+from .world import ALWAYS, NEVER, YES, ZONE, accept, connect, invite
 
 
 def see(client, person: dict) -> dict:
@@ -50,7 +13,7 @@ def see(client, person: dict) -> dict:
     return answer.json()
 
 
-def test_accepting_connects_both_and_is_the_consent(world, two):  # noqa: F811
+def test_accepting_connects_both_and_is_the_consent(world, two):
     one, other, mine, theirs = two
     for client, row, linked in ((one, mine, other), (other, theirs, one)):
         assert row["linked_user_id"] == world.user(linked)["id"]
@@ -60,14 +23,14 @@ def test_accepting_connects_both_and_is_the_consent(world, two):  # noqa: F811
     assert world.user(other)["adult_said_at"]
 
 
-def test_the_invite_names_only_its_sender(world):  # noqa: F811
+def test_the_invite_names_only_its_sender(world):
     one = world.account("Meera")
     code = invite(one, world.person(one, "Didi", relation="secret cousin"))
     answer = world.browser().post("/api/connect/look", json={"code": code})
     assert answer.json() == {"name": "Meera", "state": "open", "knows": False}
 
 
-def test_looking_neither_uses_it_nor_connects(world):  # noqa: F811
+def test_looking_neither_uses_it_nor_connects(world):
     one, other = world.account("Meera"), world.account("Tara")
     code = invite(one, world.person(one, "Didi"))
     for _ in range(2):
@@ -75,7 +38,7 @@ def test_looking_neither_uses_it_nor_connects(world):  # noqa: F811
     assert not any(row["linked_user_id"] for row in world.db.rows("people"))
 
 
-def test_an_invite_works_once(world, two):  # noqa: F811
+def test_an_invite_works_once(world, two):
     one, third = two[0], world.account("Ravi")
     code = invite(one, world.person(one, "Bhai"))
     assert accept(third, code).status_code == 200
@@ -84,7 +47,7 @@ def test_an_invite_works_once(world, two):  # noqa: F811
     assert fourth.post("/api/connect/look", json={"code": code}).status_code == 404
 
 
-def test_only_the_newest_invite_works(world):  # noqa: F811
+def test_only_the_newest_invite_works(world):
     one, other = world.account("Meera"), world.account("Tara")
     person = world.person(one, "Didi")
     old, new = invite(one, person), invite(one, person)
@@ -92,7 +55,7 @@ def test_only_the_newest_invite_works(world):  # noqa: F811
     assert accept(other, new).status_code == 200
 
 
-def test_an_invite_expires_after_a_week(world):  # noqa: F811
+def test_an_invite_expires_after_a_week(world):
     one, other = world.account("Meera"), world.account("Tara")
     code = invite(one, world.person(one, "Didi"))
     row = world.db.rows("account_invites")[0]
@@ -103,13 +66,13 @@ def test_an_invite_expires_after_a_week(world):  # noqa: F811
     assert accept(other, code).status_code == 404
 
 
-def test_only_its_fingerprint_is_kept(world):  # noqa: F811
+def test_only_its_fingerprint_is_kept(world):
     one = world.account("Meera")
     code = invite(one, world.person(one, "Didi"))
     assert code not in str(world.db.tables)
 
 
-def test_the_sender_cant_accept_their_own(world):  # noqa: F811
+def test_the_sender_cant_accept_their_own(world):
     one = world.account("Meera")
     code = invite(one, world.person(one, "Didi"))
     assert one.post("/api/connect/look", json={"code": code}).json()["state"] == "own"
@@ -121,7 +84,7 @@ def test_the_sender_cant_accept_their_own(world):  # noqa: F811
 @pytest.mark.parametrize(
     "missing", [{"agreed": False}, {"adult": False}, {"relation": None}, {"timezone": "Nowhere"}]
 )
-def test_accepting_needs_everything_said(world, missing):  # noqa: F811
+def test_accepting_needs_everything_said(world, missing):
     one, other = world.account("Meera"), world.account("Tara")
     code = invite(one, world.person(one, "Didi"))
     assert accept(other, code, **missing).status_code == 422
@@ -129,7 +92,7 @@ def test_accepting_needs_everything_said(world, missing):  # noqa: F811
     assert not any(row["linked_user_id"] for row in world.db.rows("people"))
 
 
-def test_both_need_an_account(world):  # noqa: F811
+def test_both_need_an_account(world):
     visitor = world.browser()
     assert visitor.post("/api/visit", json={}).status_code == 204
     key = world.db.rows("users")[-1]["id"]
@@ -148,14 +111,14 @@ def test_both_need_an_account(world):  # noqa: F811
         ({"stop_heard_at": "2026-12-01T10:00:00+00:00"}, "may_have_stopped"),
     ],
 )
-def test_who_cant_be_invited(world, values, why):  # noqa: F811
+def test_who_cant_be_invited(world, values, why):
     one = world.account("Meera")
     person = world.person(one, "Didi", **values)
     answer = one.post(f"/api/people/{person['id']}/connect", json=YES)
     assert (answer.status_code, answer.json()["detail"]) == (409, why)
 
 
-def test_a_stop_after_the_invite_counts(world):  # noqa: F811
+def test_a_stop_after_the_invite_counts(world):
     one, other = world.account("Meera"), world.account("Tara")
     person = world.person(one, "Didi")
     code = invite(one, person)
@@ -164,7 +127,7 @@ def test_a_stop_after_the_invite_counts(world):  # noqa: F811
     assert person["linked_user_id"] is None
 
 
-def test_nobody_can_use_the_others_people(world):  # noqa: F811
+def test_nobody_can_use_the_others_people(world):
     one, other = world.account("Meera"), world.account("Tara")
     mine, theirs = world.person(one, "Didi"), world.person(other, "Friend")
     assert other.post(f"/api/people/{mine['id']}/connect", json=YES).status_code == 404
@@ -186,7 +149,7 @@ def test_nobody_can_use_the_others_people(world):  # noqa: F811
         {"linked_user_id": 999},
     ],
 )
-def test_who_an_invite_cant_be_put_on(world, values):  # noqa: F811
+def test_who_an_invite_cant_be_put_on(world, values):
     one, other = world.account("Meera"), world.account("Tara")
     code = invite(one, world.person(one, "Didi"))
     row = world.person(other, "Someone", **values)
@@ -200,7 +163,7 @@ SECRETS = {
 }
 
 
-def test_neither_can_read_anything_of_the_others(world, two):  # noqa: F811
+def test_neither_can_read_anything_of_the_others(world, two):
     one, other, mine, theirs = two
     theirs |= SECRETS
     hours = ALWAYS | {"mon": {"from": "03:17", "to": "04:44"}}
@@ -255,7 +218,7 @@ def test_the_others_row_is_out_of_reach(two, method, path):
     assert answer.status_code == 404
 
 
-def test_their_quiet_hours_cant_be_read_off_the_screens(world, two):  # noqa: F811
+def test_their_quiet_hours_cant_be_read_off_the_screens(world, two):
     one, other, mine, _ = two
     pages = []
     for hours in (ALWAYS, NEVER):
@@ -293,7 +256,7 @@ def test_one_row_alone_already_stops_both(two, ender):
         assert answer.status_code == 409
 
 
-def test_stop_calling_me_ends_it_for_both(world, two):  # noqa: F811
+def test_stop_calling_me_ends_it_for_both(world, two):
     import asyncio
 
     from missucall import store
@@ -303,7 +266,7 @@ def test_stop_calling_me_ends_it_for_both(world, two):  # noqa: F811
     assert two[3]["stopped_at"]
 
 
-def test_only_a_new_invite_and_a_new_yes_bring_it_back(world, two):  # noqa: F811
+def test_only_a_new_invite_and_a_new_yes_bring_it_back(world, two):
     one, other, mine, theirs = two
     one.delete(f"/api/people/{mine['id']}/connection")
     stranger = world.account("Ravi")
@@ -314,7 +277,7 @@ def test_only_a_new_invite_and_a_new_yes_bring_it_back(world, two):  # noqa: F81
     assert see(one, mine)["connection"] == see(other, theirs)["connection"] == "on"
 
 
-def test_ending_takes_back_an_invite_that_waits(world, two):  # noqa: F811
+def test_ending_takes_back_an_invite_that_waits(world, two):
     one, other, mine, _ = two
     one.delete(f"/api/people/{mine['id']}/connection")
     code = invite(one, mine)
@@ -328,7 +291,7 @@ def test_deleting_someone_ends_it_too(two):
     assert see(other, theirs)["connection"] == "ended"
 
 
-def test_deleting_an_account_leaves_no_trace_of_it(world, two, monkeypatch):  # noqa: F811
+def test_deleting_an_account_leaves_no_trace_of_it(world, two, monkeypatch):
     from missucall import sign_in
 
     async def gone(account):
@@ -350,7 +313,7 @@ def test_the_users_own_tick_cant_replace_their_yes(two):
     assert child.status_code == 409
 
 
-def test_an_account_cant_be_connected_twice(world, two):  # noqa: F811
+def test_an_account_cant_be_connected_twice(world, two):
     one, other, mine, _ = two
     assert one.post(f"/api/people/{mine['id']}/connect", json=YES).status_code == 409
     code = invite(one, world.person(one, "The same one again"))
@@ -358,7 +321,7 @@ def test_an_account_cant_be_connected_twice(world, two):  # noqa: F811
     assert accept(other, code).status_code == 409
 
 
-def test_what_is_theirs_goes_with_the_one_who_accepted(world):  # noqa: F811
+def test_what_is_theirs_goes_with_the_one_who_accepted(world):
     """The new row says nothing that the sender kept about them, or where the sender lives."""
     one, other = world.account("Meera"), world.account("Tara", language="bn")
     code = invite(one, world.person(one, "Didi", timezone="America/New_York"))
@@ -368,7 +331,7 @@ def test_what_is_theirs_goes_with_the_one_who_accepted(world):  # noqa: F811
     assert (row["relation"], row["timezone"], row["language"]) == ("friend", "Asia/Tokyo", "bn")
 
 
-def test_hours_start_in_the_zone_where_they_are(world):  # noqa: F811
+def test_hours_start_in_the_zone_where_they_are(world):
     one, other = world.account("Meera"), world.account("Tara", timezone="Asia/Tokyo")
     connect(world, one, other)
     assert world.user(one)["timezone"] == ZONE
@@ -378,7 +341,7 @@ def test_hours_start_in_the_zone_where_they_are(world):  # noqa: F811
 @pytest.mark.parametrize(
     ("to", "lands"), [("connect", "/connect"), ("https://evil.test", "/"), ("", "/")]
 )
-def test_signing_in_comes_back_only_to_pages_we_know(world, to, lands):  # noqa: F811
+def test_signing_in_comes_back_only_to_pages_we_know(world, to, lands):
     from uuid import uuid4
 
     client = world.browser()
@@ -387,7 +350,7 @@ def test_signing_in_comes_back_only_to_pages_we_know(world, to, lands):  # noqa:
     assert client.get("/api/sign-in/back?code=c").headers["location"] == lands
 
 
-def test_old_invites_go(world):  # noqa: F811
+def test_old_invites_go(world):
     import asyncio
 
     from missucall.stores import accounts

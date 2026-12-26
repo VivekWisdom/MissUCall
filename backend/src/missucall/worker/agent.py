@@ -29,7 +29,7 @@ from ..config import agent_name
 from ..core import age, companion, interpreter, limits, lines
 from ..core.flow import Event, Flow, Line, Move, Outcome, State
 from ..core.language import Language, code, in_language, live_code
-from ..core.rules import why_not_call
+from ..core.rules import Person, may_leave_message, why_not_call
 from ..logs import protect_logs
 from ..rooms import (
     ANSWER_TOPIC,
@@ -42,6 +42,7 @@ from ..rooms import (
 )
 from ..sarvam import prism, recap, voice
 from ..store import StoreError
+from ..stores import direct
 from .clips import Clips, NoClip
 from .interpreter import Interpreter, Side
 
@@ -176,12 +177,20 @@ class Companion(Agent):
 
 
 class Call:
+    ended_well = notify.Kind.CHATTED  # what the user is told after a chat
+
     def __init__(
-        self, ctx: JobContext, record: store.Call, memories: list, kept: list[store.Allowed]
+        self,
+        ctx: JobContext,
+        record: store.Call,
+        memories: list,
+        kept: list[store.Allowed],
+        person: Person | None = None,
     ) -> None:
         self.ctx = ctx
         self.record = record
-        self.person, self.user = record.person, record.user
+        # Who is on the line. The user may know them by another name: that is `record.person`.
+        self.person, self.user = person or record.person, record.user
         self.language = Language(self.person.language)
         self.user_name = in_language(self.user.name, self.language)
         self.memories = memories  # from earlier calls, never anything private
@@ -566,7 +575,7 @@ class Call:
 
     def tell(self, kind: notify.Kind) -> asyncio.Task[bool]:
         """A notification for the user, in the background. The worker waits for it at the end."""
-        note = notify.Note(kind, self.person, str(self.record.id))
+        note = notify.Note(kind, self.record.person, str(self.record.id))
         task = asyncio.create_task(notify.tell(self.record.user, note))
         self.saves.add(task)
         task.add_done_callback(self.saves.discard)
@@ -619,7 +628,7 @@ class Call:
             await asyncio.wait(self.saves)
         # Last, so that what they open is already there.
         if outcome is Outcome.COMPANION and chatted:
-            await self.tell(notify.Kind.CHATTED)
+            await self.tell(self.ended_well)
         elif outcome is Outcome.BUSY and self.note:
             await self.tell(notify.Kind.ASKED)
 
@@ -633,13 +642,17 @@ class Call:
         if ids := [self.kept[at].id for at in found]:
             self.save(lambda: store.told(self.person.id, ids))
 
+    def shown(self, found: recap.Recap) -> recap.Recap:
+        """What of a recap the user gets."""
+        return found
+
     async def write_recap(self) -> None:
         if self.flow.keep_all:
             found = recap.Recap()  # not even a mood: they were promised nothing would be passed on
         else:
             talk = recap.Talk(
                 user=self.user_name,
-                person=self.person.name,
+                person=self.record.person.name,
                 turns=self.talk,
                 now=self.local_time(),
                 language=self.language,
@@ -648,9 +661,10 @@ class Call:
                     *(one.text for one in self.kept),
                 ],
                 mood=self.mood_wanted and self.mood_told,
+                rang=self.ended_well is notify.Kind.RANG,
             )
             try:
-                found = await recap.write(self.sarvam, talk)
+                found = self.shown(await recap.write(self.sarvam, talk))
             except recap.RecapError:
                 self.save(lambda: store.recap_failed(self.record.id))
                 return
@@ -880,6 +894,21 @@ async def after_call(ctx: JobContext) -> None:
         await call.finish()
 
 
+async def message_call(ctx: JobContext, record: store.Call) -> Call | None:
+    """For someone who rang another account and got no answer. None if it may not go ahead."""
+    from .message import MessageCall, on_the_line
+
+    try:
+        rang = await direct.for_message(record.id)
+    except StoreError as error:
+        logger.error("no message without the database (%s)", error)
+        return None
+    if rang is None or not may_leave_message(record.person, datetime.now().astimezone()):
+        return None
+    person = on_the_line(rang.caller.user, rang.caller.person, record.person)
+    return MessageCall(ctx, record, person)
+
+
 @server.rtc_session(agent_name=agent_name(), on_session_end=after_call)
 async def call(ctx: JobContext) -> None:
     protect_logs()
@@ -893,10 +922,16 @@ async def call(ctx: JobContext) -> None:
     except StoreError as error:
         logger.error("no call without the database (%s)", error)
         record = None
+    if record and record.kind == "direct":
+        made = await message_call(ctx, record)
+    elif record and not why_not_call(record.person, datetime.now().astimezone()):
+        made = Call(ctx, record, memories, kept)
+    else:
+        made = None
     # The API refuses these too, but a stop can arrive after the link was opened.
-    if record is None or why_not_call(record.person, datetime.now().astimezone()):
+    if made is None:
         await ctx.api.room.delete_room(api.DeleteRoomRequest(room=ctx.job.room.name))
         ctx.shutdown(reason="this call is not allowed")
         return
-    running[ctx.job.id] = Call(ctx, record, memories, kept)
+    running[ctx.job.id] = made
     await running[ctx.job.id].run()

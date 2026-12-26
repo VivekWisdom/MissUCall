@@ -1,11 +1,14 @@
 """Two or more accounts on a made-up database, for tests of what each may see and do."""
 
+import json
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from livekit import api as livekit
 
-from missucall import push, sign_in, store
+from missucall import notify, push, sign_in, store
 from missucall.api import app as module
 
 from .fake_db import FakeDb
@@ -64,6 +67,8 @@ def world(monkeypatch):
     monkeypatch.delenv("LOCAL_OWNER", raising=False)
     monkeypatch.delenv("OWNER_CODE", raising=False)
     monkeypatch.setenv("LIVEKIT_API_SECRET", "s" * 32)
+    monkeypatch.setenv("LIVEKIT_API_KEY", "key")
+    monkeypatch.setenv("LIVEKIT_URL", "wss://example.test")
     monkeypatch.setattr(store, "_send", made.db.send)
 
     async def who_signed_in(code, proof):
@@ -76,7 +81,68 @@ def world(monkeypatch):
         made.pushed += [(push_token, ring.payload()) for _, push_token in phones]
         return [push.Sent.YES] * len(phones)
 
+    class NoRooms:
+        """LiveKit, with nobody on a call."""
+
+        room = SimpleNamespace(list_rooms=None)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            pass
+
+    async def list_rooms(_request):
+        return SimpleNamespace(rooms=[])
+
+    async def tell(user, note, *, only=None):
+        made.told.append((user.name, json.loads(note.payload(user.language)), note.waits))
+        return True
+
+    NoRooms.room.list_rooms = list_rooms
+    monkeypatch.setattr(livekit, "LiveKitAPI", NoRooms)
+    monkeypatch.setattr(notify, "tell", tell)
     monkeypatch.setattr(sign_in, "who_signed_in", who_signed_in)
     monkeypatch.setattr(push, "send", send)
     monkeypatch.setattr(push, "services", lambda: {push.Platform.ANDROID: None})
     return made
+
+
+# --- two accounts
+
+ZONE = "Asia/Kolkata"
+YES = {"adult": True, "timezone": ZONE}
+ALWAYS = {
+    day: {"from": "00:00", "to": "00:00"}
+    for day in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+}
+NEVER = dict.fromkeys(ALWAYS)
+
+
+def invite(client, person: dict) -> str:
+    answer = client.post(f"/api/people/{person['id']}/connect", json=YES)
+    assert answer.status_code == 200, answer.text
+    return answer.json()["code"]
+
+
+def accept(client, code: str, **values):
+    sent = YES | {"code": code, "agreed": True, "relation": "friend"} | values
+    return client.post("/api/connect/accept", json=sent)
+
+
+def connect(world, one, other) -> tuple[dict, dict]:
+    """Returns the row each of them has about the other."""
+    mine = world.person(one, "Didi", timezone=ZONE)
+    answer = accept(other, invite(one, mine))
+    assert answer.status_code == 200, answer.text
+    theirs = next(p for p in world.db.rows("people") if p["id"] == answer.json()["person_id"])
+    return mine, theirs
+
+
+@pytest.fixture
+def two(world):
+    """Two accounts, connected, whose phones may ring at any hour."""
+    one = world.account("Meera", ring_hours=ALWAYS)
+    other = world.account("Tara", ring_hours=ALWAYS)
+    mine, theirs = connect(world, one, other)
+    return one, other, mine, theirs

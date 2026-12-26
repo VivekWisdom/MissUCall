@@ -41,6 +41,18 @@ async def find_linked(user_id: int, linked_user_id: int) -> Person | None:
     return (await with_their_side(user_id, [store._pick(Person, rows[0])]))[0]
 
 
+async def has_any(user_id: int) -> bool:
+    """Whether this user is connected with anyone, as far as their own rows tell."""
+    params = {
+        "user_id": f"eq.{user_id}",
+        "linked_user_id": "not.is.null",
+        "stopped_at": "is.null",
+        "select": "id",
+        "limit": 1,
+    }
+    return bool(await store._send("GET", "people", params=params))
+
+
 async def link(person_id: int, linked_user_id: int) -> None:
     """They both said yes just now, which also takes back an earlier ending. Only for a row that
     is about nobody else's account."""

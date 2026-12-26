@@ -24,6 +24,7 @@ class Kind(StrEnum):
     LETTER = "letter"  # a photographed page being read
     NOTE = "note"  # a short note about a letter, drafted for Jumbo
     INVITE = "invite"  # a link that connects two accounts
+    DIRECT = "direct"  # ringing another account. No AI, but their phone rings
 
 
 class TooMany(StrEnum):
@@ -44,6 +45,7 @@ _A_DAY = {
     Kind.LETTER: (10, 100),  # a page costs ₹0.50, also when it is refused
     Kind.NOTE: (20, 200),
     Kind.INVITE: (20, 500),
+    Kind.DIRECT: (40, 1000),
 }
 
 

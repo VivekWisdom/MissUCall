@@ -62,6 +62,7 @@ class Call:
     person: Person
     user: User
     answers: int = 0
+    kind: str = "jumbo"  # or "direct": between two accounts. See stores/direct.py
 
 
 def _now() -> str:
@@ -564,7 +565,10 @@ async def forget_old_others() -> None:
 
 
 async def find_call(call_id: UUID) -> Call | None:
-    params = {"id": f"eq.{call_id}", "select": "id,created_at,answers,people(*,users(*,voices(*)))"}
+    params = {
+        "id": f"eq.{call_id}",
+        "select": "id,created_at,answers,kind,people(*,users(*,voices(*)))",
+    }
     rows = await _send("GET", "calls", params=params)
     if not rows:
         return None
@@ -575,6 +579,7 @@ async def find_call(call_id: UUID) -> Call | None:
         person=(await _known(user.id, [person]))[0],
         user=user,
         answers=rows[0]["answers"],
+        kind=rows[0]["kind"],
     )
 
 

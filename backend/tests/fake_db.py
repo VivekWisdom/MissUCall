@@ -70,6 +70,7 @@ DEFAULTS = {
         "recap": "none",
         "mood": None,
         "mood_reason": None,
+        "mood_probability": None,
         "question": None,
         "translations": {},
         "is_sample": False,

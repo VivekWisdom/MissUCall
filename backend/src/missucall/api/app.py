@@ -70,7 +70,7 @@ from ..sarvam import letter as reader
 from ..sarvam import month as chooser
 from ..stores import accounts as linked
 from ..stores import own_phones
-from . import accounts, my_hours, own_phone, phone
+from . import accounts, direct, my_hours, own_phone, phone
 
 logger = logging.getLogger("missucall.api")
 
@@ -79,6 +79,7 @@ app.include_router(phone.router)
 app.include_router(own_phone.router)
 app.include_router(my_hours.router)
 app.include_router(accounts.router)
+app.include_router(direct.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
@@ -588,6 +589,7 @@ async def answer(call_id: UUID) -> Access:
     call = await store.find_call(call_id)
     if (
         call is None
+        or call.kind != "jumbo"  # between two accounts: api/direct.py
         or call.user.expired
         or datetime.now(UTC) - call.created_at > LINK_LASTS
         or call.answers >= limits.ANSWERS
@@ -1379,10 +1381,11 @@ async def try_it_here(user: MyUser, found: ThisBrowser) -> None:
 
 @app.get("/api/line/calls")
 async def other_calls(user: MyUser) -> list[OtherCall]:
-    """What Jumbo took on the phone: lately from people on the user's list, then from others."""
-    if not has_line(user):
+    """What Jumbo took on the phone, and missed calls from other accounts: lately from people on the user's list, then from others."""
+    if not has_line(user) and not user.auth_user_id:
         return []
-    known, others = await asyncio.gather(store.rang_lately(user.id), store.other_calls_of(user.id))
+    known = await store.rang_lately(user.id)
+    others = await store.other_calls_of(user.id) if has_line(user) else []
     shown = []
     for person, row in known:
         [row] = await in_their_language(user, person, [row])
