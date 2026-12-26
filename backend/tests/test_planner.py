@@ -438,7 +438,7 @@ def test_old_sessions_that_no_plan_knows_are_deleted_too(cowork):
 
 def test_the_agent_may_use_nothing_but_our_function():
     settings = planner.SETTINGS
-    assert settings["model"] == "sarvam-105b" and settings["reasoning"] == "none"
+    assert settings["model"] == "sarvam-105b" and settings["reasoning"] == "low"
     tools = settings["builtin_tools"]
     assert set(tools) >= {"web_search", "sandbox", "code_mode", "subagents", "schedules"}
     assert not any(tools.values())

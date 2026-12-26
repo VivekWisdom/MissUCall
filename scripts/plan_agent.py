@@ -281,15 +281,12 @@ def look() -> bool:
 
 
 def ways() -> dict[str, tuple[str, dict]]:
-    """Ways to set it up: as in `planner.py`, thinking first, or answering without our function."""
+    """Ways to set it up: as in `planner.py`, without thinking first, or without our function."""
     tools = planner.SETTINGS["tool_policy"]
     final = [rule for rule in tools["rules"] if rule["match"] == "final_answer"]
     return {
         "as it is": (planner.INSTRUCTIONS, planner.SETTINGS),
-        "thinks first": (
-            planner.INSTRUCTIONS,
-            planner.SETTINGS | {"reasoning": "low", "max_output_tokens": 3000},
-        ),
+        "without thinking": (planner.INSTRUCTIONS, planner.SETTINGS | {"reasoning": "none"}),
         "without trying": (
             planner._WITHOUT_TRYING,
             planner.SETTINGS | {"functions": [], "tool_policy": tools | {"rules": final}},

@@ -188,9 +188,10 @@ INSTRUCTIONS = _WITHOUT_TRYING + _TRY_FIRST
 SETTINGS = {
     "version": 1,
     "model": "sarvam-105b",
-    "reasoning": "none",  # with it a turn took 23 seconds, without it 4
+    # On the same 34 sentences: 34 right in about 7.5 seconds, 14.4 at most. Without it, 19 right.
+    "reasoning": "low",
     "temperature": 0.0,
-    "max_output_tokens": 1000,
+    "max_output_tokens": 3000,  # its thinking counts too
     "limits": {
         "max_turns": 2 * (TRIES + 1),
         "max_tool_calls_per_turn": TRIES + 1,
