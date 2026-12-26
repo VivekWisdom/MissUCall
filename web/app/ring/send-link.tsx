@@ -4,32 +4,32 @@ import { useState } from "react";
 import { useWords } from "@/components/screens";
 import type { CallLanguage } from "@/lib/call-languages";
 import { htmlLang } from "@/lib/languages";
-import { messageWithLink } from "@/lib/to-them";
 import { hint, primary, secondary } from "@/lib/ui";
 
 type Props = {
-  person: string;
+  /** What to send with the link, in the language of their calls. */
+  message: string;
   language: CallLanguage;
-  /** Where they answer, as a full address. */
+  /** Where it takes them, as a full address. */
   link: string;
-  /** Whether the call opens in a copy of the user's voice. */
-  cloned: boolean;
-  onSent: () => void;
+  /** How long it works. */
+  note: string;
+  onSent?: () => void;
 };
 
-/** Nothing makes their phone ring, so the user sends the link. */
-export function SendLink({ person, language, link, cloned, onSent }: Props) {
+/** The user sends the link themselves, from their own phone. */
+export function SendLink({ message, language, link, note, onSent }: Props) {
   const words = useWords();
   const t = words.linkMessage;
   const [copied, setCopied] = useState(false);
   const [menuFailed, setMenuFailed] = useState(false);
-  const text = `${messageWithLink(language, person, cloned)}\n${link}`;
+  const text = `${message}\n${link}`;
   const hasMenu = typeof navigator.share === "function" && !menuFailed;
 
   async function share() {
     try {
       await navigator.share({ text });
-      onSent();
+      onSent?.();
     } catch (reason) {
       // Closing the menu without sending is a choice, not an error.
       if (!(reason instanceof DOMException && reason.name === "AbortError")) setMenuFailed(true);
@@ -65,12 +65,12 @@ export function SendLink({ person, language, link, cloned, onSent }: Props) {
         onClick={async () => {
           await navigator.clipboard.writeText(link);
           setCopied(true);
-          onSent();
+          onSent?.();
         }}
       >
         {copied ? words.copied : words.copyLink}
       </button>
-      <p className={hint}>{t.hint}</p>
+      <p className={hint}>{note}</p>
     </>
   );
 }

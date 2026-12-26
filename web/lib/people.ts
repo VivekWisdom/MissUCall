@@ -69,6 +69,8 @@ export type Me = {
   /** The ones a person can be called in. */
   call_languages: CallLanguage[];
   can_translate: boolean;
+  /** Whether the phone app is ready, so that people can be invited to it. */
+  can_ring_phones: boolean;
 };
 
 type Opening = {

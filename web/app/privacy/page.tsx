@@ -38,6 +38,10 @@ const KEPT: [string, string][] = [
     "The copy is saved at Sarvam. We keep its ID and the time you agreed.",
   ],
   [
+    "If someone you call uses the phone app",
+    "Whether it’s an iPhone or an Android phone, the address that Apple or Google gives it for ringing, when it was paired and when it last rang. Their key to the app, and the code in the link you send them, are held only in a scrambled form. The code goes when it’s used or replaced, or in the daily clean-up once it has ended.",
+  ],
+  [
     "One cookie",
     "A random key that opens your space. The database holds only a scrambled form of it. While you sign in, a second one ties the sign-in to your browser. There are no ads and no trackers.",
   ],
@@ -78,8 +82,13 @@ const HANDLERS: [string, string, string][] = [
   ],
   [
     "Google",
-    "Only if you sign in with it. It then knows that you use this app.",
+    "If you sign in with it, it knows that you use this app. If someone you call has the phone app on Android, it passes on each ring: your name, the call’s number, its language and when it ends.",
     "https://policies.google.com/privacy",
+  ],
+  [
+    "Apple",
+    "Only if someone you call has the phone app on an iPhone. It passes on each ring, with the same four things.",
+    "https://www.apple.com/legal/privacy/",
   ],
   [
     "Vercel",
@@ -178,7 +187,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <b className="font-semibold">One person:</b> open them in People and delete them. Their
-            calls, moods, notes, reminders and what you kept about them go too.
+            calls, moods, notes, reminders, what you kept about them and their paired phone go too.
           </li>
         </ul>
         <p>
