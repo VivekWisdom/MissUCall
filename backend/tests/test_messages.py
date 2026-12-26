@@ -88,7 +88,7 @@ def world(monkeypatch, client, database):  # noqa: F811
         monkeypatch.setattr(kept, fake.__name__, fake)
 
     async def companion_clip(_sarvam, text, language, pace):
-        seen["spoken"].append(("jumbo", text, language))
+        seen["spoken"].append(("ai", text, language))
         path = voice.CLIPS / "x.wav"
         return SimpleNamespace(path=SimpleNamespace(read_bytes=lambda: wav(1)), at=path)
 
@@ -240,7 +240,7 @@ def test_the_line_comes_first_in_the_same_clip_so_it_cannot_be_skipped(world):
     sent = link(world)
     world["spoken"].clear()
     found = listen(world, sent)
-    assert [who for who, *_ in world["spoken"]] == ["jumbo", "own"]
+    assert [who for who, *_ in world["spoken"]] == ["ai", "own"]
     assert world["spoken"][0][1:] == (message.before("रोहन", HINDI), HINDI)
     with wave.open(io.BytesIO(found.content)) as clip:
         assert clip.getnframes() / clip.getframerate() == pytest.approx(3 + voice.GAP_SECONDS)

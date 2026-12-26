@@ -395,7 +395,7 @@ export const en = {
     askingIfFree: "The AI is asking if they're free.",
     free: (name: string) => `${name} is free now. Join?`,
     freeTab: (name: string) => `${name} is free. Join?`,
-    withJumbo: (name: string) => `${app.name} is keeping ${name} company`,
+    withAi: (name: string) => `${app.name} is keeping ${name} company`,
     stillJoin: "You can still join.",
     goodbye: (name: string) => `${name} is saying goodbye`,
     askingWhatToTell: `${app.name} is asking what it may tell you.`,
@@ -405,7 +405,7 @@ export const en = {
     aiLeaving: "The AI is leaving.",
     aiLeft: "The AI has left the call.",
     translating: "The AI is translating. It hears you both and keeps nothing.",
-    withoutJumbo: "Talk without the AI",
+    withoutAi: "Talk without the AI",
     emergencyTogether: "The AI told them to call 112 and left. You’re both still on the line.",
 
     // How it ended.
@@ -424,7 +424,7 @@ export const en = {
     broke: "The call broke",
     brokeText: "The AI apologised and hung up.",
     youTalked: (name: string) => `You talked to ${name}`,
-    talkedToJumbo: (name: string) => `${name} talked to ${app.name}`,
+    talkedToAi: (name: string) => `${name} talked to ${app.name}`,
     ended: "The call has ended",
 
     recapWriting: "Writing your recap…",
@@ -718,8 +718,8 @@ export const en = {
       "Their phone doesn’t ring by itself. They tap your link, with nothing to install. An AI speaks first, in a copy of your voice if you record one, and always says it’s an AI.",
     talk: "If you’re both free, you talk",
     talkText: "You get 25 seconds to join. Once you do, the AI leaves the call.",
-    jumbo: `If you’re busy, ${app.name} keeps them company`,
-    jumboText:
+    ai: `If you’re busy, ${app.name} keeps them company`,
+    aiText:
       "It’s an AI with its own voice. Afterwards you get a recap: how they seem, what they shared, and what to ask when you call.",
   },
 
@@ -826,10 +826,10 @@ export const en = {
     yours: "In your words",
     rough: "This is exactly what we heard, with nothing corrected. Change it if you like.",
     where: "Only you can see this. The AI won’t use it unless you allow that later, on their page.",
-    jumbo: "The AI may bring this up",
-    jumboHint: "It may then say it aloud to them on a call. Leave it off for anything private or a surprise.",
-    jumboNote: "What the AI will know",
-    jumboCheck: "The AI gets only this, not the letter. Correct it if you like.",
+    ai: "The AI may bring this up",
+    aiHint: "It may then say it aloud to them on a call. Leave it off for anything private or a surprise.",
+    aiNote: "What the AI will know",
+    aiCheck: "The AI gets only this, not the letter. Correct it if you like.",
     told: (date: string) =>
       `The AI brought this up on ${date}, and won’t repeat it. To allow it again, turn this off and on.`,
     kept: "Kept. It’s in the calendar, under “This month”.",
@@ -954,9 +954,9 @@ export const en = {
     silent: (name: string) => `${name}’s phone is silent at this hour`,
     offer:
       `${app.name}, the AI in this app, can take a message or chat with you. What you say is passed on only to them.`,
-    toJumbo: `Talk to ${app.name}`,
-    jumboHere: `You are talking to ${app.name}, an AI`,
-    jumboTells: (name: string) => `${app.name} will tell ${name} what you wanted passed on.`,
+    toAi: `Talk to ${app.name}`,
+    aiHere: `You are talking to ${app.name}, an AI`,
+    aiTells: (name: string) => `${app.name} will tell ${name} what you wanted passed on.`,
     rings: (name: string) => `${name} is calling you`,
     callsYou: "They are calling you now. Tap to answer.",
     answer: "Answer",
@@ -1068,7 +1068,7 @@ export const en = {
   },
 
   /** The phone line: the user's switches, and the AI ringing an ordinary phone. */
-  jumboLine: {
+  aiLine: {
     title: "The number that the AI answers",
     share: "My people can ring the AI’s number",
     shareHint: "They can ring from any phone when you can’t talk. The AI knows them by the number you save on their page, and says your first name to anyone who rings from it. Sarvam records these calls and keeps them for a day.",

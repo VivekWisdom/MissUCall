@@ -137,12 +137,12 @@ main:has([data-urgent]) .hello {
 
 /* The elephant's grip is at 78% of the hanging string, 745 thousandths of its width above the floor. */
 .held {
-  height: calc(var(--cup) / 2 + 0.78 * var(--hang) + 0.745 * var(--jumbo));
+  height: calc(var(--cup) / 2 + 0.78 * var(--hang) + 0.745 * var(--elephant));
   overflow-clip-margin: 1px; /* or the round end of his trunk is cut flat */
 }
-.jumbo {
-  width: var(--jumbo);
-  left: calc(50% - 0.185 * var(--jumbo));
+.elephant {
+  width: var(--elephant);
+  left: calc(50% - 0.185 * var(--elephant));
   transform: translateY(calc((1 - var(--drop)) * 105% - var(--hop) * 24%));
 }
 

@@ -332,7 +332,7 @@ def run_emergency(call):  # noqa: F811
     asyncio.run(scenario())
 
 
-def test_jumbo_says_112_first_then_goes_and_leaves_the_line_open(call, on_the_line):  # noqa: F811
+def test_the_ai_says_112_first_then_goes_and_leaves_the_line_open(call, on_the_line):  # noqa: F811
     run_emergency(call)
     assert on_the_line == [
         ("publish", (State.ENDED, Outcome.EMERGENCY)),

@@ -130,7 +130,7 @@ def test_one_match_is_greeted_with_the_name_of_who_gets_the_message(shared, clie
     assert shared["taken"][0][:2] == (2, 2)
 
 
-def test_with_several_jumbo_asks_and_offers_only_first_names(shared, client):  # noqa: F811
+def test_with_several_the_ai_asks_and_offers_only_first_names(shared, client):  # noqa: F811
     answer = told(client)
     assert answer["mode"] == "choose" and answer["user_name"] == ""
     assert answer["choices"] == "1: रोहन, 2: Meera"
@@ -221,7 +221,7 @@ def test_there_is_a_limit_for_each_account_and_for_all():
     assert 0 < each < everyone
 
 
-def test_after_the_days_limit_jumbo_says_to_try_tomorrow(shared, client):  # noqa: F811
+def test_after_the_days_limit_the_ai_says_to_try_tomorrow(shared, client):  # noqa: F811
     shared["full"] = {2}
     answer = told(client)
     assert answer["mode"] == "full" and "tomorrow" in answer["says_en"]

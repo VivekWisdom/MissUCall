@@ -85,12 +85,12 @@ def _only(mine: tuple[Direct, Side] | store.Call, *, caller: bool | None = None)
     return call
 
 
-def _access(call_id: UUID, identity: str, *, jumbo: bool = False) -> Access:
+def _access(call_id: UUID, identity: str, *, with_ai: bool = False) -> Access:
     from .app import access
 
-    agents = [livekit.RoomAgentDispatch(agent_name=agent_name())] if jumbo else []
+    agents = [livekit.RoomAgentDispatch(agent_name=agent_name())] if with_ai else []
     room = livekit.RoomConfiguration(
-        max_participants=3 if jumbo else 2,  # with the AI, room for the other one in an emergency
+        max_participants=3 if with_ai else 2,  # with the AI, room for the other one in an emergency
         empty_timeout=60,
         departure_timeout=20,
         agents=agents,
@@ -220,4 +220,4 @@ async def leave_a_message(mine: MyCall) -> Access:
     )
     if not await store.take_answer(message):
         raise HTTPException(409, "over")
-    return _access(message.id, RELATIVE, jumbo=True)
+    return _access(message.id, RELATIVE, with_ai=True)

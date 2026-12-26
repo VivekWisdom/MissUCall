@@ -36,7 +36,7 @@ OLD_NAME_STAYS = {
 }
 
 # What the AI was called before, in every script and however it was spelled. Joined to other letters it
-# is a hidden name, such as `for_jumbo` or `ForJumbo`, and those stay.
+# is a hidden name, such as the column `for_jumbo`, and those stay.
 OLD_AI = re.compile(
     r"(?<![A-Za-z_])Jumbo(?![A-Za-z_])"
     "|जंबो|जम्बो|জাম্ব|জম্ব|জাম্‌ব|જંબો|જમ્બો|ਜੰਬੋ|ਜੰਬ|ଜମ୍ବ|ଜଂବ|ஜம்ப|జంబ|జమ్బ|ಜಂಬ|ಜಮ್ಬ|ജംബ|ജമ്പ"

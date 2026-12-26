@@ -16,7 +16,7 @@ const ONLY_HERE: string[] = ["adults_only", "other_language", "no_number"];
 /** The AI rings an ordinary phone, once, for this one press. Hidden until the server allows it. */
 export function RingTheirPhone({ person }: { person: Person }) {
   const words = useWords();
-  const t = words.jumboLine;
+  const t = words.aiLine;
   const path = `/api/people/${person.id}/phone-ring`;
   const { data: ring, reload } = useLoad<Ring>(path);
   const [busy, setBusy] = useState(false);

@@ -111,7 +111,7 @@ def test_what_is_not_a_number_is_refused(text):
         incoming.clean_phone(text)
 
 
-def test_jumbo_chats_only_with_adults_on_the_list(line, client, database):  # noqa: F811
+def test_the_ai_chats_only_with_adults_on_the_list(line, client, database):  # noqa: F811
     assert ask(client, NUMBER).json() == {"mode": "chat", "user_name": "रोहन"}
     assert ask(client, "+915550009999").json()["mode"] == "message"
     assert ask(client, "").json()["mode"] == "message"  # a hidden number

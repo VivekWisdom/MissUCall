@@ -87,7 +87,7 @@ function describe(
       case "connected":
         return [t.youTalked(person)];
       case "companion":
-        return [t.talkedToJumbo(person)];
+        return [t.talkedToAi(person)];
       default:
         return [t.ended];
     }
@@ -96,7 +96,7 @@ function describe(
     waiting: [t.waiting(person)],
     opening: [t.answered(person), introducing],
     checking_them: [t.answered(person), t.askingIfFree],
-    companion: [t.withJumbo(person), t.stillJoin],
+    companion: [t.withAi(person), t.stillJoin],
     sharing: [t.goodbye(person), t.askingWhatToTell],
     wrap_up: [t.busy(person), t.askingForTime],
     connected: [t.talking(person)],
@@ -602,7 +602,7 @@ export function RingScreen({
         )}
         {translating && (
           <button type="button" onClick={sendAway} disabled={busy} className={secondary}>
-            {t.withoutJumbo}
+            {t.withoutAi}
           </button>
         )}
         {talking && (

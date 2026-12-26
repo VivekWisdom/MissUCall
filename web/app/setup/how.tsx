@@ -13,7 +13,7 @@ export function How({ next }: StepProps) {
   const parts = [
     { title: t.link, text: t.linkText },
     { title: t.talk, text: t.talkText },
-    { title: t.jumbo, text: t.jumboText },
+    { title: t.ai, text: t.aiText },
   ];
   const part = parts[at];
   return (

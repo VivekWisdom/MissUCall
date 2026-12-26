@@ -36,7 +36,7 @@ export function Cup({ flip, className = "" }: { flip?: boolean; className?: stri
 }
 
 /**
- * Two cups with the string held up between them. `size` sets --cup, --hang and --jumbo, and the
+ * Two cups with the string held up between them. `size` sets --cup, --hang and --elephant, and the
  * floor that the elephant ducks behind is the bottom edge. What goes inside sits in the hanging string.
  */
 export function Held({
@@ -65,7 +65,7 @@ export function Held({
         </span>
         <Cup flip className={`w-(--cup) ${them}`} />
       </div>
-      <svg viewBox="0 0 100 91.5" aria-hidden className="jumbo absolute bottom-0 overflow-visible">
+      <svg viewBox="0 0 100 91.5" aria-hidden className="elephant absolute bottom-0 overflow-visible">
         <Elephant at={HOLDING} receiver="var(--foreground)" ground="var(--background)" />
       </svg>
       {children}

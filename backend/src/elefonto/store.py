@@ -21,7 +21,7 @@ from .core.setup import SetupStep
 from .core.today import PastCall, talked_at
 
 MEMORIES_KEPT_IN_MIND = 30
-KEPT_FOR_JUMBO = 20  # the newest ones the user lets the AI bring up
+KEPT_FOR_AI = 20  # the newest ones the user lets the AI bring up
 RECENT_CALLS = 10
 RANG_LATELY = timedelta(days=2)  # how long Today shows a call from someone on the user's list
 OTHERS_KEPT = timedelta(days=30)  # calls from people who aren't on the user's list
@@ -770,7 +770,7 @@ async def moments_of(person_id: int) -> list[Moment]:
     ]
 
 
-async def let_jumbo(person_id: int, moment_id: int, text: str | None) -> None:
+async def let_ai(person_id: int, moment_id: int, text: str | None) -> None:
     """What the AI may bring up from it, or None for nothing. Told before or not, it is new again."""
     params = {"id": f"eq.{moment_id}", "person_id": f"eq.{person_id}"}
     await _send("PATCH", "moments", params=params, json={"for_jumbo": text, "told_at": None})
@@ -791,7 +791,7 @@ async def for_jumbo(person_id: int) -> list[Allowed]:
         "told_at": "is.null",
         "select": "id,for_jumbo",
         "order": "created_at.desc",
-        "limit": KEPT_FOR_JUMBO,
+        "limit": KEPT_FOR_AI,
     }
     rows = await _send("GET", "moments", params=params)
     return [Allowed(row["id"], row["for_jumbo"]) for row in rows]

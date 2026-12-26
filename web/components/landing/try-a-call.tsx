@@ -82,7 +82,7 @@ export function TryACall() {
           <span>Mammi</span>
         </div>
         <Held
-          size="[--cup:3.5rem] [--hang:7rem] [--jumbo:6rem] md:[--cup:5.5rem] md:[--hang:12rem] md:[--jumbo:9rem]"
+          size="[--cup:3.5rem] [--hang:7rem] [--elephant:6rem] md:[--cup:5.5rem] md:[--hang:12rem] md:[--elephant:9rem]"
           you="text-foreground"
           them="text-[#e0ab74]"
         />

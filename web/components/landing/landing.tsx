@@ -89,7 +89,7 @@ export function Landing({ inside }: { inside?: boolean }) {
         <div className="on-green pt-6 md:pt-8">
           <div className="mx-auto max-w-7xl px-3 md:px-10">
             <Hello
-              size="[--cup:3.25rem] [--hang:17rem] [--jumbo:8.5rem] md:[--cup:7rem] md:[--hang:22.5rem] md:[--jumbo:12rem]"
+              size="[--cup:3.25rem] [--hang:17rem] [--elephant:8.5rem] md:[--cup:7rem] md:[--hang:22.5rem] md:[--elephant:12rem]"
               you="text-foreground"
               them={tan}
             >
@@ -176,7 +176,7 @@ export function Landing({ inside }: { inside?: boolean }) {
       <section className="on-green pt-14 md:pt-20">
         <div className="tighten mx-auto max-w-7xl px-3 md:px-10">
           <Held
-            size="[--cup:3.25rem] [--hang:11rem] [--jumbo:7rem] md:[--cup:7rem] md:[--hang:13rem] md:[--jumbo:8.5rem]"
+            size="[--cup:3.25rem] [--hang:11rem] [--elephant:7rem] md:[--cup:7rem] md:[--hang:13rem] md:[--elephant:8.5rem]"
             you="text-foreground"
             them={tan}
           >

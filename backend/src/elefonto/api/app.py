@@ -345,7 +345,7 @@ class BeadView(BaseModel):
     lines: list[str]
 
 
-class ForJumbo(BaseModel, extra="forbid"):
+class ForAi(BaseModel, extra="forbid"):
     text: Annotated[str, Field(min_length=1, max_length=month.MOMENT_LENGTH)] | None
 
 
@@ -1186,16 +1186,16 @@ async def forget_moment(person: MyPerson, moment_id: int) -> None:
 
 
 @app.put("/api/people/{person_id}/moments/{moment_id}/jumbo", status_code=204)
-async def let_jumbo(person: MyPerson, moment_id: int, given: ForJumbo) -> None:
+async def let_ai(person: MyPerson, moment_id: int, given: ForAi) -> None:
     """The user lets the AI bring this up, in these words, or takes that back."""
     text = None if given.text is None else month.clean_moment(given.text)
     if text == "":
         raise HTTPException(422, "Nothing to bring up")
-    await store.let_jumbo(person.id, moment_id, text)
+    await store.let_ai(person.id, moment_id, text)
 
 
 @app.post("/api/people/{person_id}/moments/{moment_id}/draft")
-async def draft_for_jumbo(user: MyUser, person: MyPerson, moment_id: int) -> LetterText:
+async def draft_for_ai(user: MyUser, person: MyPerson, moment_id: int) -> LetterText:
     """A short note about a letter, for the user to correct. It saves nothing."""
     kept = {one.id: one for one in await store.moments_of(person.id)}
     if not (one := kept.get(moment_id)):

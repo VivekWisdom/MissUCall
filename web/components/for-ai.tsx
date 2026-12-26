@@ -22,7 +22,7 @@ type Props = {
 };
 
 /** Lets the AI bring up one kept thing. For a letter, the user approves a short note first. */
-export function ForJumbo({ path, text, isLetter, allowed, told, onChange }: Props) {
+export function ForAi({ path, text, isLetter, allowed, told, onChange }: Props) {
   const words = useWords();
   const t = words.moment;
   const [note, setNote] = useState<string | null>(null);
@@ -70,9 +70,9 @@ export function ForJumbo({ path, text, isLetter, allowed, told, onChange }: Prop
           className="mt-1 size-6 shrink-0 accent-accent"
         />
         <span>
-          {t.jumbo}
+          {t.ai}
           <span className={`block ${hint}`}>
-            {allowed !== null && told ? t.told(dayAndMonth(new Date(told), words)) : t.jumboHint}
+            {allowed !== null && told ? t.told(dayAndMonth(new Date(told), words)) : t.aiHint}
           </span>
         </span>
       </label>
@@ -88,7 +88,7 @@ export function ForJumbo({ path, text, isLetter, allowed, told, onChange }: Prop
       )}
       {note === null && isLetter && allowed !== null && (
         <p className={hint}>
-          {t.jumboNote}
+          {t.aiNote}
           <span lang={langOf(allowed)} className="block text-xl text-foreground">
             {allowed}
           </span>
@@ -103,7 +103,7 @@ export function ForJumbo({ path, text, isLetter, allowed, told, onChange }: Prop
           className="flex flex-col gap-3"
         >
           <label className="flex flex-col gap-2">
-            <span className={label}>{t.jumboNote}</span>
+            <span className={label}>{t.aiNote}</span>
             <textarea
               className={`${field} py-3`}
               rows={4}
@@ -112,7 +112,7 @@ export function ForJumbo({ path, text, isLetter, allowed, told, onChange }: Prop
               onChange={(event) => setNote(event.target.value)}
             />
           </label>
-          <p className={hint}>{t.jumboCheck}</p>
+          <p className={hint}>{t.aiCheck}</p>
           <button type="submit" disabled={busy || !note.trim()} className={primary}>
             {words.save}
           </button>
