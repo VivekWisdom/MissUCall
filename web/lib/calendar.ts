@@ -34,6 +34,15 @@ export type Planned = {
 };
 export type Calendar = { ahead: Entry[]; talked: Talked[]; planned: Planned[] };
 
+/** Without "a good day to talk" on a day when someone else has the turn to call them. */
+export function toShow({ ahead, planned }: Calendar): Entry[] {
+  return ahead.filter(
+    ({ kind, person_id, date }) =>
+      kind !== "suggested" ||
+      !planned.some((call) => call.person_id === person_id && call.date === date),
+  );
+}
+
 export const MONTHS_BACK = 1; // talks are shown for a month
 export const MONTHS_AHEAD = 12; // a reminder can be a year away
 export const WEEKS_BACK = 9; // enough for the same months, counting weeks from today

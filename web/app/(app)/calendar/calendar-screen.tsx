@@ -9,7 +9,7 @@ import { Loading } from "@/components/loading";
 import { Record } from "@/components/record";
 import { useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
-import { type Calendar, type Draft, dayHeading, EMPTY, isOn } from "@/lib/calendar";
+import { type Calendar, type Draft, dayHeading, EMPTY, isOn, toShow } from "@/lib/calendar";
 import type { Person } from "@/lib/people";
 import { dateIn, ownZone } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary } from "@/lib/ui";
@@ -77,7 +77,8 @@ export function CalendarScreen({ openOn, added }: Props) {
   // Read only once there is something to show: the page is built ahead, on no particular day.
   const today = dateIn(ownZone());
   const day = chosen ?? today;
-  const { ahead, talked } = data;
+  const { talked } = data;
+  const ahead = toShow(data);
   const planned = (date: string) => ahead.filter((entry) => isOn(entry, date));
   const talks = (date: string) => talked.filter((talk) => talk.date === date);
   const theirs = (date: string) => data?.planned.filter((call) => call.date === date) ?? [];

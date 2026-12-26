@@ -8,6 +8,7 @@ import {
   MONTHS_AHEAD,
   MONTHS_BACK,
   type Repeat,
+  toShow,
   weekFrom,
   weekOf,
   WEEKS_AHEAD,
@@ -58,4 +59,23 @@ test("a reminder shows on each day it repeats, and never before it starts", () =
   assert.deepEqual(days(null), ["2027-01-10"]);
   assert.deepEqual(days("weekly"), ["2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31"]);
   assert.equal(days("daily").length, 22);
+});
+
+test("a good day to talk is not offered when someone else has that turn", () => {
+  const good = (date: string): Entry => ({ ...entry(date, null), kind: "suggested", reminder: null });
+  const call = {
+    circle_id: 1,
+    person_id: 1,
+    name: "Mammi",
+    caller_name: "Kavya",
+    ask: "",
+    date: "2026-12-27",
+    time: null,
+    time_there: null,
+    their_day: "2026-12-27",
+  };
+  const mine = entry("2026-12-27", null); // the user's own reminder always stays
+  const ahead = [good("2026-12-27"), good("2026-12-28"), mine];
+  assert.deepEqual(toShow({ ahead, talked: [], planned: [call] }), [good("2026-12-28"), mine]);
+  assert.equal(toShow({ ahead, talked: [], planned: [{ ...call, person_id: 2 }] }).length, 3);
 });
