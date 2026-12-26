@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Access, Refused } from "./api.ts";
-import { type LineEvents, makeCalls, type PhoneEvents } from "./calls.ts";
+import { ASK_EVERY_MS, type LineEvents, makeCalls, type PhoneEvents } from "./calls.ts";
 
 const access: Access = { url: "wss://example.com", token: "t" };
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -12,14 +12,23 @@ const push = {
   metadata: { language: "hi", expiresAt: "2026-12-26T10:00:45+00:00" },
 };
 
-function setUp({ paired = true, answer = async () => access } = {}) {
+function setUp({
+  paired = true,
+  token = "mine" as string | null,
+  state = "ringing" as "ringing" | "talking" | "ended",
+  answer = async () => access,
+} = {}) {
   const did: string[] = [];
   let events!: PhoneEvents;
   let room!: LineEvents;
   const note = async (...what: unknown[]) => void did.push(what.join(" "));
   const calls = makeCalls({
-    isPaired: async () => paired,
+    mayRing: async (kind) => (kind === "call" ? paired : token !== null),
+    accountToken: async () => token,
     server: {
+      answerDirect: (id, token) => (note("answer direct", id, token), answer()),
+      declineDirect: async (id, token) => (await note("decline", id, token), null),
+      directState: async () => ({ state }),
       answer: (id) => (note("answer", id), answer()),
       withoutAi: async (id) => (await note("without ai", id), null),
     },
@@ -167,4 +176,66 @@ test("a ring declined at once doesn't come up afterwards", async () => {
   phone.onOver("p1");
   await settle();
   assert.equal(calls.now(), null);
+});
+
+const direct = { ...push, metadata: { ...push.metadata, kind: "direct" } };
+
+test("another account's ring is answered with this phone's own token", async () => {
+  const { calls, did, phone } = setUp({ paired: false });
+  phone.onRing("p1", direct, now);
+  await settle();
+  assert.equal(calls.now()?.phase, "ringing");
+  phone.onAnswered("p1", direct, "r1");
+  await settle();
+  assert.deepEqual(did, ["answer direct call-1 mine", "connected p1 r1"]);
+  calls.hangUp();
+  await settle();
+  assert.ok(!did.some((what) => what.startsWith("decline")));
+});
+
+test("it doesn't ring a phone where nobody is signed in", async () => {
+  const { calls, did, phone } = setUp({ token: null });
+  phone.onRing("p1", direct, now);
+  await settle();
+  assert.equal(calls.now(), null);
+  assert.deepEqual(did, ["over p1 failed"]);
+});
+
+test("not now tells the server, but only for another account's ring", async () => {
+  for (const [details, said] of [
+    [direct, ["decline call-1 mine"]],
+    [push, []],
+  ] as const) {
+    const { calls, did, phone } = setUp();
+    phone.onRing("p1", details, now);
+    await settle();
+    calls.hangUp();
+    await settle();
+    assert.deepEqual(did, said);
+  }
+});
+
+test("a ring the caller gave up, or another device answered, stops here", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  for (const state of ["ended", "talking"] as const) {
+    const { calls, did, phone } = setUp({ state });
+    phone.onRing("p1", direct, now);
+    await settle();
+    t.mock.timers.tick(ASK_EVERY_MS);
+    await settle();
+    assert.equal(calls.now(), null);
+    phone.onOver("p1"); // the phone says it ended too: that is not declining
+    await settle();
+    assert.deepEqual(did, ["over p1 remoteEnded"]);
+  }
+});
+
+test("while it still rings it goes on, and nothing is asked once answered", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { calls, phone } = setUp();
+  phone.onRing("p1", direct, now);
+  await settle();
+  t.mock.timers.tick(ASK_EVERY_MS);
+  await settle();
+  assert.equal(calls.now()?.phase, "ringing");
 });

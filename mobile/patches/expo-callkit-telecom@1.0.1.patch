@@ -223,10 +223,10 @@ index 671d5185d0c84b241a1a9b50227987f21aea9604..427257047651e9897637da3c56192d64
      override fun onNewToken(token: String) {
 diff --git a/android/src/main/java/expo/modules/callkittelecom/services/RingPush.kt b/android/src/main/java/expo/modules/callkittelecom/services/RingPush.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..264079b3e9d3bedcb9986b2ebaa48a86262cc826
+index 0000000000000000000000000000000000000000..031671d987dc77762e0ecad8f57a43ee51bcc64f
 --- /dev/null
 +++ b/android/src/main/java/expo/modules/callkittelecom/services/RingPush.kt
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,55 @@
 +package expo.modules.callkittelecom.services
 +
 +import java.time.DateTimeException
@@ -238,8 +238,8 @@ index 0000000000000000000000000000000000000000..264079b3e9d3bedcb9986b2ebaa48a86
 +/**
 + * Turns our server's push into the event this module parses, or null if the phone must not ring.
 + *
-+ * The push is flat: `type`, `call_id`, `user_name`, `language`, `expires_at`. Only `type: "ring"`
-+ * rings, and only until `expires_at`. An unreadable push counts as expired.
++ * The push is flat: `type`, `call_id`, `user_name`, `language`, `expires_at` and sometimes `kind`.
++ * Only `type: "ring"` rings, and only until `expires_at`. An unreadable push counts as expired.
 + */
 +internal object RingPush {
 +    fun toIncomingCall(push: Map<String, String>, now: Instant = Instant.now()): JSONObject? {
@@ -257,6 +257,9 @@ index 0000000000000000000000000000000000000000..264079b3e9d3bedcb9986b2ebaa48a86
 +                return null
 +            }
 +        if (!expires.isAfter(now)) return null
++        // Who rings: Jumbo's call, another account, or someone who may need help. None means a call.
++        val kind = text("kind") ?: "call"
++        if (kind !in setOf("call", "direct", "help")) return null
 +
 +        return JSONObject()
 +            .put("eventId", callId)
@@ -265,7 +268,10 @@ index 0000000000000000000000000000000000000000..264079b3e9d3bedcb9986b2ebaa48a86
 +            .put("supportsHolding", false)
 +            .put("supportsDTMF", false)
 +            .put("caller", JSONObject().put("id", userName).put("displayName", userName))
-+            .put("metadata", JSONObject().put("language", language).put("expiresAt", expiresAt))
++            .put(
++                "metadata",
++                JSONObject().put("language", language).put("expiresAt", expiresAt).put("kind", kind),
++            )
 +    }
 +
 +    private fun isUuid(value: String): Boolean =
@@ -305,14 +311,14 @@ index d977df0842d86c69eb1f980c3f233ccf5d0f7ff5..be1fc0e4735c37579e1b7475e27688ac
        CallManager.shared.reportAndEndInvalidCall(completion: completion)
 diff --git a/ios/Models/RingPush.swift b/ios/Models/RingPush.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ed48c81f4b3f498ea2953224585d353dc8dfc2f
+index 0000000000000000000000000000000000000000..f4dab92859005490a8f12c959df44cef75d5bc7c
 --- /dev/null
 +++ b/ios/Models/RingPush.swift
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,44 @@
 +import Foundation
 +
 +/// Turns our server's push into the envelope this module parses, or nil if the phone must not ring.
-+/// The push is flat: `type`, `call_id`, `user_name`, `language`, `expires_at`.
++/// The push is flat: `type`, `call_id`, `user_name`, `language`, `expires_at` and sometimes `kind`.
 +/// Only `type: "ring"` rings, and only until `expires_at`. An unreadable push counts as expired.
 +enum RingPush {
 +  static func toIncomingCall(from push: [AnyHashable: Any], now: Date = Date()) -> [AnyHashable:
@@ -329,6 +335,9 @@ index 0000000000000000000000000000000000000000..4ed48c81f4b3f498ea2953224585d353
 +      let expiresAt = text("expires_at"),
 +      let expires = date(from: expiresAt), expires > now
 +    else { return nil }
++    // Who rings: Jumbo's call, another account, or someone who may need help. None means a call.
++    let kind = text("kind") ?? "call"
++    guard ["call", "direct", "help"].contains(kind) else { return nil }
 +
 +    return [
 +      "incomingCall": [
@@ -338,7 +347,7 @@ index 0000000000000000000000000000000000000000..4ed48c81f4b3f498ea2953224585d353
 +        "supportsHolding": false,
 +        "supportsDTMF": false,
 +        "caller": ["id": userName, "displayName": userName],
-+        "metadata": ["language": language, "expiresAt": expiresAt],
++        "metadata": ["language": language, "expiresAt": expiresAt, "kind": kind],
 +      ] as [String: Any]
 +    ]
 +  }

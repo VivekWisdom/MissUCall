@@ -1,5 +1,6 @@
 import type { Services, Paired } from "../services/types.ts";
 import { isUnknown, Refused } from "./api.ts";
+import type { Kind } from "./ring.ts";
 
 export type Problem = "badLink" | "stopped" | "failed";
 
@@ -13,6 +14,16 @@ export function problemWith(error: unknown): Problem {
 }
 
 type Needs = Pick<Services, "platform" | "server" | "saved" | "askToRing" | "pushToken">;
+
+/**
+ * Jumbo's call rings only for someone who agreed on this phone and hasn't said stop. Another
+ * account's, or a call for help, only while this phone's owner is signed in.
+ */
+export async function mayRing(kind: Kind, { saved, account }: Pick<Services, "saved" | "account">) {
+  if (kind !== "call") return Boolean((await account.read().catch(() => null))?.deviceToken);
+  const paired = await saved.read().catch(() => null);
+  return paired !== null && !paired.stopped;
+}
 
 /** After "I agree". Without an address for pushes the phone could never ring, so nothing is sent. */
 export async function pair(code: string, needs: Needs): Promise<Paired> {

@@ -6,7 +6,7 @@ import { Refused } from "./api.ts";
 import { type Call, type CallEvent, next, view, whyNot } from "./call.ts";
 import type { Ring } from "./ring.ts";
 
-const ring: Ring = { callId: "1", userName: "Rohan", language: "en", expiresAt: 0 };
+const ring: Ring = { callId: "1", userName: "Rohan", language: "en", expiresAt: 0, kind: "call" };
 const web = CALL_PAGE.en;
 const t = wordsFor("en");
 const after = (...events: CallEvent[]) =>
@@ -97,4 +97,39 @@ test("a second ring doesn't touch a call, and talking again starts clean", () =>
   assert.equal(next(talking, { type: "ring", ring: { ...ring, callId: "2" } }), talking);
   const again = next(next(talking, over), { type: "answered" });
   assert.deepEqual([again?.muted, again?.status, again?.aiHere], [false, null, true]);
+});
+
+/** Another account's ring, or one for help, from the ring on. */
+const from = (kind: Ring["kind"], ...events: CallEvent[]) =>
+  events.reduce(next, next(null, { type: "ring", ring: { ...ring, kind } })) as Call;
+const talking: CallEvent[] = [{ type: "answered" }, { type: "audio" }];
+
+test("between two accounts no AI is spoken of or drawn", () => {
+  for (const call of [from("direct"), from("direct", talking[0]), from("direct", ...talking)]) {
+    assert.equal(view(call, t).note, null);
+    assert.equal(view(call, t).logo, "together");
+  }
+  assert.equal(view(from("direct", ...talking), t).title, web.bothOnLine);
+  assert.equal(view(from("direct", ...talking, over), t).canTalkAgain, false);
+});
+
+test("should an AI be in that room after all, the screen says so", () => {
+  const call = from("direct", ...talking, { type: "ai", here: true });
+  assert.equal(view(call, t).note, web.aiWillTalk);
+  assert.equal(view(call, t).logo, "company");
+});
+
+test("a ring for help says whose, and hides the logo", () => {
+  assert.equal(view(from("help"), t).title, "Rohan may need help");
+  assert.equal(view(from("help"), t).logo, null);
+  assert.equal(view(from("help", ...talking), t).title, web.bothOnLine);
+  assert.equal(view(from("help", ...talking, over), t).logo, null);
+});
+
+test("a ring that is gone when answered has simply ended", () => {
+  for (const status of [404, 409, 410]) {
+    assert.equal(whyNot(new Refused(status, null), "direct"), "ended");
+    assert.equal(whyNot(new Refused(status, null)), "failed");
+  }
+  assert.equal(whyNot(new Refused(409, "stopped"), "direct"), "stopped");
 });
