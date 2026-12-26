@@ -853,5 +853,6 @@ export const en = {
   declutter: {
     theirSettings: (name: string) => `${name}’s settings`,
     add: "Add",
+    help: "Help",
   },
 };

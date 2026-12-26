@@ -641,5 +641,6 @@
   "question.friends.quote": "किस फ़िल्म के सारे डायलॉग याद हैं?",
   "question.friends.tomorrow": "अगर कल कहीं भी जाना हो, तो कहाँ?",
   "declutter.theirSettings": "{0} की सेटिंग",
-  "declutter.add": "जोड़ें"
+  "declutter.add": "जोड़ें",
+  "declutter.help": "मदद"
 }

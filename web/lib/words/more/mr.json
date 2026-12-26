@@ -641,5 +641,6 @@
   "question.friends.quote": "कोणत्या चित्रपटाचे सगळे संवाद पाठ आहेत?",
   "question.friends.tomorrow": "उद्या कुठेही जाता आलं, तर कुठे?",
   "declutter.theirSettings": "{0} यांचे सेटिंग",
-  "declutter.add": "जोडा"
+  "declutter.add": "जोडा",
+  "declutter.help": "मदत"
 }

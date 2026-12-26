@@ -1,31 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { CallsWith } from "@/components/calls-with";
 import { Chevron } from "@/components/chevron";
+import { Fold } from "@/components/fold";
 import { KeepSpace } from "@/components/keep-space";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { NotificationSettings } from "@/components/notifications";
 import { LanguageChoice, useWords } from "@/components/screens";
 import { useLoad } from "@/lib/api";
-import type { Me, Person } from "@/lib/people";
+import type { Me } from "@/lib/people";
 import { heading, hint, quiet, secondary, title } from "@/lib/ui";
 
-/** The language of the screens, and the language each person is called in. */
+/**
+ * The language of the screens, notifications and the account. The language of someone's calls is on
+ * their own page.
+ */
 export function SettingsScreen() {
   const words = useWords();
   const t = words.settings;
   const { data: me, failed, reload } = useLoad<Me>("/api/me");
-  const { data: people, failed: noPeople, reload: loadPeople } = useLoad<Person[]>("/api/people");
 
-  if (!me || !people) {
-    const error = failed ?? noPeople;
-    const again = () => {
-      reload();
-      loadPeople();
-    };
-    return error ? <LoadFailed error={error} onRetry={again} /> : <Loading />;
+  if (!me) {
+    return failed ? <LoadFailed error={failed} onRetry={reload} /> : <Loading />;
   }
   return (
     <>
@@ -34,6 +31,10 @@ export function SettingsScreen() {
         <LanguageChoice />
         <p className={hint}>{t.appHint}</p>
       </section>
+
+      {me.notify_key && <NotificationSettings publicKey={me.notify_key} />}
+
+      <KeepSpace me={me} />
 
       <Link
         href="/voice"
@@ -46,32 +47,19 @@ export function SettingsScreen() {
         <Chevron />
       </Link>
 
-      <section className="flex flex-col gap-5">
-        <header className="flex flex-col gap-1">
-          <h2 className={heading}>{t.calls}</h2>
-          <p className={hint}>{t.callsHint}</p>
-        </header>
-        {people.map((person) => (
-          <CallsWith key={person.id} person={person} offered={me.call_languages} />
-        ))}
-        {people.some((person) => !person.is_practice) && <p className={hint}>{t.theirName}</p>}
-      </section>
-
-      {me.notify_key && <NotificationSettings publicKey={me.notify_key} />}
-
-      <KeepSpace me={me} />
-
-      <Link href="/setup" className={secondary}>
-        {t.setupAgain}
-      </Link>
-      <p className="flex justify-center gap-8">
-        <Link href="/how-it-works" className={`${quiet} flex items-center`}>
-          {words.voice.howItWorks}
+      <Fold title={words.declutter.help}>
+        <Link href="/setup" className={secondary}>
+          {t.setupAgain}
         </Link>
-        <Link href="/privacy" className={`${quiet} flex items-center`}>
-          {words.voice.privacy}
-        </Link>
-      </p>
+        <p className="flex justify-center gap-8">
+          <Link href="/how-it-works" className={`${quiet} flex items-center`}>
+            {words.voice.howItWorks}
+          </Link>
+          <Link href="/privacy" className={`${quiet} flex items-center`}>
+            {words.voice.privacy}
+          </Link>
+        </p>
+      </Fold>
     </>
   );
 }
