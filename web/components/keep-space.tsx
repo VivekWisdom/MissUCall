@@ -3,8 +3,10 @@
 import { useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
 import { stopHere } from "@/lib/notify";
+import { inPhoneApp, tellApp } from "@/lib/phone-app";
 import type { Me } from "@/lib/people";
 import { heading, hint, secondary } from "@/lib/ui";
+import { leavePhoneApp } from "./phone-app";
 import { remembered, useWords } from "./screens";
 import { enter } from "./try-it";
 
@@ -32,6 +34,10 @@ export function GoogleSignIn({ className = secondary }: { className?: string }) 
       <a
         href="/api/sign-in"
         onClick={(event) => {
+          if (inPhoneApp()) {
+            event.preventDefault(); // Google refuses to open inside an app
+            tellApp({ type: "sign-in", language: remembered() });
+          }
           event.currentTarget.href = `/api/sign-in?language=${remembered()}`;
         }}
         className={`${className} gap-3`}
@@ -56,6 +62,7 @@ export function KeepSpace({ me }: { me: Me }) {
     try {
       await stopHere(); // whoever uses this browser next must not see who rang
       await api("/api/sign-out", { method: "POST" });
+      leavePhoneApp();
       enter("/");
     } catch {
       setFailed(true);

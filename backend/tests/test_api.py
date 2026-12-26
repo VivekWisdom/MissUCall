@@ -21,6 +21,7 @@ from missucall.core.recap import Mood
 from missucall.core.setup import SetupStep
 from missucall.core.today import PastCall
 from missucall.rooms import CallStatus
+from missucall.stores import own_phones
 
 from .test_rules import NOON, person
 from .test_voice import wav
@@ -852,6 +853,7 @@ def test_cleaning_up_deletes_expired_spaces_and_their_voices(visitors, sarvam, w
         cleaned.append("calls from others")
 
     monkeypatch.setattr(store, "forget_old_others", forget_old_others)
+    monkeypatch.setattr(own_phones, "forget_old_codes", forget_old_others)
     visitors["expired"] = [with_voices(Style.WARM)]
     assert browser().get("/api/clean-up").status_code == 403
     monkeypatch.setenv("CRON_SECRET", "secret")
@@ -861,7 +863,7 @@ def test_cleaning_up_deletes_expired_spaces_and_their_voices(visitors, sarvam, w
     assert sarvam["forgotten"] == ["svc-warm"]
     assert visitors["invites_swept"]
     assert writes[-1] == ("forget_user", (1,), {})
-    assert cleaned == ["calls from others"]
+    assert cleaned == ["calls from others"] * 2
     sarvam["forget_fails"] = True  # Sarvam is down: keep the space, so its voice isn't lost
     assert browser().get("/api/clean-up", headers=timer).json() == {"deleted": 0}
 

@@ -85,6 +85,11 @@ function useLanguage(which: () => Language) {
   return useSyncExternalStore<Language>(watch, which, () => "en");
 }
 
+/** The language chosen in this browser, also outside `Screens`. */
+export function useChosenLanguage() {
+  return useLanguage(remembered);
+}
+
 /** The words for the user's language. Always English outside `Screens`, as on the landing page. */
 export function useWords(): Words {
   const language = useLanguage(shown);

@@ -11,6 +11,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock
 from typing import Annotated, Literal
+from urllib.parse import urlencode
 from uuid import UUID
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -67,12 +68,14 @@ from ..rooms import (
 from ..sarvam import dictate, translate, voice
 from ..sarvam import letter as reader
 from ..sarvam import month as chooser
-from . import phone
+from ..stores import own_phones
+from . import own_phone, phone
 
 logger = logging.getLogger("missucall.api")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(phone.router)
+app.include_router(own_phone.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
@@ -1586,18 +1589,38 @@ def give_cookie(
 
 @app.get("/api/sign-in")
 async def start_sign_in(
-    request: Request, language: Language = Language.ENGLISH
+    request: Request, language: Language = Language.ENGLISH, app: str = ""
 ) -> RedirectResponse:
     """Off to Google. The proof key stays in this browser, so nobody else can finish it.
 
-    `language` is the one of the screens, for a new space.
+    `language` is the one of the screens, for a new space. `app` is the phone app's challenge, when
+    it opened this browser to sign in.
     """
+    if app and not own_phone.CHALLENGE.fullmatch(app):
+        raise HTTPException(422, "Not a challenge")
     proof = sign_in.new_proof()
     back_to = f"{address_of(request)}/api/sign-in/back"
     response = RedirectResponse(sign_in.google_address(proof, back_to), 303)
-    give_cookie(request, response, SIGN_IN_COOKIE, f"{proof}.{language}", SIGN_IN_TAKES)
+    give_cookie(request, response, SIGN_IN_COOKIE, f"{proof}.{language}.{app}", SIGN_IN_TAKES)
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+async def open_kept_space(account: UUID, user: store.User | None, chosen: str) -> str:
+    """The space this account kept, or else the one they have now. Returns the browser's key."""
+    kept = await store.find_signed_in(account)
+    if kept is None:
+        if user is None or user.auth_user_id or user.is_owner:
+            if await store.use(limits.Kind.VISIT, None):
+                raise sign_in.SignInFailed("too many new spaces today")
+            _, _, user = await new_space()
+            if chosen in Language and chosen != Language.ENGLISH:
+                await set_language(user, Language(chosen))
+        await store.keep_space(user, account)
+        kept = user
+    token = SIGNED_IN + secrets.token_urlsafe(32)
+    await store.open_session(key_of(token), kept.id, SIGNED_IN_FOR)
+    return token
 
 
 @app.get("/api/sign-in/back")
@@ -1608,34 +1631,33 @@ async def finish_sign_in(
     started: Annotated[str, Cookie(alias=SIGN_IN_COOKIE)] = "",
 ) -> RedirectResponse:
     """Back from Google. Opens the space they kept, or keeps the one they have."""
-    proof, _, chosen = started.partition(".")
+    proof, chosen, challenge, *_ = f"{started}...".split(".")
     user = None
     try:
-        user = await store.find_user(key_of(space)) if space else None
+        user = await store.find_user(key_of(space)) if space and not challenge else None
         if not code or not proof:
             raise sign_in.SignInFailed("no code")
         account = await sign_in.who_signed_in(code, proof)
-        kept = await store.find_signed_in(account)
-        if kept is None:
-            if user is None or user.auth_user_id or user.is_owner:
-                if await store.use(limits.Kind.VISIT, None):
-                    raise sign_in.SignInFailed("too many new spaces today")
-                _, _, user = await new_space()
-                if chosen in Language and chosen != Language.ENGLISH:
-                    await set_language(user, Language(chosen))
-            await store.keep_space(user, account)
-            kept = user
-        token = SIGNED_IN + secrets.token_urlsafe(32)
-        await store.open_session(key_of(token), kept.id, SIGNED_IN_FOR)
+        if challenge:
+            # This browser only fetched it for the app, so it gets no session itself.
+            waiting = own_phones.Waiting(challenge, account, chosen)
+            response = RedirectResponse(app_link(code=await own_phone.code_for(waiting)), 303)
+        else:
+            token = await open_kept_space(account, user, chosen)
+            response = RedirectResponse("/", 303)
+            give_cookie(request, response, COOKIE, token, SIGNED_IN_FOR)
     except (sign_in.SignInFailed, store.StoreError) as error:
         logger.warning("signing in failed (%s)", type(error).__name__)
-        response = RedirectResponse("/settings?sign-in=failed" if user else "/?sign-in=failed", 303)
-    else:
-        response = RedirectResponse("/", 303)
-        give_cookie(request, response, COOKIE, token, SIGNED_IN_FOR)
+        failed = "/settings?sign-in=failed" if user else "/?sign-in=failed"
+        response = RedirectResponse(app_link(failed="1") if challenge else failed, 303)
     response.delete_cookie(SIGN_IN_COOKIE)
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+def app_link(**query: str) -> str:
+    """Opens the phone app. Its scheme is the product name, as in mobile/app.config.ts."""
+    return f"{app_name().lower()}://signed-in?{urlencode(query)}"
 
 
 @app.post("/api/sign-out", status_code=204)
@@ -1667,4 +1689,5 @@ async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, in
     await store.forget_old_sessions()
     await store.forget_old_invites()
     await store.forget_old_others()
+    await own_phones.forget_old_codes()
     return {"deleted": await forget_expired(50)}
