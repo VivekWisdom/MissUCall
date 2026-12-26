@@ -38,3 +38,11 @@ def test_no_other_audio_is_in_git():
         check=True,
     )
     assert listed.stdout.split() == [EXAMPLE]
+
+
+def test_every_line_of_the_example_has_a_start():
+    words = (ROOT / "web/components/landing/words.ts").read_text(encoding="utf-8")
+    starts = [float(n) for n in re.search(r"STARTS = \[(.*?)\]", words)[1].split(",")]
+    opening = re.search(r"OPENING: .*?= \[(.*?)\n\];", words, re.DOTALL)[1]
+    assert starts == sorted(starts) and starts[0] == 0
+    assert len(starts) == opening.count("\n  [")

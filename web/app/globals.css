@@ -117,12 +117,16 @@ body {
   inherits: true;
   initial-value: 1;
 }
-.thread path,
-.humming path {
-  transform: scaleY(var(--drop));
+/* 1 when Jumbo is at the top of a jump. The string is in his grip, so it goes up as far as he does. */
+@property --hop {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
-.tighten,
-.humming {
+.thread path {
+  transform: scaleY(calc(var(--drop) * (1 - 0.13 * var(--hop))));
+}
+.tighten {
   --drop: 0.01;
 }
 
@@ -133,7 +137,24 @@ body {
 .jumbo {
   width: var(--jumbo);
   left: calc(50% - 0.185 * var(--jumbo));
-  transform: translateY(calc((1 - var(--drop)) * 105%));
+  transform: translateY(calc((1 - var(--drop)) * 105% - var(--hop) * 24%));
+}
+
+/* A white card on a coloured band. */
+.on-paper {
+  --background: #ffffff;
+  --foreground: #2b211b;
+  --muted: #66584d;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* The pretend call: once you join, the string is tight and Jumbo is gone. */
+.stage[data-scene="joined"] .held {
+  --drop: 0.01;
+}
+.petals {
+  display: none;
 }
 
 /* Reaching for "Try it" pulls the string tight. */
@@ -146,8 +167,36 @@ body {
     transition: --drop 0.9s cubic-bezier(0.3, 1.7, 0.5, 1);
     animation: go-slack 1.4s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
   }
-  .humming[data-playing="true"] {
+  .stage .held {
+    transition: --drop 0.9s cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+  .stage[data-playing="true"] .held {
     animation: hum 0.12s ease-in-out infinite alternate;
+  }
+  /* Two names for the same jump, so that each press starts it again. */
+  .hops[data-hop="1"] {
+    animation: hop-1 0.9s linear;
+  }
+  .hops[data-hop="2"] {
+    animation: hop-2 0.9s linear;
+  }
+  .pop {
+    animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  }
+  .drop-in {
+    animation: drop-in 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  }
+  .petals {
+    display: block;
+  }
+  .petal {
+    animation: petal var(--time) var(--wait) ease-in both;
+  }
+  .joy-art > * {
+    transition: transform 0.4s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  .joy:hover .joy-art > * {
+    transform: rotate(-4deg) scale(1.08);
   }
   /* The last string tightens as it scrolls into view. Elsewhere it is simply tight. */
   @supports (animation-timeline: view()) {
@@ -174,9 +223,62 @@ body {
 }
 @keyframes hum {
   from {
-    --drop: 1;
+    --hop: 0;
   }
   to {
-    --drop: -1;
+    --hop: 0.12;
+  }
+}
+@keyframes hop-1 {
+  30% {
+    --hop: 1;
+  }
+  55% {
+    --hop: 0;
+  }
+  72% {
+    --hop: 0.3;
+  }
+  86% {
+    --hop: 0;
+  }
+}
+@keyframes hop-2 {
+  30% {
+    --hop: 1;
+  }
+  55% {
+    --hop: 0;
+  }
+  72% {
+    --hop: 0.3;
+  }
+  86% {
+    --hop: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes drop-in {
+  from {
+    transform: translateY(-5rem) rotate(-8deg);
+    opacity: 0;
+  }
+}
+@keyframes petal {
+  from {
+    transform: translateY(-3rem);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--drift), 34rem) rotate(var(--turn));
+    opacity: 0;
   }
 }

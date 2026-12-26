@@ -115,6 +115,7 @@ Each rule needs an automated test.
 - The elephant in the logo is Jumbo, the AI. `LogoMark` shows it only while the AI is in the call: use `aiHere`, not the call state alone. Hide the logo when someone may need help.
 - `core/age.py` holds the age groups. They only set where a call starts: speaking slower and waiting longer are saved for each person. The groups in `web/lib/people.ts` must match.
 - Under 18, the companion never chats and no mood is noted. `Flow(may_chat=...)` decides it. An edit that crosses 18 clears their consent, because they agreed to something else.
-- On the landing page `--drop` moves the string and Jumbo together, so Jumbo is always gone once the string is tight. Don't animate one without the other.
+- On the landing page `--drop` moves the string and Jumbo together, so Jumbo is always gone once the string is tight. `--hop` makes both jump. Don't animate one without the other.
+- The landing page is short on purpose: a pretend call to press through (`try-a-call.tsx`), the film, cards, and long lists that open with a tap. The pretend call calls nobody. `STARTS` in `words.ts` holds when each line of `example-opening.mp3` begins, so measure again if the recording changes.
 - Commits here use the private GitHub address set in this repo's git config. Never commit with another email.
 - Never backdate or pad commits.

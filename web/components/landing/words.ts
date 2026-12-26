@@ -7,13 +7,19 @@ export const callLanguages = new Intl.ListFormat("en-GB").format(
   Object.values(en.callLanguages),
 );
 
-export const STEPS: [string, string][] = [
-  [
-    "They answer",
-    "You send a link and they tap it. The call opens in a copy of your voice, if you’ve recorded one, and says straight away that it’s an AI.",
-  ],
-  ["It checks they’re free", "If they’re busy, it asks for a better time and says goodbye."],
-  ["It checks you’re free", "You get 25 seconds to join."],
+/** Hello, as Jumbo says it at the top of the page. */
+export const HELLOS: [lang: string, word: string][] = [
+  ["hi", "नमस्ते!"],
+  ["bn", "নমস্কার!"],
+  ["en", "Hello!"],
+  ["ta", "வணக்கம்!"],
+  ["te", "నమస్కారం!"],
+  ["kn", "ನಮಸ್ಕಾರ!"],
+  ["ml", "നമസ്കാരം!"],
+  ["mr", "नमस्कार!"],
+  ["gu", "નમસ્તે!"],
+  ["pa", "ਸਤ ਸ੍ਰੀ ਅਕਾਲ!"],
+  ["or", "ନମସ୍କାର!"],
 ];
 
 /** The words in example-opening.mp3, as core/openings.py writes them. A test compares the two. */
@@ -23,6 +29,9 @@ export const OPENING: [string, string][] = [
   ["रोहन को आपकी याद आ रही थी।", "Rohan has been missing you."],
   ["क्या आपके पास कुछ मिनट हैं?", "Do you have a few minutes?"],
 ];
+
+/** When each of those lines starts in the recording, in seconds. */
+export const STARTS = [0, 1.1, 3, 4.6];
 
 /** Made up, in the shape the app really sends. */
 export const MESSAGE = "There is a jar of mango pickle put aside for you.";
@@ -35,12 +44,9 @@ export const RECAP: [string, string][] = [
   ["Next time", "Ask how the evening walks are going."],
 ];
 
+/** The first three are always in view. */
 export const PROMISES: [string, string][] = [
   ["It says it’s an AI", "at the start of every call. That line is fixed. No AI writes it or skips it."],
-  ["Your copied voice says only the opening.", "It never chats."],
-  ["Nobody real is called", "until you’ve noted that they agreed."],
-  ["It calls real people only from 9 AM to 8 PM", "where they live."],
-  ["“Stop calling me” ends all later calls.", "You can’t switch them back on."],
   [
     "Once you join, the AI is gone.",
     "It leaves the call and hears nothing more. It stays only if you asked it to translate, and then it tells you both, keeps nothing, and either of you can send it away.",
@@ -49,6 +55,10 @@ export const PROMISES: [string, string][] = [
     "Private stays private.",
     "What they ask to keep between them and Jumbo is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
   ],
+  ["Your copied voice says only the opening.", "It never chats."],
+  ["Nobody real is called", "until you’ve noted that they agreed."],
+  ["It calls real people only from 9 AM to 8 PM", "where they live."],
+  ["“Stop calling me” ends all later calls.", "You can’t switch them back on."],
   [
     "Under 18, Jumbo never chats.",
     "It only connects the two of you, notes no mood, and asks you to check with a parent first.",
@@ -74,12 +84,12 @@ export const NOT_YET: [string, string][] = [
   ],
   [
     "It may misread handwriting.",
-    "We’ve only tried it on made-up letters in handwriting fonts. Compare the text with the photo.",
+    "We’ve tried mostly made-up letters, and few real ones. Compare the text with the photo.",
   ],
   ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
   [
     "About one recap in seven has a mistake,",
-    "usually a missed note. That’s from our own tests with made-up chats, so expect more with real ones.",
+    "usually a missed note. That’s from our own tests with made-up chats in Hindi, English and Bengali, so expect more in other languages and with real ones.",
   ],
   [
     "It isn’t a safety service.",

@@ -1,15 +1,13 @@
 /**
  * The drawing behind the landing page: two cups on a string, which only work when it is tight.
  * While someone is missing, Jumbo holds the string up in the middle. `--drop` in globals.css moves
- * both, so Jumbo is always gone once the string is tight.
+ * both, so Jumbo is always gone once the string is tight, and `--hop` makes both jump.
  */
 
 import { Elephant } from "@/components/logo/elephant";
 import { AMBER } from "@/components/logo/shapes";
 import { HOLDING } from "@/lib/logo-motion";
 
-const SLACK = "M0 0 C8 133 92 133 100 0";
-const TAUT = "M0 0 H100";
 /** Hangs from both ends, and is held up at 78 in the middle. */
 const HELD = "M0 0 C3 70 24 122 50 78 C76 122 97 70 100 0";
 
@@ -35,46 +33,6 @@ export function Cup({ flip, className = "" }: { flip?: boolean; className?: stri
       <ellipse cx="16" cy="50" rx="13" ry="44" fill="currentColor" />
       <ellipse cx="16" cy="50" rx="9" ry="37" className="cup-inside" />
     </svg>
-  );
-}
-
-/** A cup with a name under it, for the small drawings of a call. */
-export function Phone({ name, flip, className }: { name: string; flip?: boolean; className: string }) {
-  return (
-    <span className="relative">
-      <Cup flip={flip} className={`w-16 md:w-20 ${className}`} />
-      <span className="absolute inset-x-0 top-full mt-1 text-center text-lg text-muted">{name}</span>
-    </span>
-  );
-}
-
-/** A string running down behind a list. */
-export function LongThread({ className }: { className: string }) {
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      aria-hidden
-      className={`absolute w-1.5 overflow-visible ${className}`}
-    >
-      <Strands d="M50 0 V100" />
-    </svg>
-  );
-}
-
-/** A length of string that fills the space between two things in a row. `slack` is its drop. */
-export function Thread({ slack, children }: { slack?: string; children?: React.ReactNode }) {
-  return (
-    <span aria-hidden className="relative block h-0 min-w-0 flex-1">
-      <svg
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className={`thread absolute inset-x-0 top-0 w-full overflow-visible ${slack ?? "h-px"}`}
-      >
-        <Strands d={slack ? SLACK : TAUT} />
-      </svg>
-      {children}
-    </span>
   );
 }
 
