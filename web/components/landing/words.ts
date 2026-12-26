@@ -137,6 +137,10 @@ export const SARVAM: [string, string][] = [
     "Answers a phone number when you can’t pick up, takes a message, and chats with people on your list. One number so far.",
   ],
   [
+    "Cowork (Managed Agents)",
+    "Understands a change to your week plan, such as “Kavya is travelling till Thursday”. It sees labels instead of your group’s names. Our own code makes the plan, and nothing changes until you use it.",
+  ],
+  [
     "DeepSeek on Token Factory",
     "An open model, running at Sarvam. Picks the moments for This month from lines you can already see, and gives them a title.",
   ],
