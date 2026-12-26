@@ -211,14 +211,15 @@ def test_a_wish_for_this_week_only(home, cowork):
 
 def test_no_name_of_the_circle_is_ever_sent(home, cowork):
     talks = cowork(Cowork(says(change(until=home.days[4]))))
-    home.papa |= {"phone_ending": "4321", "phone_key": "abc"}
+    # Letters that no random ID in the request can have by chance.
+    home.papa |= {"phone_ending": "its-ending", "phone_key": "its-key"}
     home.person("Chintu", is_adult=False, consent_at=YES)
     home.plan()
     home.say("காவ்யாவுக்கு, काव्या and Kavya's calls to Arjun, not Kamla, Papa or Rohan. 9876543210")
     sent = json.dumps(talks.asked, ensure_ascii=False)
     for secret in (
         *("Kavya", "काव्या", "காவ்யா", "Arjun", "Kamla", "Papa", "Rohan", "Chintu", "Sharma"),
-        *("9876543210", "4321", "abc", "father", "grandmother", ZONE, "mood", "endUserId"),
+        *("9876543210", "its-ending", "its-key", "father", "grandmother", ZONE, "mood", "endUserId"),
     ):
         assert secret not in sent, secret
     [told] = talks.sent()
