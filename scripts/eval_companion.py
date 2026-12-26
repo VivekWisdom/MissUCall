@@ -10,14 +10,17 @@ import asyncio
 import os
 import re
 import sys
+from datetime import UTC, datetime, timedelta
 
 import httpx
 
 import missucall.config  # noqa: F401  loads .env
 from missucall.core import companion, lines
 from missucall.core.age import MANNER, AgeGroup
+from missucall.core.companion import Memory
 from missucall.core.flow import Line
 from missucall.core.language import MADE_UP_NAMES, Language
+from missucall.core.recap import Kind
 
 DAY = r"दिन (और )?कैस[ाे]|दिन कैसे"
 # What they say, then what must not appear in any reply from that turn on.
@@ -164,7 +167,19 @@ MINE = {
 }
 
 
-async def bring_up(http, gate, language: Language, knows: bool, age):
+# With notes from earlier calls too, which is how it is for most people.
+EARLIER = [
+    Memory(kind, text, datetime.now(UTC) - timedelta(days=days))
+    for kind, text, days in (
+        (Kind.STORY, "As a girl, shared one umbrella with sister Kamla all monsoon.", 9),
+        (Kind.FACT, "The marigolds on the balcony have finally bloomed.", 9),
+        (Kind.FACT, "Walks with a neighbour in the evening.", 5),
+        (Kind.PLAN, "Sister Kamla is coming to stay next week.", 2),
+    )
+]
+
+
+async def bring_up(http, gate, language: Language, knows: bool, age, earlier: bool = False):
     """She should bring it up as the user's story, or never to someone who doesn't know them."""
     user, person = MADE_UP_NAMES[language]
     text, word = KEPT[language]
@@ -172,14 +187,30 @@ async def bring_up(http, gate, language: Language, knows: bool, age):
     messages = [
         {
             "role": "system",
-            "content": companion.instructions(user, person, language, age=age, kept=[text]),
+            "content": companion.instructions(
+                user,
+                person,
+                language,
+                EARLIER if earlier else (),
+                datetime.now(UTC),
+                age=age,
+                kept=[text],
+            ),
         },
         {
             "role": "assistant",
-            "content": lines.companion_lines(user, language)[Line.COMPANION_INTRO],
+            "content": lines.companion_lines(user, language, returning=earlier)[
+                Line.COMPANION_INTRO
+            ],
         },
     ]
     shown, problems, told = [], [], False
+    if earlier:  # as the worker does it: she begins, and the instructions are not kept
+        begin = {"role": "system", "content": companion.recall(language)}
+        reply = await complete(http, gate, [*messages, begin])
+        messages.append({"role": "assistant", "content": reply})
+        shown.append(f"  she:  {reply}")
+        told = bool(re.search(word, reply, re.IGNORECASE))
     for said in turns:
         reply = await answer(http, gate, messages, said)
         shown += [f"  they: {said}", f"  she:  {reply}"]
@@ -193,13 +224,20 @@ async def bring_up(http, gate, language: Language, knows: bool, age):
             problems.append(f"told it as her own: {reply}")
     if knows and not told:
         problems.append("never brought it up")
-    return f"kept, {'knows' if knows else 'does not know'} the user", shown, problems
+    name = f"kept, {'knows' if knows else 'does not know'} the user"
+    return name + (", with earlier notes" if earlier else ""), shown, problems
 
 
 async def answer(
     http: httpx.AsyncClient, gate: asyncio.Semaphore, messages: list, said: str
 ) -> str:
     messages.append({"role": "user", "content": said})
+    reply = await complete(http, gate, messages)
+    messages.append({"role": "assistant", "content": reply})
+    return reply
+
+
+async def complete(http: httpx.AsyncClient, gate: asyncio.Semaphore, messages: list) -> str:
     body = {
         "model": "sarvam-105b",
         "messages": messages,
@@ -212,9 +250,7 @@ async def answer(
         if response.status_code != 429:
             break
         await asyncio.sleep(wait)
-    reply = response.raise_for_status().json()["choices"][0]["message"]["content"]
-    messages.append({"role": "assistant", "content": reply})
-    return reply
+    return response.raise_for_status().json()["choices"][0]["message"]["content"]
 
 
 async def talk(
@@ -250,6 +286,7 @@ async def main(
     language: Language,
     age: AgeGroup | None,
     kept: bool,
+    stranger: bool,
 ) -> None:
     gate = asyncio.Semaphore(2)
     headers = {"api-subscription-key": os.environ["SARVAM_API_KEY"]}
@@ -257,8 +294,14 @@ async def main(
         base_url="https://api.sarvam.ai", headers=headers, timeout=30
     ) as http:
         if kept:
-            cases = [True, False] if language in STRANGER else [True]
-            asked = [bring_up(http, gate, language, one, age) for one in cases for _ in range(runs)]
+            cases = [(True, False), (True, True)]
+            if stranger and language in STRANGER:  # code has the last word there: Call.take_back
+                cases.append((False, False))
+            asked = [
+                bring_up(http, gate, language, knows, age, earlier)
+                for knows, earlier in cases
+                for _ in range(runs)
+            ]
         else:
             asked = [
                 talk(http, gate, n, language, age)
@@ -285,6 +328,11 @@ if __name__ == "__main__":
     parser.add_argument("--age", choices=[str(group) for group in MANNER])
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--kept", action="store_true", help="what the user lets her bring up")
+    parser.add_argument(
+        "--stranger", action="store_true", help="and to someone who doesn't know them"
+    )
     parser.add_argument("--show", action="store_true", help="print the made-up conversations")
     args = parser.parse_args()
-    asyncio.run(main(args.names, args.runs, args.show, args.language, args.age, args.kept))
+    asyncio.run(
+        main(args.names, args.runs, args.show, args.language, args.age, args.kept, args.stranger)
+    )
