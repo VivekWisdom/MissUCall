@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ALL_LANGUAGES } from "./languages.ts";
+import { APP_PAGE, messageWithApp } from "./to-them.ts";
+
+test("every invitation to the app names the right people, and is worded in every language", () => {
+  const seen = new Set<string>();
+  for (const language of ALL_LANGUAGES) {
+    assert.match(APP_PAGE[language].ready("Rohan"), /Rohan/, language);
+    const message = messageWithApp(language, "Mammi", true);
+    assert.match(message, /Mammi/, language);
+    seen.add(message);
+  }
+  assert.equal(seen.size, ALL_LANGUAGES.length);
+});
+
+test("someone under 18 is asked to look at it with their parents", () => {
+  for (const language of ALL_LANGUAGES) {
+    const [adult, minor] = [true, false].map((is) => messageWithApp(language, "Mammi", is));
+    assert.ok(minor.startsWith(adult) && minor.length > adult.length, language);
+  }
+});
