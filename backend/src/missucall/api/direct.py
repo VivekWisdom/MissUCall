@@ -46,6 +46,7 @@ class State(BaseModel):
 class Rings(BaseModel):
     id: UUID
     name: str  # what the one who is rung calls them
+    person_id: int  # their own row, to ring back
 
 
 class Incoming(BaseModel):
@@ -140,7 +141,7 @@ async def who_rings(user: Anyone) -> Incoming:
     if not await accounts.has_any(user.id):
         return Incoming(connected=False, call=None)
     found = await direct.ringing_for(user.id)
-    ring = found and Rings(id=found.id, name=found.rung.person.name)
+    ring = found and Rings(id=found.id, name=found.rung.person.name, person_id=found.rung.person.id)
     return Incoming(connected=True, call=ring)
 
 

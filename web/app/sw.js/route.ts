@@ -11,8 +11,9 @@ async function script() {
   await Promise.all(ALL_LANGUAGES.map(loadWords));
   const texts = Object.fromEntries(
     ALL_LANGUAGES.map((language) => {
-      const { someone, emergency, rang, chatted, asked, works } = (wordsIn(language) ?? en).notify;
-      const says = { emergency, rang, chatted, asked, test: works };
+      const { notify, account } = wordsIn(language) ?? en;
+      const { someone, emergency, rang, chatted, asked, works } = notify;
+      const says = { emergency, rang, chatted, asked, direct: account.callsYou, test: works };
       return [language, { lang: htmlLang(language), someone, says }];
     }),
   );
@@ -30,6 +31,14 @@ const worker = `function () {
     const { kind, name, language, open, tag } = event.data.json();
     const { lang, someone, says } = TEXTS[language] ?? TEXTS.en;
     const title = kind === "test" ? APP : (name ?? someone);
+    // An open page then shows it at once, instead of the next time it asks.
+    if (kind === "direct") {
+      event.waitUntil(
+        self.clients.matchAll({ type: "window" }).then((pages) => {
+          for (const page of pages) page.postMessage("ringing");
+        }),
+      );
+    }
     event.waitUntil(
       self.registration.showNotification(title, {
         body: says[kind] ?? "",

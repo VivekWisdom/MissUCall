@@ -1274,6 +1274,7 @@ class OtherCall(BaseModel):
     person_id: int | None = None  # someone on the user's list
     name: str | None = None
     may_have_stopped: bool = False
+    connected: bool = False  # they have an account, and can be rung back
 
 
 async def owner_of(line: phone_line.Settings) -> store.User:
@@ -1400,6 +1401,7 @@ async def other_calls(user: MyUser) -> list[OtherCall]:
                 person_id=person.id,
                 name=person.name,
                 may_have_stopped=person.stop_heard_at is not None and person.stopped_at is None,
+                connected=person.linked_user_id is not None and person.stopped_at is None,
             )
         )
     return shown + [OtherCall(state=row["recap"], **row) for row in others]

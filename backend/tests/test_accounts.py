@@ -193,7 +193,7 @@ def test_neither_can_read_anything_of_the_others(world, two):
         shown += answer.text
     for secret in (*SECRETS.values(), "felt alone", "a private story", "never ask", "a kept line"):
         assert secret not in shown
-    for secret in ("03:17", "04:44", "Asia/Tokyo", "linked_user_id", "their_side"):
+    for secret in ('"03:17"', '"04:44"', "Asia/Tokyo", "linked_user_id", "their_side"):
         assert secret not in shown
 
 

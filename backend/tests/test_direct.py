@@ -101,7 +101,8 @@ def test_an_open_page_learns_who_rings_by_their_own_name_for_them(world, two):
     assert other.get("/api/direct").json() == {"connected": True, "call": None}
     path = rung(one, mine)
     found = other.get("/api/direct").json()["call"]
-    assert found == {"id": path.rsplit("/", 1)[1], "name": theirs["name"]}
+    call_id = path.rsplit("/", 1)[1]
+    assert found == {"id": call_id, "name": theirs["name"], "person_id": theirs["id"]}
     assert one.get("/api/direct").json()["call"] is None  # the caller isn't rung
     assert world.account("Ravi").get("/api/direct").json() == {"connected": False, "call": None}
 

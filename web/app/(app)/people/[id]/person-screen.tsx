@@ -122,7 +122,11 @@ export function PersonScreen({ id }: { id: string }) {
           )
         ) : (
           <Link href={`/ring?person=${person.id}`} className={primary}>
-            {person.is_practice ? words.practiceCall : words.sendLink}
+            {person.is_practice
+              ? words.practiceCall
+              : person.connection === "on"
+                ? words.ring.call(person.name)
+                : words.sendLink}
           </Link>
         )}
         {person.days_since !== 0 && (
