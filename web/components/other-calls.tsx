@@ -165,7 +165,7 @@ function List({ children, urgentChild }: Around) {
     <>
       {!calls && failed && <p className="text-xl text-danger">{words.loadFailed}</p>}
       {urgent.length > 0 && (
-        <section className="rounded-2xl border-2 border-danger px-5 py-2">{urgent.map(show)}</section>
+        <section data-urgent className="rounded-2xl border-2 border-danger px-5 py-2">{urgent.map(show)}</section>
       )}
       {failure}
       {urgentChild && children}

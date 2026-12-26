@@ -49,6 +49,11 @@ def live_code(language: Language) -> str:
     return "or-IN" if language == Language.ODIA else code(language)
 
 
+def is_made_up(name: str) -> bool:
+    """Whether a user still has the name we gave them, and hasn't said their own."""
+    return any(name == user for user, _ in MADE_UP_NAMES.values())
+
+
 def in_language(name: str, language: Language) -> str:
     """A made-up name as this language writes it. Any other name stays as it was typed."""
     for names in MADE_UP_NAMES.values():

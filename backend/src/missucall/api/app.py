@@ -51,7 +51,7 @@ from ..core import (
 from ..core.age import STARTS_SLOW, AgeGroup, is_adult
 from ..core.availability import Availability
 from ..core.flow import Outcome, State
-from ..core.language import OFFERED, Language, in_language
+from ..core.language import OFFERED, Language, in_language, is_made_up
 from ..core.lines import clean_name
 from ..core.openings import Style, Voice
 from ..core.rules import Person, Refusal, why_not_call
@@ -391,6 +391,7 @@ class Me(BaseModel):
     is_visitor: bool  # their space ends by itself
     signed_in: bool
     name: str
+    name_is_made_up: bool  # the one we gave them, so nobody is greeted by it
     consented: bool
     styles: list[StyleView]
     setup_step: SetupStep
@@ -1508,6 +1509,7 @@ async def me(user: MyUser) -> Me:
         is_visitor=user.expires_at is not None,
         signed_in=user.auth_user_id is not None,
         name=user.name,
+        name_is_made_up=is_made_up(user.name),
         consented=user.voice_consent_at is not None,
         styles=styles,
         setup_step=user.setup_step,
@@ -1739,6 +1741,8 @@ async def open_kept_space(account: UUID, user: store.User | None, chosen: str) -
                 await set_language(user, Language(chosen))
         await store.keep_space(user, account)
         kept = user
+    if is_made_up(kept.name) and (name := await sign_in.first_name(account)):
+        await store.change_user(kept.id, name=name)
     token = SIGNED_IN + secrets.token_urlsafe(32)
     await store.open_session(key_of(token), kept.id, SIGNED_IN_FOR)
     return token

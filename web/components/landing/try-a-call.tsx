@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Petals } from "../petals";
 import { Held } from "./string-phone";
 import { MESSAGE, OPENING, RECAP, STARTS } from "./words";
 
@@ -11,30 +12,6 @@ const other = `min-h-16 rounded-full border-2 border-foreground/50 px-9 text-2xl
 const title = "text-4xl font-semibold tracking-tight text-balance focus:outline-none md:text-5xl";
 
 type Scene = "sent" | "answered" | "joined" | "busy";
-
-/** Marigold petals, once, when you join. The numbers only spread them out. */
-function Petals() {
-  return (
-    <div aria-hidden className="petals pointer-events-none absolute inset-x-0 top-40 bottom-0 overflow-clip md:top-52">
-      {Array.from({ length: 26 }, (_, n) => (
-        <span
-          key={n}
-          className="petal absolute top-0 h-5 w-3.5 rounded-[80%_10%_80%_10%]"
-          style={
-            {
-              left: `${(n * 37) % 100}%`,
-              background: ["#f2b134", "#f08a24", "#fdf8f1"][n % 3],
-              "--time": `${2.4 + ((n * 7) % 10) / 6}s`,
-              "--wait": `${((n * 5) % 12) / 14}s`,
-              "--drift": `${((n * 29) % 9) - 4}rem`,
-              "--turn": `${((n * 83) % 720) - 360}deg`,
-            } as React.CSSProperties
-          }
-        />
-      ))}
-    </div>
-  );
-}
 
 /** A pretend call to press through. Its only sound is the example opening, when they answer. */
 export function TryACall() {
@@ -109,7 +86,7 @@ export function TryACall() {
           them="text-[#e0ab74]"
         />
       </div>
-      {scene === "joined" && <Petals />}
+      {scene === "joined" && <Petals className="absolute inset-x-0 top-40 bottom-0 md:top-52" third="#fdf8f1" />}
 
       <div className="mx-auto flex min-h-88 max-w-3xl flex-col items-center gap-6 px-6 pt-8 text-center">
         {scene === "sent" && (

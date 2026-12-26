@@ -27,6 +27,7 @@ def world(monkeypatch):
     monkeypatch.delenv("LOCAL_OWNER", raising=False)
     monkeypatch.delenv("OWNER_CODE", raising=False)
     kept = {"spaces": {}, "sessions": {}, "codes": {}, "used": [], "refuse": None, "gone": []}
+    kept["names"] = {}  # what Google calls them
 
     def by_id(user_id):
         return next(user for user in kept["spaces"].values() if user.id == user_id)
@@ -50,6 +51,13 @@ def world(monkeypatch):
         old = next(key for key, value in kept["spaces"].items() if value.id == user.id)
         saved = replace(kept["spaces"].pop(old), expires_at=None, auth_user_id=str(account))
         kept["spaces"][f"kept:{uuid4()}"] = saved
+
+    async def change_user(user_id, **values):
+        key = next(key for key, value in kept["spaces"].items() if value.id == user_id)
+        kept["spaces"][key] = replace(kept["spaces"][key], **values)
+
+    async def first_name(account):
+        return kept["names"].get(account)
 
     async def open_session(key, user_id, _lasts):
         kept["sessions"][key] = user_id
@@ -80,6 +88,7 @@ def world(monkeypatch):
         new_user,
         find_signed_in,
         keep_space,
+        change_user,
         open_session,
         close_session,
         add_samples,
@@ -88,6 +97,7 @@ def world(monkeypatch):
     ):
         monkeypatch.setattr(store, fake.__name__, fake)
     monkeypatch.setattr(sign_in, "who_signed_in", who_signed_in)
+    monkeypatch.setattr(sign_in, "first_name", first_name)
     return kept
 
 
@@ -224,6 +234,34 @@ def test_a_new_space_starts_in_the_language_of_the_screens(world, monkeypatch):
     assert browser().get("/api/sign-in?language=xx").status_code == 422
 
 
+def test_their_first_name_at_google_replaces_the_made_up_one(world):
+    world["names"][ASHA] = "Asha"
+    visitor = browser()
+    visitor.post("/api/visit")
+    before = visitor.get("/api/me").json()
+    assert before["name_is_made_up"] and before["name"] != "Asha"
+    signs_in(world, visitor, ASHA)
+    after = visitor.get("/api/me").json()
+    assert (after["name"], after["name_is_made_up"]) == ("Asha", False)
+
+
+def test_the_name_they_typed_stays(world):
+    world["names"][ASHA] = "Asha"
+    visitor = browser()
+    visitor.post("/api/visit")
+    assert visitor.patch("/api/me", json={"name": "अशु"}).status_code == 204
+    signs_in(world, visitor, ASHA)
+    signs_in(world, browser(), ASHA)  # nor does a later sign-in change it
+    assert visitor.get("/api/me").json()["name"] == "अशु"
+
+
+def test_signing_in_works_without_a_name_from_google(world):
+    visitor = browser()
+    signs_in(world, visitor, ASHA)
+    me = visitor.get("/api/me").json()
+    assert me["signed_in"] and me["name_is_made_up"]
+
+
 def test_a_new_space_through_google_counts_like_any_other(world):
     world["refuse"] = limits.TooMany.EVERYONE
     visitor = browser()
@@ -325,9 +363,39 @@ def test_only_the_id_of_the_account_is_taken(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "answer",
-    [httpx.Response(400), httpx.Response(200, json={}), httpx.Response(200, text="?")],
+    ("full", "first"),
+    [
+        ("Asha Rao", "Asha"),
+        ("  Asha  ", "Asha"),
+        ("आशा राव", "आशा"),
+        ("K. Meena", "Meena"),
+        ("S K Meena", "Meena"),
+        ("Dr. Meena Rao", "Meena"),
+        ("Jo Rao", "Jo"),
+        ("K.", None),
+        ("", None),
+        (None, None),
+        ("{user} Rao", None),  # names go into fixed sentences
+        ("a" * 41, None),
+    ],
 )
+def test_only_the_first_name_is_taken(monkeypatch, full, first):
+    account = {"id": str(ASHA), "email": "a@example.test", "user_metadata": {"full_name": full}}
+    asked = supabase(monkeypatch, httpx.Response(200, json=account))
+    assert asyncio.run(sign_in.first_name(ASHA)) == first
+    assert asked[0].method == "GET" and asked[0].url.path == f"/auth/v1/admin/users/{ASHA}"
+
+
+STRANGE = [httpx.Response(400), httpx.Response(200, json={}), httpx.Response(200, text="?")]
+
+
+@pytest.mark.parametrize("answer", [*STRANGE, httpx.Response(200, json=[])])
+def test_no_name_is_no_problem(monkeypatch, answer):
+    supabase(monkeypatch, answer)
+    assert asyncio.run(sign_in.first_name(ASHA)) is None
+
+
+@pytest.mark.parametrize("answer", STRANGE)
 def test_a_strange_answer_signs_nobody_in(monkeypatch, answer):
     supabase(monkeypatch, answer)
     with pytest.raises(sign_in.SignInFailed):

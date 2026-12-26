@@ -320,7 +320,7 @@ function AnswerList() {
   return (
     <ul className="flex flex-col gap-2 rounded-2xl border-2 border-foreground/20 px-5 py-4 text-xl">
       {answers.map(({ person_id, name, urgent }) => (
-        <li key={person_id}>
+        <li key={person_id} data-urgent={urgent || undefined}>
           <p className="font-semibold">{name}</p>
           <p className={urgent ? "font-semibold text-danger" : ""}>
             {urgent ? words.family.sayUrgent : words.family.answered}

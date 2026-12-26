@@ -1,22 +1,25 @@
 "use client";
 
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
-import { type LogoState, pose, still } from "@/lib/logo-motion";
+import { type LogoState, pose, still, WELCOME_SECONDS } from "@/lib/logo-motion";
 import { Elephant } from "./elephant";
 import { CREAM, GREEN } from "./shapes";
 import { apply, useLogoMotion } from "./use-logo-motion";
 
 /**
  * The logo as a square that shows how a call is going. The words beside it say the same, so
- * screen readers skip it. `left`, from 1 to 0, is how much time you still have to join.
+ * screen readers skip it. `left`, from 1 to 0, is how much time you still have to join. `moves` is
+ * off where it only stands there.
  */
 export function LogoMark({
   state = "calm",
   left = 1,
+  moves = true,
   className = "size-32",
 }: {
   state?: LogoState;
   left?: number;
+  moves?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -36,11 +39,15 @@ export function LogoMark({
 
   const frame = useCallback(
     (svg: SVGSVGElement, seconds: number) => {
+      if (!moves || (now === "welcome" && seconds >= WELCOME_SECONDS)) {
+        apply(svg, still(now, goal.current));
+        return false;
+      }
       if (seconds === 0) shown.current = goal.current;
       shown.current += (goal.current - shown.current) * 0.06;
       apply(svg, pose(now, before, seconds, shown.current));
     },
-    [now, before],
+    [now, before, moves],
   );
   const rest = useCallback((svg: SVGSVGElement) => apply(svg, still(now, goal.current)), [now]);
   useLogoMotion(root, frame, rest);

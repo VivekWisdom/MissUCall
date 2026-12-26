@@ -104,7 +104,7 @@ Each rule needs an automated test.
 - `core/today.py` picks who to call. The practice person is suggested only while there is no real one.
 - Next.js keeps visited pages mounted but hidden. Wrap each page in `Fresh`, and in browser tests look only at visible elements.
 - `avoid` notes (people they don't know, subjects they don't want) are for the companion only. The API never returns them.
-- Signing in with Google is optional and runs on the server only (`sign_in.py`). The browser never gets Supabase's tokens. We keep only the account's ID. `/api/sign-in` is a plain link, because Next would fetch its own ahead of a press.
+- Signing in with Google is optional and runs on the server only (`sign_in.py`). The browser never gets Supabase's tokens. We keep only the account's ID, and the first name if they still have the made-up one (`is_made_up`): a name they typed always wins, and no name ever stops a sign-in. `/api/sign-in` is a plain link, because Next would fetch its own ahead of a press.
 - `is_owner` decides who has no daily limits, never a missing end date: a space kept with Google has no end date either. `is_visitor` in the API's `Me` means the space ends by itself.
 - `user_key()` decides whose space a browser sees. Never set `LOCAL_OWNER` on a server: it makes every visitor the owner.
 - `HOSTED=1` is set only on Vercel and in the worker's Dockerfile. A local worker uses the agent name `missucall-call-local`, so it never answers public calls.
@@ -145,6 +145,7 @@ Each rule needs an automated test.
 - Calls to the number from people on the list show on Today for two days (`store.rang_lately`), until the two have talked. A call from any other number stays there until it is removed.
 - The product name lives only in `app.config.json`. The logo is drawn from outlines in `web/components/logo/shapes.ts`, so a new name needs a new drawing.
 - The elephant in the logo is Jumbo, the AI. `LogoMark` shows it only while the AI is in the call: use `aiHere`, not the call state alone. Hide the logo when someone may need help.
+- Outside a call Jumbo also greets the user on Today (`hello.tsx`, `lib/greeting.ts`): a wave each time the app is opened, petals after a sign-in, and still after that. Nobody is greeted by the made-up name. Mark anything there that says someone may need help with `data-urgent`, which hides the greeting.
 - `core/age.py` holds the age groups. They only set where a call starts: speaking slower and waiting longer are saved for each person. The groups in `web/lib/people.ts` must match.
 - Under 18, the companion never chats and no mood is noted. `Flow(may_chat=...)` decides it. An edit that crosses 18 clears their consent, because they agreed to something else.
 - On the landing page `--drop` moves the string and Jumbo together, so Jumbo is always gone once the string is tight. `--hop` makes both jump. Don't animate one without the other.
