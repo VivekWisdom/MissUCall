@@ -326,3 +326,11 @@ def test_the_opening_discloses_the_ai_and_the_recording_before_anything_else(lan
     assert says.index("AI") < recorded < says.index("Asha", recorded) and says.index("AI") < 40
     assert "Rao" not in opening("Asha Rao", language)
     assert ring_out.LANGUAGES.keys() == OPENING.keys()
+
+
+def test_the_agents_page_starts_with_the_ai_and_the_recording():
+    text = (ROOT / "voice-agents/shared-line.md").read_text(encoding="utf-8")
+    for greeting, says in (("**Hindi**", "{{says_hi}}"), ("**English**", "{{says_en}}")):
+        line = text.split(greeting)[1].strip().splitlines()[0]
+        assert "AI" in line.split(says)[0] and line.endswith(says)
+        assert "record" in line or "रिकॉर्ड" in line

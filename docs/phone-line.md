@@ -23,6 +23,15 @@ Decided on 26 December 2026. Facts about Sarvam come from its docs, read that da
 
 **Before building:** ask Sarvam whether India's rules on automated calls cover this, and test what you hear if she doesn't pick up. Number 1 may be able to make these calls too. If so, cancel the second number.
 
+## Does ringing out need another number?
+
+Read on 26 December 2026. **No, not technically.** Sarvam lets one rented number both answer and ring out ([numbers](https://docs.sarvam.ai/voice-agents/deploy/telephony/manage-numbers.md)).
+
+- **Cost:** a second one is ₹59 for 30 days, from the 11, 79 or 80 series, after an identity check. Calls cost ₹3.50 a minute and ₹0.20 for each 30 seconds ([prices](https://docs.sarvam.ai/voice-agents/pricing.md)).
+- **Why take one anyway:** if people mark the calls as spam, the number that family rings isn't harmed.
+- **140 and 1600** are for promotional calls, and for service, transactional and government calls. A call to one's own family seems to be neither.
+- **Law first.** Since 18 September 2026, whoever makes calls by software or with an artificial voice must tell the phone company beforehand, with the numbers used, or the calls count as spam ([TRAI](https://www.trai.gov.in/sites/default/files/2026-09/PR_No119of2026.pdf)). It doesn't say whether private calls to family are covered. Sarvam leaves this to its customers ([campaigns](https://docs.sarvam.ai/voice-agents/deploy/campaigns/create-campaign.md)). So **ask Sarvam to declare the number before the first call.**
+
 ## Compared with LiveKit
 
 | | LiveKit (now) | Voice Agents |

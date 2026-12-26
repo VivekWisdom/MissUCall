@@ -127,6 +127,7 @@
 - Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
 - If the call breaks off while the recap is being written, there is no second try.
 - An emergency shows on `/ring` and on Today, and as a notification if the user switched those on. Otherwise nobody is alerted. From the phone number, the alert comes only after the call.
+- The shared phone number, "Only my people" and Jumbo ringing ordinary phones (M32) are built but switched off, and not on the agent at Sarvam. Nothing about them was tried on a real call or a real database. Not known: whether the greeting reads its sentence from a variable well, whether the caller's choice arrives as a digit, and whether India's rules cover calls to one's own family.
 - Without signing in, a space belongs to one browser's cookie, so clearing cookies loses it.
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
 - The daily clean-up works when called, but hasn't been seen running on its schedule yet.
