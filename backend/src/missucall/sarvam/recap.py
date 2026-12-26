@@ -24,6 +24,7 @@ MODEL = "sarvam-105b"
 CHECK_SECONDS = 5  # nobody is waiting on the line, so Prism gets longer than during a call
 MAX_NOTES = 8
 QUESTION_TRIES = 3
+AGAIN_AFTER = 5  # seconds, before the second and last try at a whole recap
 NOTE_TRIES = 3  # 105B sometimes returns no notes for a chat that plainly has some
 
 
@@ -277,6 +278,17 @@ illness. Don't use he, she or they. Don't give advice."""
 
 
 async def write(sarvam: AsyncSarvamAI, talk: Talk) -> Recap:
+    """Tries once more if it breaks off, whatever the reason: what was said is gone afterwards."""
+    for wait in (AGAIN_AFTER, 0):
+        try:
+            return await _write_once(sarvam, talk)
+        except Exception as error:  # noqa: BLE001  its text could repeat what was said
+            logger.warning("the recap broke off (%s)", type(error).__name__)
+        await asyncio.sleep(wait)
+    raise RecapError
+
+
+async def _write_once(sarvam: AsyncSarvamAI, talk: Talk) -> Recap:
     started = time.perf_counter()
     chat = {"conversation": talk.written()}
     found, answers = await asyncio.gather(

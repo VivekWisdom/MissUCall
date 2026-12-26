@@ -17,6 +17,7 @@ from missucall.core.incoming import Mode
 from missucall.core.language import Language
 from missucall.core.recap import Kind, Note, Recap
 from missucall.sarvam import recap as writer
+from missucall.stores import trust
 
 from .test_api import client, database, room_state  # noqa: F401
 from .test_rules import person
@@ -304,7 +305,11 @@ def test_a_number_is_saved_only_as_a_key_and_four_digits(line, client, monkeypat
     async def change_person(_person_id, **values):
         saved.update(values)
 
+    async def never_stopped(*_):
+        return {}
+
     monkeypatch.setattr(store, "change_person", change_person)
+    monkeypatch.setattr(trust, "stop_kept_for", never_stopped)
     assert client.patch("/api/people/1", json={"phone": "55500 01234"}).status_code == 204
     assert saved == {"phone_key": incoming.phone_key(NUMBER, HASHING), "phone_ending": "1234"}
     assert client.patch("/api/people/1", json={"phone": ""}).status_code == 204

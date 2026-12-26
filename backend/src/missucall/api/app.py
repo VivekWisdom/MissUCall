@@ -14,6 +14,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo, available_timezones
 
+import aiohttp
 import httpx
 from fastapi import (
     BackgroundTasks,
@@ -30,7 +31,7 @@ from livekit import api
 from pydantic import AfterValidator, BaseModel, Field, ValidationError
 from sarvamai.core.api_error import ApiError
 
-from .. import notify, phone_line, push, sign_in, store
+from .. import faults, notify, phone_line, push, sign_in, store
 from ..config import agent_name, app_name, local_owner, owner_code
 from ..core import (
     availability,
@@ -68,14 +69,16 @@ from ..sarvam import dictate, translate, voice
 from ..sarvam import letter as reader
 from ..sarvam import month as chooser
 from ..stores import help as alerts
+from ..stores import trust as stops
 from . import help as helping
-from . import phone
+from . import phone, trust
 
 logger = logging.getLogger("missucall.api")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(phone.router)
 app.include_router(helping.router)
+app.include_router(trust.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
@@ -380,6 +383,7 @@ class Me(BaseModel):
     has_line: bool  # people can ring them on a number that Jumbo answers
     can_translate: bool  # whether the AI may stay on a call to translate
     can_ring_phones: bool  # whether the phone app is ready, so that people can be invited to it
+    sees_numbers: bool  # only the owner: how many calls ended in a real talk, and what broke
     notify_key: str | None  # for this user's browsers. None: there are no notifications
 
 
@@ -407,6 +411,15 @@ async def account_stays(_request: Request, _error: sign_in.SignInFailed) -> JSON
 async def database_down(_request: Request, _error: store.StoreError) -> JSONResponse:
     """Without the database we can't tell who asked us to stop, so nothing goes ahead."""
     return JSONResponse({"detail": "The database didn't answer"}, status_code=503)
+
+
+@app.exception_handler(api.ServerError)
+@app.exception_handler(aiohttp.ClientError)
+async def livekit_down(_request: Request, error: Exception) -> JSONResponse:
+    """No call can start or be joined. The error's kind only: its text can hold the room's name."""
+    logger.error("LiveKit didn't answer (%s)", type(error).__name__)
+    await faults.note(faults.Fault.CALL)
+    return JSONResponse({"detail": "The call service didn't answer"}, status_code=502)
 
 
 def key_of(space: str) -> str:
@@ -729,6 +742,17 @@ async def refuse_a_shared_phone(
             raise HTTPException(409, "phone_taken")
 
 
+async def keep_a_stop(user: store.User, values: dict) -> None:
+    """Someone who said stop, was deleted and is added again with the same number still means it."""
+    if key := values.get("phone_key"):
+        values |= await stops.stop_kept_for(user.id, key)
+
+
+async def stop_is_kept(user: store.User, values: dict) -> None:
+    if values.get("phone_key") and values.get("stop_heard_at"):
+        await stops.pause_is_on_their_row(user.id, values["phone_key"])
+
+
 @app.get("/api/people")
 async def people(user: MyUser) -> list[PersonView]:
     """Real people first, then the one the user plays."""
@@ -744,7 +768,10 @@ async def add_person(user: MyUser, new: NewPerson) -> PersonView:
     slow = new.age_group in STARTS_SLOW
     values = {"speak_slower": slow, "wait_longer": slow} | changes(new, new.timezone)
     await refuse_a_shared_phone(user, values)
-    return PersonView(**view(await store.add_person(user.id, **values)))
+    await keep_a_stop(user, values)
+    added = await store.add_person(user.id, **values)
+    await stop_is_kept(user, values)
+    return PersonView(**view(added))
 
 
 @app.get("/api/people/{person_id}")
@@ -775,6 +802,10 @@ async def read_person(person: MyPerson, user: MyUser) -> PersonDetail:
 async def edit_person(user: MyUser, person: MyPerson, edit: PersonEdit) -> None:
     values = changes(edit, person.timezone)
     await refuse_a_shared_phone(user, values, person)
+    if edit.phone is not None:
+        await stops.remember_stop(person)  # under the number they had when they said it
+        if not person.is_practice:
+            await keep_a_stop(user, values)
     if values.get("is_adult", person.is_adult) != person.is_adult:
         # They agreed to something else: a chat and a mood note, or neither of them.
         values["consent_at"] = None
@@ -786,13 +817,16 @@ async def edit_person(user: MyUser, person: MyPerson, edit: PersonEdit) -> None:
         values["name"] = in_language(person.name, edit.language)  # changes only a made-up name
     if values:
         await store.change_person(person.id, **values)
+        await stop_is_kept(user, values)
     if when := values.get("last_talked_at"):
         await store.note_talk(person.id, when)
 
 
 @app.delete("/api/people/{person_id}", status_code=204)
 async def forget_person(person: MyPerson) -> None:
-    """Deletes them with their calls, moods and memories. The practice person starts afresh."""
+    """Deletes them with their calls, moods and memories. The practice person starts afresh. A stop
+    is kept first, under a hash of their number."""
+    await stops.remember_stop(person)
     await store.forget_person(person.id)
 
 
@@ -1404,6 +1438,7 @@ async def me(user: MyUser) -> Me:
         has_line=has_line(user),
         can_translate=interpreter.ON,
         can_ring_phones=bool(push.services()),
+        sees_numbers=user.is_owner,
         notify_key=notify.public_key(),
     )
 
@@ -1676,4 +1711,8 @@ async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, in
     await store.forget_old_invites()
     await store.forget_old_others()
     await alerts.forget_old()
-    return {"deleted": await forget_expired(50)}
+    deleted = await forget_expired(50)
+    await stops.forget_old_faults()
+    if lost := await stops.give_up_on_lost_recaps():
+        await faults.note(faults.Fault.RECAP, lost)
+    return {"deleted": deleted}

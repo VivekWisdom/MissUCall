@@ -11,8 +11,9 @@ async function script() {
   await Promise.all(ALL_LANGUAGES.map(loadWords));
   const texts = Object.fromEntries(
     ALL_LANGUAGES.map((language) => {
-      const { someone, emergency, rang, chatted, asked, works } = (wordsIn(language) ?? en).notify;
-      const says = { emergency, rang, chatted, asked, test: works };
+      const { notify, numbers } = wordsIn(language) ?? en;
+      const { someone, emergency, rang, chatted, asked, works } = notify;
+      const says = { emergency, rang, chatted, asked, test: works, broken: numbers.broken };
       return [language, { lang: htmlLang(language), someone, says }];
     }),
   );

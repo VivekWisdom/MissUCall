@@ -77,6 +77,8 @@ export type Me = {
   has_line: boolean;
   /** Whether the phone app is ready, so that people can be invited to it. */
   can_ring_phones: boolean;
+  /** Only the owner: how calls ended, and what went wrong. */
+  sees_numbers: boolean;
   /** For this browser's notifications. Null: there are none. */
   notify_key: string | null;
 };

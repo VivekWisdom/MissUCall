@@ -856,6 +856,12 @@ def test_cleaning_up_deletes_expired_spaces_and_their_voices(visitors, sarvam, w
 
     monkeypatch.setattr(store, "forget_old_others", forget_old_others)
     monkeypatch.setattr(module.alerts, "forget_old", forget_old)
+
+    async def nothing_lost():
+        return 0
+
+    monkeypatch.setattr(module.stops, "forget_old_faults", nothing_lost)
+    monkeypatch.setattr(module.stops, "give_up_on_lost_recaps", nothing_lost)
     visitors["expired"] = [with_voices(Style.WARM)]
     assert browser().get("/api/clean-up").status_code == 403
     monkeypatch.setenv("CRON_SECRET", "secret")

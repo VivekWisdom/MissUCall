@@ -12,6 +12,11 @@
   - The open line was tested with a stand-in for the room, not in a real call between two browsers.
   - The Android app still hangs up 4 seconds after Jumbo leaves, so there the button finds nobody and says to ring them.
   - The new texts in ten Indian languages need a fluent reader.
+- **M33 is built, not online:** the owner's page of counts, alerts when something breaks, a second try at a recap, a stop that can't be lost, and recap conversations in eight more languages.
+  - Not proven: the migration hasn't run on a database, and no alert has reached a real browser.
+  - No recap or spoken number was scored, because that costs credits. `scripts/eval_spoken_numbers.py` ran only with pretend answers.
+  - No fluent speaker has read the new texts or the made-up conversations.
+  - A stop and an emergency in one sentence on the phone line still loses the stop: `phone_line._said` reads one event for each turn.
 - **Notifications in the user's browser are online.** Switched on in Settings, or from a small offer on Today that never comes back after "Not now". They tell the user at once when someone rang, may need help, chatted with Jumbo, or named a better time. Only the name shows, never what was said. No new package, and our own code does the encryption, checked against the example in the standard (RFC 8291).
   - Checked: real notifications through Google to Chrome on a Mac, in five languages, with a throwaway key. The screens fit a 360 px phone in all 11 languages. Not tried: a real Android phone, and an iPhone, where the site must first be added to the Home Screen.
   - The table is live, and the API and the worker have the same key. The user's test from the live site arrived.
@@ -125,7 +130,6 @@
 - In the other eight call languages the recap still sometimes holds back harmless news beside a secret, about as often as before (8 of 32 tries, 7 of 32 before).
 - Jumbo sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
 - Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
-- If the call breaks off while the recap is being written, there is no second try.
 - An emergency shows on `/ring` and on Today, and as a notification if the user switched those on. Otherwise nobody is alerted. From the phone number, the alert comes only after the call.
 - Without signing in, a space belongs to one browser's cookie, so clearing cookies loses it.
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
@@ -133,8 +137,7 @@
 - A real person's phone doesn't ring. The user has to send them the call link, which works for an hour, and keep the page open to join.
 - No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English.
 - A story such as "I told him not to keep phoning" is sometimes taken for "stop calling me", mostly in Bengali and the newest languages. On our own calls that blocks later calls. On the phone line it only pauses them.
-- Jumbo's memory and scope, and the recaps, have their own test sets only in Hindi, English and Bengali. In the other eight they were checked by live calls alone.
-- "Stop calling me" and an emergency in one sentence counts as an emergency only on calls from the app. The stop isn't stored.
-- Deleting a real person and adding them again also clears their "stop calling me". Nothing identifies them until there is a phone number (planned in M6).
+- Jumbo's memory and scope have their own test set only in Hindi, English and Bengali. The recaps now have one in all 11, but it hasn't been run in the other eight.
+- Deleting a real person and adding them again clears their "stop calling me", unless their phone number was saved both times (M33, not online).
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.
 - Sarvam limits requests per minute. Several calls at once can slow the checks down.

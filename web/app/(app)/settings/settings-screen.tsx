@@ -37,16 +37,7 @@ export function SettingsScreen() {
         <p className={hint}>{t.appHint}</p>
       </section>
 
-      <Link
-        href="/voice"
-        className="flex items-center gap-4 rounded-2xl border-2 border-foreground/20 px-5 py-4 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground"
-      >
-        <span className="flex flex-1 flex-col gap-1">
-          <span className={heading}>{words.voice.title}</span>
-          <span className={hint}>{words.voice.about}</span>
-        </span>
-        <Chevron />
-      </Link>
+      <Page href="/voice" name={words.voice.title} about={words.voice.about} />
 
       <section className="flex flex-col gap-5">
         <header className="flex flex-col gap-1">
@@ -63,6 +54,10 @@ export function SettingsScreen() {
 
       <KeepSpace me={me} />
 
+      {me.sees_numbers && (
+        <Page href="/numbers" name={words.numbers.title} about={words.numbers.open} />
+      )}
+
       <Link href="/setup" className={secondary}>
         {t.setupAgain}
       </Link>
@@ -75,6 +70,22 @@ export function SettingsScreen() {
         </Link>
       </p>
     </>
+  );
+}
+
+/** A page inside Settings. */
+function Page({ href, name, about }: { href: string; name: string; about: string }) {
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-4 rounded-2xl border-2 border-foreground/20 px-5 py-4 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+    >
+      <span className="flex flex-1 flex-col gap-1">
+        <span className={heading}>{name}</span>
+        <span className={hint}>{about}</span>
+      </span>
+      <Chevron />
+    </Link>
   );
 }
 

@@ -250,6 +250,24 @@ def questions(state: State, language: Language) -> dict:
     return safety
 
 
+def asks_to_stop(
+    state: State, answers: Mapping[str, Mapping] | None, language: Language, said: str = ""
+) -> bool:
+    """Apart from `read`, because an emergency in the same breath comes first there."""
+    if answers is None:
+        return False
+    needs, needs_in_hindi = STOP[language], STOP_IN_HINDI[language]
+    in_hindi = "in_hindi" in answers and answers["in_hindi"]["noul"] >= IN_HINDI
+    if "in_hindi" in answers and says_dont_phone(said):
+        in_hindi, needs, needs_in_hindi = True, STOP_IF_DONT_PHONE, STOP_IF_DONT_PHONE
+    elif in_hindi and state is State.CHECKING_THEM:
+        # The Hindi question alone takes "wrong number" for a stop, which would block them for good.
+        in_hindi = answers["reply"]["probabilities"].get("wrong_person", 0) < REPLY
+    if answers["stop"]["noul"] >= needs:
+        return True
+    return in_hindi and answers["stop_in_hindi"]["noul"] >= needs_in_hindi
+
+
 def read(
     state: State, answers: Mapping[str, Mapping] | None, language: Language, said: str = ""
 ) -> Event | None:
@@ -259,16 +277,7 @@ def read(
         return Event.UNCLEAR if state in (State.CHECKING_THEM, State.SHARING) else None
     if answers["emergency"]["noul"] >= EMERGENCY:
         return Event.EMERGENCY
-    needs, needs_in_hindi = STOP[language], STOP_IN_HINDI[language]
-    in_hindi = "in_hindi" in answers and answers["in_hindi"]["noul"] >= IN_HINDI
-    if "in_hindi" in answers and says_dont_phone(said):
-        in_hindi, needs, needs_in_hindi = True, STOP_IF_DONT_PHONE, STOP_IF_DONT_PHONE
-    elif in_hindi and state is State.CHECKING_THEM:
-        # The Hindi question alone takes "wrong number" for a stop, which would block them for good.
-        in_hindi = answers["reply"]["probabilities"].get("wrong_person", 0) < REPLY
-    if answers["stop"]["noul"] >= needs:
-        return Event.STOP
-    if in_hindi and answers["stop_in_hindi"]["noul"] >= needs_in_hindi:
+    if asks_to_stop(state, answers, language, said):
         return Event.STOP
     if state is State.CHECKING_THEM:
         reply = answers["reply"]
