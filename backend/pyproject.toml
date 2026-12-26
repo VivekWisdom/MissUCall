@@ -22,15 +22,14 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
+    { include-group = "worker" },
 ]
 
-# Heavy, and only the voice worker needs it. Installed by default, but left out of the API's host.
+# Heavy, and only the voice worker needs it. Never a default group: Vercel leaves out only "dev", and
+# with these its server took over 5 seconds to wake up, longer than a phone call waits for it.
 worker = [
     "livekit-agents[sarvam]>=1.9.7,<2",
 ]
-
-[tool.uv]
-default-groups = ["dev", "worker"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
