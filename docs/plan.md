@@ -545,6 +545,69 @@ Asked for on 26 December, then checked against Sarvam's pages and our code. Noth
 
 Sources: Sarvam's pages on [structured outputs](https://docs.sarvam.ai/managed-agents/features/structured-outputs.md), [sessions](https://docs.sarvam.ai/managed-agents/features/sessions-and-history.md), [end users](https://docs.sarvam.ai/managed-agents/features/end-users.md), [built-in tools](https://docs.sarvam.ai/managed-agents/features/built-in-tools.md), [models](https://docs.sarvam.ai/managed-agents/features/models.md) and [data kept](https://docs.sarvam.ai/api/platform/data-retention.md).
 
+## M28: only my people reach Jumbo (planned)
+
+Asked for on 26 December. Nothing is built.
+
+**Why.** The user may get 100 calls a day. With forwarding on, every one they miss goes to Jumbo. Only family and others saved in the app should.
+
+**What it costs without a filter.** Sarvam bills each answered call in whole minutes: ₹3.50, plus ₹0.20 for each 30 seconds on its phone line. So a stranger who hangs up after 5 seconds costs ₹3.70 before GST. A hundred a day is ₹370, about ₹11,000 a month.
+
+**What can't be done**
+- Jio's page describes forwarding for the whole number, not for chosen callers. We found no operator in India that forwards by caller.
+- Sarvam's "known callers" list doesn't keep others out. It only helps the agent recognise someone.
+- Our server is asked who is calling only once Sarvam has the call, so refusing there may not save the first minute.
+
+**Four steps, each useful alone**
+
+1. **Phone settings, no code.** Forward only "when busy". Switch off "when unanswered" and "when unreachable". Then a call reaches Jumbo when the user declines it, and a stranger's call just rings out. **Test** that the user's operator treats a declined call as busy. The catch: anyone who rings while the user is on another call may be forwarded too, and with the phone off nobody reaches Jumbo.
+2. **"Only my people", a switch in Settings.** Our server already looks up the number. For one that isn't saved it answers with a new mode: one fixed sentence that this line is for saved contacts and that 112 is the number for an emergency, then Jumbo hangs up. Nothing is written down, saved, shown on Today or notified. It stops the clutter, not the ₹3.70.
+3. **Refuse before answering, so that strangers cost nothing.** Needs our own phone provider in front of Sarvam. Plivo's pages say that a rejected call isn't billed. That means a new number, identity papers and a new monthly cost, so only if step 1 isn't enough. **Test** that the call can then be handed to Sarvam with the caller's number.
+4. **The Android app on the user's own phone.** Android lets one chosen app screen calls. In a "busy" mode it could decline saved people at once, so that they reach Jumbo, and leave other calls alone. **Test** whether a call that an app declines is forwarded at all: Android's pages don't say.
+
+**Recommended:** step 1 now, then step 2. Steps 3 and 4 only if the bill shows a need.
+
+**Rules, each with a test**
+- "Saved" means someone in the app with a phone number. Someone who said "stop calling me" can still ring and leave a message.
+- Jumbo still says first that it is an AI and that the call is recorded. Sarvam keeps the recording for a day even when we save nothing.
+- If the lookup fails or is too slow, the caller can leave a message, as now. Family must never be turned away by our mistake.
+- A hidden number, or family on someone else's phone, counts as a stranger. The switch says so. It is off until the user turns it on.
+- We keep only a count of refused calls for the day, no numbers.
+
+**Before it goes online:** ring from a saved phone, an unsaved one and a hidden number. Check what each heard, what was saved and what Sarvam billed.
+
+Sources: Sarvam on [pricing](https://docs.sarvam.ai/voice-agents/pricing.md), [incoming calls](https://docs.sarvam.ai/voice-agents/deploy/inbounds.md) and [start-of-call lookups](https://docs.sarvam.ai/voice-agents/build/on-start-on-end-hooks.md), [Jio on forwarding](https://www.jio.com/help/faq/mobile/services/hd-voice/what-is-call-forwarding-service), [Plivo on calls](https://www.plivo.com/docs/voice/api/calls.md), [Android on screening calls](https://developer.android.com/develop/connectivity/telecom/dialer-app/screen-calls).
+
+## M29: the important thing first (planned)
+
+Asked for on 26 December. Nothing is built.
+
+**Why.** Each feature added a block to a screen, so the screens grew long and what matters slid down. On a person's page the newest recap now comes after their times, number, app link, mood, kept things and stories.
+
+**One rule for every screen:** the first thing you see answers "what do I need to know or do now?". There is one main button. Everything else is one line that opens with a tap. Nothing is removed, and nothing is more than two taps away.
+
+| Screen | First | Then, one line each | Moves away |
+|---|---|---|---|
+| **Today** | An emergency, if there is one. Then who rang, one line for each person. Then the one person to call, with the button | Today's reminders | Calls from other numbers become one line, "3 other calls". The notification offer and "Finish setup" go below the button |
+| **A person** | Name, when you last talked, **Call**, and the newest recap: how they seemed, what to tell you, what to ask | The thread, their good times, what you kept, older chats | Phone number, app link, language, details, consent and delete go to one page, "Kamla's settings" |
+| **Calendar** | The days, and who to call on the chosen one | Good days to come, at most three | One **Add** button, by voice or by hand. "A letter from home" and "This month" become one line each |
+| **People** | Anyone who needs you, then those you haven't talked to for longest | | |
+| **Ring** | Who, and one button | The voice style and the question to ask | After the call: the recap first, then "Same time next week?" and "Keep this" |
+| **Settings** | Language, notifications, your account | My voice | Call languages move to each person. "How it works", privacy and setup go under Help |
+
+**Rules**
+- An emergency is always first, open and in red. "Asked us to stop" and "hasn't agreed yet" are never folded away.
+- A mood is never shown without its reason, and never on Today.
+- Fold with the browser's own `details`, so that it works with a keyboard and a screen reader. Targets stay at least 48 px high.
+- No new colours, no counts that push, no words about missed days.
+- As few new texts as possible, because each one is written by hand in 11 languages.
+
+**In this order, each with before and after pictures and a go-ahead:** Today, a person, Calendar, Ring, Settings and People. Today and a person's page bring most of the gain.
+
+**Done when,** on a 360 × 740 phone in all 11 languages, the main button of each screen can be seen without scrolling, unless an emergency or a missing consent comes first. Someone who has never seen the app can say within 5 seconds what Today asks of them.
+
+**Watch out:** the film shows these screens. If they change, it has to be made again, which costs a few Sarvam calls. The landing page isn't touched.
+
 ## Order
 
 **Before the deadline (29 December):**
@@ -575,7 +638,7 @@ Whatever isn't finished and checked by the end of 27 December stays off for the 
 
 **Added on 26 December:** M21, M22 and M23, put online together.
 
-**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, M20, the apps for Android and iPhone, M27, circles and the week plan, and the smaller M24, M25 and M26.
+**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, M20, the apps for Android and iPhone, M27, circles and the week plan, M28, only my people reach Jumbo, M29, the important thing first, and the smaller M24, M25 and M26.
 
 ## How a real person is reached
 

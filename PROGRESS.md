@@ -4,18 +4,19 @@
 
 **Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
 
-**Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, with M14 outgoing phone calls, M6 contacts, M20 on iPhone, M27 (circles and a week plan), and the smaller M24 (how numbers sound), M25 (a "Miss U" page) and M26 (a memory card).
+**Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, with M14 outgoing phone calls, M6 contacts, M20 on iPhone, M27 (circles and a week plan), M28 (only my people reach Jumbo), M29 (the important thing first), and the smaller M24 (how numbers sound), M25 (a "Miss U" page) and M26 (a memory card).
 
 ## 26 December
-- **Notifications in the user's browser are built, not online yet.** Switched on in Settings, or from a small offer on Today that never comes back after "Not now". They tell the user at once when someone rang, may need help, chatted with Jumbo, or named a better time. Only the name shows, never what was said. No new package, and our own code does the encryption, checked against the example in the standard (RFC 8291).
+- **Notifications in the user's browser are online.** Switched on in Settings, or from a small offer on Today that never comes back after "Not now". They tell the user at once when someone rang, may need help, chatted with Jumbo, or named a better time. Only the name shows, never what was said. No new package, and our own code does the encryption, checked against the example in the standard (RFC 8291).
   - Checked: real notifications through Google to Chrome on a Mac, in five languages, with a throwaway key. The screens fit a 360 px phone in all 11 languages. Not tried: a real Android phone, and an iPhone, where the site must first be added to the Home Screen.
-  - Needed before it works online: the new table, and one new key (`WEB_PUSH_KEY`) for both the API and the worker.
+  - The table is live, and the API and the worker have the same key. No notification has been sent from the live site yet.
   - Bug found on the way, and fixed: after a phone call, a database error while reading earlier notes came before the check for an emergency. That check now comes first.
   - Not built: a "missed call" notice in the Android app for the person being called. It needs a new build of the app, and probably a new package.
-- **Three fixes for the phone line, not online yet.** They came from the first calls by a real person on the list.
-  - Two of three calls were treated as a stranger's. Our server on Vercel took more than 5 seconds to wake up, because it installed the voice worker's packages each time. They are out of it now: 409 MB became 38 MB. The time to wake up still has to be measured online.
+- **Three fixes for the phone line, online.** They came from the first calls by a real person on the list.
+  - Two of three calls were treated as a stranger's. Our server on Vercel took more than 5 seconds to wake up, because it installed the voice worker's packages each time. They are out of it now: 409 MB became 38 MB. Right after the deploy it answered in 0.12 s. A wake-up after a long quiet spell hasn't been measured.
   - Today said nothing about calls from people on the list. It now shows "They rang you" with the notes.
-  - Jumbo talked too much, repeated messages, asked when to call back, and went on after "okay, bye". Its instructions and greeting are much shorter. In text chats at Sarvam it now hangs up after a goodbye, and still answers an emergency with 112 first. Not yet tried in a spoken call.
+  - Jumbo talked too much, repeated messages, asked when to call back, and went on after "okay, bye". Its instructions and greeting are much shorter. In text chats at Sarvam it now hangs up after a goodbye, and still answers an emergency with 112 first. It is version 3 of the agent, now on the number. Not yet tried in a spoken call.
+  - **Open:** a call that Sarvam delivered again hours later held a stop request. It blocks the person from now on, although their consent was recorded after that call. To decide: whether a stop should count from when it was said.
 - The texts in ten Indian languages are in a spreadsheet for fluent speakers to check. It isn't in git.
 - **M10 is online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
 - On the public link, a call that joined (Gujarati), a stop request (Odia) and an emergency (Tamil) all worked.
