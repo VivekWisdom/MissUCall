@@ -10,6 +10,7 @@ import { remember, useWords } from "@/components/screens";
 import { VoiceConsent } from "@/components/voice-consent";
 import { api, explain, loadSound, useLoad } from "@/lib/api";
 import { htmlLang } from "@/lib/languages";
+import { stopHere } from "@/lib/notify";
 import { type Me, openingFor, type Person, type Style } from "@/lib/people";
 import { field, heading, hint, label, quiet, secondary, title } from "@/lib/ui";
 import type { Words } from "@/lib/words";
@@ -184,6 +185,7 @@ export function VoiceScreen() {
         onConfirm={() =>
           send(async () => {
             await api("/api/me", { method: "DELETE" });
+            await stopHere();
             remember("en");
             window.location.reload(); // so that Back can't show pages kept from before
           }, (t) => t.voice.forgetMeFailed)

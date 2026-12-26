@@ -452,6 +452,28 @@ export const en = {
     hidden: "Hidden number",
     remove: "Delete this call",
   },
+  /** Notifications. The last six show on a locked phone, below the person's name. */
+  notify: {
+    title: "Notifications",
+    about: "Hear at once when someone rings you, or may need help. Only their name shows, never what they said.",
+    turnOn: "Turn on notifications",
+    turning: "Turning on… The first time can take a minute.",
+    on: "Notifications are on in this browser.",
+    test: "Send a test",
+    sent: "Sent. It should appear in a moment.",
+    turnOff: "Turn off",
+    blocked: "Your browser blocks our notifications. Allow them in its settings for this site, then come back here.",
+    iphone: "On an iPhone or iPad, tap Share, then “Add to Home Screen”. Open the app from there and turn them on here.",
+    cant: "This browser can’t show notifications. On a phone, try Chrome.",
+    later: "Not now",
+    someone: "A number you haven’t saved",
+    emergency: "They may need help. They were told to call 112.",
+    rang: "They rang you, and Jumbo answered.",
+    chatted: "They chatted with Jumbo. See how it went.",
+    asked: "They were busy, and named a better time.",
+    works: "Notifications work. This is how they look.",
+  },
+
   phoneApp: {
     title: "Make their phone ring",
     about:

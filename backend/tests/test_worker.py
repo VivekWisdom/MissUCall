@@ -429,3 +429,51 @@ def test_the_two_switches_reach_the_voice_and_the_listening(monkeypatch, slower,
     assert made.session.tts._opts.pace == made.pace == (0.85 if slower else 1.0)
     heard = made.session.stt._opts.vad_min_silence_ms
     assert heard == made.waits.end_of_turn_ms == (900 if longer else 500)
+
+
+# --- notifications
+
+
+@pytest.fixture
+def told(monkeypatch):
+    kinds = []
+
+    async def tell(user, note):
+        kinds.append((user.id, note.kind, note.person.id))
+        return True
+
+    monkeypatch.setattr(agent.notify, "tell", tell)
+    return kinds
+
+
+def test_the_user_is_told_of_an_emergency_while_the_call_goes_on(call, told):
+    async def scenario():
+        call.flow.state = State.COMPANION
+        assert call.dispatch(Event.EMERGENCY)
+        await asyncio.wait(call.saves)
+
+    asyncio.run(scenario())
+    assert told == [(1, "emergency", call.person.id)]
+
+
+@pytest.mark.parametrize(
+    ("outcome", "note", "kinds"),
+    [
+        (Outcome.COMPANION, None, ["chatted"]),
+        (Outcome.BUSY, "शाम को", ["asked"]),
+        (Outcome.BUSY, None, []),
+        (Outcome.CONNECTED, None, []),  # the two just talked
+        (Outcome.STOPPED, None, []),  # they asked for no more calls: nothing to act on
+        (Outcome.FAILED, None, []),
+    ],
+)
+def test_the_user_is_told_how_a_call_ended_only_when_it_helps(
+    call, saved, told, recap_writer, monkeypatch, outcome, note, kinds
+):
+    async def no_time(*_):
+        return None
+
+    monkeypatch.setattr(agent.recap, "when_to_call", no_time)
+    call.note = note
+    finish(call, outcome)
+    assert [kind for _, kind, _ in told] == kinds

@@ -46,6 +46,10 @@ const KEPT: [string, string][] = [
     "So far only the maker of this app has such a number. For someone you add, a scrambled form of their number and its last four digits, never the number itself. For each call, when it was, whether it sounded like an emergency, and the same short notes, without a mood. A call from a number you haven’t saved is kept with its last four digits, and deleted after 30 days.",
   ],
   [
+    "If you turn on notifications",
+    "The address that your browser’s maker gives it for notifications, the two keys that lock them, and when you turned them on, for each browser. They go when you turn notifications off there, sign out or delete everything.",
+  ],
+  [
     "One cookie",
     "A random key that opens your space. The database holds only a scrambled form of it. While you sign in, a second one ties the sign-in to your browser. There are no ads and no trackers.",
   ],
@@ -86,7 +90,7 @@ const HANDLERS: [string, string, string][] = [
   ],
   [
     "Google",
-    "If you sign in with it, it knows that you use this app. If someone you call has the phone app on Android, it passes on each ring: your name, the call’s number, its language and when it ends.",
+    "If you sign in with it, it knows that you use this app. If someone you call has the phone app on Android, it passes on each ring: your name, the call’s number, its language and when it ends. If you turn on notifications, the maker of your browser delivers them (Google, Apple, Mozilla or Microsoft). They are locked, so it can’t read them. They hold only a name and what happened, such as “They rang you”.",
     "https://policies.google.com/privacy",
   ],
   [

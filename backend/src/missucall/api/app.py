@@ -30,7 +30,7 @@ from livekit import api
 from pydantic import AfterValidator, BaseModel, Field, ValidationError
 from sarvamai.core.api_error import ApiError
 
-from .. import phone_line, push, sign_in, store
+from .. import notify, phone_line, push, sign_in, store
 from ..config import agent_name, app_name, local_owner, owner_code
 from ..core import (
     availability,
@@ -376,6 +376,7 @@ class Me(BaseModel):
     has_line: bool  # people can ring them on a number that Jumbo answers
     can_translate: bool  # whether the AI may stay on a call to translate
     can_ring_phones: bool  # whether the phone app is ready, so that people can be invited to it
+    notify_key: str | None  # for this user's browsers. None: there are no notifications
 
 
 class Setup(BaseModel):
@@ -1285,6 +1286,51 @@ async def call_is_over(
         tasks.add_task(phone_line.take, call, user, person)
 
 
+# --- notifications in the user's own browsers
+
+
+class ThisBrowser(BaseModel, extra="forbid"):
+    """In the body and never in the address, so that it is in no log."""
+
+    endpoint: Annotated[str, Field(min_length=1, max_length=2000)]
+
+
+class NewBrowser(ThisBrowser):
+    p256dh: Annotated[str, Field(max_length=100)]
+    auth: Annotated[str, Field(max_length=30)]
+
+
+class IsOn(BaseModel):
+    on: bool
+
+
+@app.put("/api/notify", status_code=204)
+async def notify_here(user: MyUser, found: NewBrowser) -> None:
+    if notify.public_key() is None:
+        raise HTTPException(404, "There are no notifications")
+    if not notify.is_service(found.endpoint) or not notify.are_keys(found.p256dh, found.auth):
+        raise HTTPException(422, "That isn't a browser's push address")
+    await store.save_browser(store.Browser(user.id, **found.model_dump()), notify.BROWSERS)
+
+
+@app.post("/api/notify/check")
+async def notified_here(user: MyUser, found: ThisBrowser) -> IsOn:
+    """A browser can still be signed up for a space it had before."""
+    mine = await store.browsers_of(user.id)
+    return IsOn(on=any(each.endpoint == found.endpoint for each in mine))
+
+
+@app.post("/api/notify/stop", status_code=204)
+async def not_here(user: MyUser, found: ThisBrowser) -> None:
+    await store.forget_browser(user.id, found.endpoint)
+
+
+@app.post("/api/notify/test", status_code=204)
+async def try_it_here(user: MyUser, found: ThisBrowser) -> None:
+    if not await notify.tell(user, notify.Note(notify.Kind.TEST), only=found.endpoint):
+        raise HTTPException(502, "It couldn't be sent")
+
+
 @app.get("/api/line/calls")
 async def other_calls(user: MyUser) -> list[OtherCall]:
     """What Jumbo took on the phone: lately from people on the user's list, then from others."""
@@ -1338,6 +1384,7 @@ async def me(user: MyUser) -> Me:
         has_line=has_line(user),
         can_translate=interpreter.ON,
         can_ring_phones=bool(push.services()),
+        notify_key=notify.public_key(),
     )
 
 

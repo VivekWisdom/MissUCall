@@ -8,10 +8,10 @@ import asyncio
 import logging
 import os
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from zoneinfo import ZoneInfo
 
-from . import store
+from . import notify, store
 from .core import decisions, incoming
 from .core.flow import Event, Outcome, State
 from .core.incoming import Finished
@@ -79,17 +79,21 @@ async def _known(person: Person) -> Sequence[str]:
 
 async def take(call: Finished, user: store.User, person: Person | None) -> None:
     """Everything after the call. It is already saved by now, marked as being written."""
+    kind: notify.Kind | None = notify.Kind.RANG  # also when it can't be written
     try:
-        await _write(call, user, person)
+        kind = await _write(call, user, person)
     except (Unchecked, recap.RecapError, store.StoreError) as error:
         logger.error("a phone call has no recap (%s)", type(error).__name__)
         try:
             await (store.recap_failed if person else store.other_failed)(call.id)
         except store.StoreError:
             logger.error("and it couldn't be marked either")
+    if kind:
+        await notify.tell(user, notify.Note(kind, person, str(call.id)))
 
 
-async def _write(call: Finished, user: store.User, person: Person | None) -> None:
+async def _write(call: Finished, user: store.User, person: Person | None) -> notify.Kind | None:
+    """What to tell the user now that it is written, if anything."""
     said = " ".join(text for by_caller, text in call.turns if by_caller)
     talk = recap.Talk(
         user=user.name,
@@ -97,7 +101,6 @@ async def _write(call: Finished, user: store.User, person: Person | None) -> Non
         turns=[recap.Turn(*turn) for turn in call.turns],
         now=call.at.astimezone(ZoneInfo(person.timezone if person else HOME)),
         language=incoming.language_of(said, person.language if person else None),
-        known=await _known(person) if person else (),
         mood=False,
         rang=True,
     )
@@ -107,18 +110,23 @@ async def _write(call: Finished, user: store.User, person: Person | None) -> Non
     if Event.STOP in events and person:
         await store.stop_calls(person.id)
     if Event.EMERGENCY in events:
+        # Before it is saved, so that nothing can hold it up.
+        await notify.tell(user, notify.Note(notify.Kind.EMERGENCY, person, str(call.id)))
         if person:
             await store.finish_call(call.id, Outcome.EMERGENCY, recap="none")
         else:
             await store.finish_other(call.id, (), urgent=True)
-        return
+        return None
     if Event.STOP in events and person:
         await store.finish_call(call.id, Outcome.STOPPED, recap="none")
-        return
+        return None
+    if person:
+        talk = replace(talk, known=await _known(person))
     found = incoming.may_see(await recap.write(sarvam, talk), person)
     if not person:
         await store.finish_other(call.id, found.notes)
-        return
+        return notify.Kind.RANG
     record = store.Call(call.id, call.at, person, user)
     await store.save_notes(record, found)
     await store.save_recap(record, found)
+    return notify.Kind.RANG

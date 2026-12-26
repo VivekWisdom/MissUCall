@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
+import { stopHere } from "@/lib/notify";
 import type { Me } from "@/lib/people";
 import { heading, hint, secondary } from "@/lib/ui";
 import { remembered, useWords } from "./screens";
@@ -53,6 +54,7 @@ export function KeepSpace({ me }: { me: Me }) {
     setBusy(true);
     setFailed(false);
     try {
+      await stopHere(); // whoever uses this browser next must not see who rang
       await api("/api/sign-out", { method: "POST" });
       enter("/");
     } catch {

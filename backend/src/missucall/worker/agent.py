@@ -24,7 +24,7 @@ from livekit.agents import (
 from livekit.agents.utils.audio import audio_frames_from_file
 from livekit.plugins import sarvam
 
-from .. import store
+from .. import notify, store
 from ..config import agent_name
 from ..core import age, companion, interpreter, limits, lines
 from ..core.flow import Event, Flow, Line, Move, Outcome, State
@@ -352,6 +352,8 @@ class Call:
         if move is None or self.left:
             return False
         logger.info("%s -> %s", event, move.state)
+        if event is Event.EMERGENCY:
+            self.tell(notify.Kind.EMERGENCY)  # now, not once the call is over
         if move.state in (State.CONNECTED, State.TRANSLATING) and not self.interpreter:
             self.session.input.set_audio_enabled(False)  # stop listening at this moment
         for timer in self.timers:
@@ -562,6 +564,14 @@ class Call:
     def local_time(self) -> datetime:
         return datetime.now(ZoneInfo(self.person.timezone))
 
+    def tell(self, kind: notify.Kind) -> asyncio.Task[bool]:
+        """A notification for the user, in the background. The worker waits for it at the end."""
+        note = notify.Note(kind, self.person, str(self.record.id))
+        task = asyncio.create_task(notify.tell(self.record.user, note))
+        self.saves.add(task)
+        task.add_done_callback(self.saves.discard)
+        return task
+
     def save(self, write: Callable[[], Awaitable[None]]) -> asyncio.Task[bool]:
         """Save in the background, trying again if the database doesn't answer."""
 
@@ -607,6 +617,11 @@ class Call:
         self.talk.clear()
         if self.saves:
             await asyncio.wait(self.saves)
+        # Last, so that what they open is already there.
+        if outcome is Outcome.COMPANION and chatted:
+            await self.tell(notify.Kind.CHATTED)
+        elif outcome is Outcome.BUSY and self.note:
+            await self.tell(notify.Kind.ASKED)
 
     async def note_what_was_told(self) -> None:
         """So that a later call doesn't tell it again."""

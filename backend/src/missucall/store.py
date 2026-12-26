@@ -3,7 +3,7 @@
 import hmac
 import os
 from collections.abc import Sequence
-from dataclasses import dataclass, fields
+from dataclasses import asdict, dataclass, fields
 from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID, uuid4
 
@@ -942,3 +942,42 @@ async def phones_to_ring(person_id: int, not_since: datetime) -> list[Phone]:
     }
     rows = await _send("PATCH", "app_devices", params=params, json={"rung_at": _now()})
     return [_pick(Phone, row) for row in rows if not row["people"]["stopped_at"]]
+
+
+# --- the user's browsers that asked for notifications
+
+
+@dataclass(frozen=True)
+class Browser:
+    user_id: int
+    endpoint: str
+    p256dh: str
+    auth: str
+
+
+async def browsers_of(user_id: int) -> list[Browser]:
+    """The newest first."""
+    params = {
+        "user_id": f"eq.{user_id}",
+        "select": "user_id,endpoint,p256dh,auth",
+        "order": "created_at.desc,id.desc",
+    }
+    return [_pick(Browser, row) for row in await _send("GET", "browsers", params=params)]
+
+
+async def save_browser(browser: Browser, most: int) -> None:
+    """One that was in another space moves to this one. With too many, the oldest goes."""
+    await _send(
+        "POST",
+        "browsers",
+        prefer="resolution=merge-duplicates",
+        params={"on_conflict": "endpoint"},
+        json=asdict(browser) | {"created_at": _now()},
+    )
+    for old in (await browsers_of(browser.user_id))[most:]:
+        await forget_browser(old.user_id, old.endpoint)
+
+
+async def forget_browser(user_id: int, endpoint: str) -> None:
+    params = {"user_id": f"eq.{user_id}", "endpoint": f"eq.{endpoint}"}
+    await _send("DELETE", "browsers", params=params)

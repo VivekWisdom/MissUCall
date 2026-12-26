@@ -35,7 +35,7 @@ In `.env` and on Vercel, never here: `LINE_USER_ID` (whose line it is), `LINE_HO
 
 ## Not proven yet
 
-- Whether a caller's own number survives call forwarding.
+- Whether a caller's own number survives call forwarding with every operator. It did in the one test, on 26 December.
 - Whether the transcript arrives in the caller's language or only in English.
 - How long after a call the summary appears.
 - Sarvam's model could ignore an instruction. Our check after the call can't undo what was said.

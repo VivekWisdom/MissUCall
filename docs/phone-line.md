@@ -14,7 +14,7 @@ Decided on 26 December 2026. Facts about Sarvam come from its docs, read that da
 - Jumbo never reads out earlier notes, because a caller's number can be faked. No mood is noted.
 - We keep a scrambled form of each number and its last four digits, never the number itself.
 - Forwarding sends every missed call here, strangers too. The operator may charge for it.
-- **Test:** whether the caller's own number survives forwarding. If not, everyone counts as a stranger.
+- The caller's own number survived forwarding in the user's test on 26 December (one phone, one operator). Where it doesn't, everyone counts as a stranger.
 
 ## Number 2: Jumbo rings you back (after the hackathon)
 

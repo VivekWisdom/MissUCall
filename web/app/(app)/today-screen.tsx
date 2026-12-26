@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
 import { GoodToday } from "@/components/good-today";
 import { Loading } from "@/components/loading";
+import { NotificationOffer } from "@/components/notifications";
 import { OtherCalls } from "@/components/other-calls";
 import { useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
@@ -104,6 +105,7 @@ export function TodayScreen() {
         {unfinished}
         <OtherCalls />
         {planned}
+        {data.setup === "done" && <NotificationOffer />}
         <h1 className={title}>{t.caughtUp}</h1>
         {next_up && (
           <p className="text-xl text-muted">{t.nextUp(next_up.name, next_up.in_days)}</p>
@@ -137,6 +139,7 @@ export function TodayScreen() {
       {!urgent && unfinished}
       <OtherCalls />
       {!urgent && planned}
+      {!urgent && data.setup === "done" && <NotificationOffer />}
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
         <h1 className={`${title} ${urgent ? "text-danger" : ""}`}>
           {calling
