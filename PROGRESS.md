@@ -9,7 +9,7 @@
 ## 26 December
 - **Notifications in the user's browser are online.** Switched on in Settings, or from a small offer on Today that never comes back after "Not now". They tell the user at once when someone rang, may need help, chatted with Jumbo, or named a better time. Only the name shows, never what was said. No new package, and our own code does the encryption, checked against the example in the standard (RFC 8291).
   - Checked: real notifications through Google to Chrome on a Mac, in five languages, with a throwaway key. The screens fit a 360 px phone in all 11 languages. Not tried: a real Android phone, and an iPhone, where the site must first be added to the Home Screen.
-  - The table is live, and the API and the worker have the same key. No notification has been sent from the live site yet.
+  - The table is live, and the API and the worker have the same key. The user's test from the live site arrived.
   - Bug found on the way, and fixed: after a phone call, a database error while reading earlier notes came before the check for an emergency. That check now comes first.
   - Not built: a "missed call" notice in the Android app for the person being called. It needs a new build of the app, and probably a new package.
 - **Three fixes for the phone line, online.** They came from the first calls by a real person on the list.
