@@ -1,5 +1,6 @@
 """The database, through Supabase's Data API. Server-side only: it uses the secret key."""
 
+import hmac
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass, fields
@@ -719,3 +720,119 @@ async def keep_choice(person_id: int, language: str, lines_key: str, choice: Cho
             "title": choice.title,
         },
     )
+
+
+# --- the phone app
+
+
+@dataclass(frozen=True)
+class Paired:
+    """Someone who has the app, or a code for it, and the user who gave them the code."""
+
+    person: Person
+    user: User
+
+
+@dataclass(frozen=True)
+class Device(Paired):
+    id: int
+    platform: str
+
+
+@dataclass(frozen=True)
+class Phone:
+    """Where to send a ring."""
+
+    id: int
+    platform: str
+    push_token: str
+
+
+THEIR_PERSON = "people(*,users(*,voices(*)))"
+
+
+async def _by_hash(table: str, column: str, wanted: str, **only_if: str) -> dict | None:
+    params = {column: f"eq.{wanted}", "select": f"*,{THEIR_PERSON}"} | only_if
+    rows = await _send("GET", table, params=params)
+    if not rows or not hmac.compare_digest(rows[0][column].encode(), wanted.encode()):
+        return None
+    return rows[0]
+
+
+def _paired(row: dict) -> dict:
+    return {"person": _pick(Person, row["people"]), "user": _user(row["people"]["users"])}
+
+
+async def save_invite(person_id: int, code_hash: str, ends: datetime) -> None:
+    """Replaces the code they had, so only the newest works."""
+    row = {"person_id": person_id, "code_hash": code_hash, "expires_at": ends.isoformat()}
+    await _send(
+        "POST",
+        "app_invites",
+        prefer="resolution=merge-duplicates",
+        params={"on_conflict": "person_id"},
+        json=row,
+    )
+
+
+async def find_invite(code_hash: str) -> Paired | None:
+    """Only while it can still be used. Looking doesn't use it."""
+    row = await _by_hash("app_invites", "code_hash", code_hash, expires_at=f"gt.{_now()}")
+    return Paired(**_paired(row)) if row else None
+
+
+async def take_invite(code_hash: str) -> bool:
+    """Uses it up. False if another phone was first."""
+    params = {"code_hash": f"eq.{code_hash}", "expires_at": f"gt.{_now()}"}
+    return bool(await _send("DELETE", "app_invites", params=params))
+
+
+async def forget_old_invites() -> None:
+    await _send("DELETE", "app_invites", params={"expires_at": f"lte.{_now()}"})
+
+
+async def pair_device(person_id: int, token_hash: str, platform: str, push_token: str) -> None:
+    """A phone that was paired before moves to this person."""
+    row = {
+        "person_id": person_id,
+        "token_hash": token_hash,
+        "platform": platform,
+        "push_token": push_token,
+        "rung_at": "-infinity",
+    }
+    await _send(
+        "POST",
+        "app_devices",
+        prefer="resolution=merge-duplicates",
+        params={"on_conflict": "push_token"},
+        json=row,
+    )
+
+
+async def find_device(token_hash: str) -> Device | None:
+    row = await _by_hash("app_devices", "token_hash", token_hash)
+    return Device(**_paired(row), id=row["id"], platform=row["platform"]) if row else None
+
+
+async def change_push_token(device_id: int, push_token: str) -> None:
+    """The phone got a new one. A row left from an earlier pairing of this phone goes."""
+    old = {"push_token": f"eq.{push_token}", "id": f"neq.{device_id}"}
+    await _send("DELETE", "app_devices", params=old)
+    params = {"id": f"eq.{device_id}"}
+    await _send("PATCH", "app_devices", params=params, json={"push_token": push_token})
+
+
+async def forget_device(device_id: int) -> None:
+    await _send("DELETE", "app_devices", params={"id": f"eq.{device_id}"})
+
+
+async def phones_to_ring(person_id: int, not_since: datetime) -> list[Phone]:
+    """Their phones, each marked as rung now. Leaves out any that rang after `not_since`, and all
+    of them if the person has just asked us to stop."""
+    params = {
+        "person_id": f"eq.{person_id}",
+        "rung_at": f"lt.{not_since.isoformat()}",
+        "select": "id,platform,push_token,people(stopped_at)",
+    }
+    rows = await _send("PATCH", "app_devices", params=params, json={"rung_at": _now()})
+    return [_pick(Phone, row) for row in rows if not row["people"]["stopped_at"]]

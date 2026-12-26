@@ -30,7 +30,7 @@ from livekit import api
 from pydantic import AfterValidator, BaseModel, Field
 from sarvamai.core.api_error import ApiError
 
-from .. import sign_in, store
+from .. import push, sign_in, store
 from ..config import agent_name, app_name, local_owner, owner_code
 from ..core import (
     availability,
@@ -66,10 +66,12 @@ from ..rooms import (
 from ..sarvam import dictate, translate, voice
 from ..sarvam import letter as reader
 from ..sarvam import month as chooser
+from . import phone
 
 logger = logging.getLogger("missucall.api")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(phone.router)
 
 CAN_JOIN = {State.CHECKING_ME, State.COMPANION, State.SHARING}
 LINK_LASTS = timedelta(hours=1)  # a link is for this ring, not a standing way in
@@ -93,6 +95,7 @@ class NewCall(BaseModel):
     host_key: str
     person: str
     language: Language  # of the call, for the link
+    rings: bool  # their phone has the app, and was sent a ring
 
 
 class Access(BaseModel):
@@ -360,6 +363,7 @@ class Me(BaseModel):
     language: Language
     call_languages: list[Language]  # the ones a person can be called in
     can_translate: bool  # whether the AI may stay on a call to translate
+    can_ring_phones: bool  # whether the phone app is ready, so that people can be invited to it
 
 
 class Setup(BaseModel):
@@ -538,7 +542,11 @@ async def start_call(user: MyUser, ring: Ring | None = None) -> NewCall:
         raise HTTPException(429, reason)
     call_id = await store.new_call(person.id)
     return NewCall(
-        id=call_id, host_key=host_key(call_id), person=person.name, language=person.language
+        id=call_id,
+        host_key=host_key(call_id),
+        person=person.name,
+        language=person.language,
+        rings=await phone.ring(call_id, user, person),
     )
 
 
@@ -755,6 +763,12 @@ async def record_consent(person: MyPerson, _said_yes: Agreed) -> None:
 @app.delete("/api/people/{person_id}/consent", status_code=204)
 async def withdraw_consent(person: MyPerson) -> None:
     await store.withdraw_consent(person.id)
+
+
+@app.post("/api/people/{person_id}/app-invite")
+async def invite_to_app(person: MyPerson) -> phone.InviteCode:
+    """A code for their phone. Making one records nothing: they agree in the app."""
+    return await phone.invite(person)
 
 
 @app.post("/api/people/{person_id}/talked", status_code=204)
@@ -1152,6 +1166,7 @@ async def me(user: MyUser) -> Me:
         language=user.language,
         call_languages=list(OFFERED),
         can_translate=interpreter.ON,
+        can_ring_phones=bool(push.services()),
     )
 
 
@@ -1420,4 +1435,5 @@ async def clean_up(authorization: Annotated[str, Header()] = "") -> dict[str, in
     if not secret or not hmac.compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
         raise HTTPException(403, "Not allowed")
     await store.forget_old_sessions()
+    await store.forget_old_invites()
     return {"deleted": await forget_expired(50)}
