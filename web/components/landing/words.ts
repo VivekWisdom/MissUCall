@@ -2,10 +2,8 @@ import { en } from "@/lib/words/en";
 
 /** What the landing page says. Every promise here is held in code and has a test. */
 
-/** "Hindi, English, Bengali" and so on. */
-export const callLanguages = new Intl.ListFormat("en-GB").format(
-  Object.values(en.callLanguages),
-);
+/** How many languages calls work in. */
+export const LANGUAGES = Object.keys(en.callLanguages).length;
 
 /** Hello, as the elephant says it at the top of the page. */
 export const HELLOS: [lang: string, word: string][] = [
@@ -44,104 +42,81 @@ export const RECAP: [string, string][] = [
   ["Next time", "Ask how the evening walks are going."],
 ];
 
-/** The first three are always in view. */
-export const PROMISES: [string, string][] = [
-  ["It says it’s an AI", "at the start of every call. That line is fixed. No AI writes it or skips it."],
-  [
-    "Once you join, the AI is gone.",
-    "It leaves the call and hears nothing more. It stays only if you asked it to translate, and then it tells you both, keeps nothing, and either of you can send it away.",
-  ],
-  [
-    "Private stays private.",
-    "What they ask to keep between them and the AI is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
-  ],
-  ["Your copied voice says only the opening.", "It never chats."],
-  ["Nobody real is called", "until you’ve noted that they agreed."],
-  ["It calls real people only from 9 AM to 8 PM", "where they live."],
-  ["“Stop calling me” ends all later calls.", "You can’t switch them back on."],
-  [
-    "Under 18, the AI never chats.",
-    "It only connects the two of you, notes no mood, and asks you to check with a parent first.",
-  ],
-  [
-    "Mood comes from words, not tone.",
-    "Adults only, and they can say no to it. When unsure, it says so. It’s never a diagnosis.",
-  ],
+/** A made-up week. The last day is the one that goes well. */
+export const WEEK: [day: string, thought: string][] = [
+  ["Mon", "I’ll call Mammi tonight."],
+  ["Tue", "The meeting ran late."],
+  ["Wed", "She must be asleep by now."],
+  ["Thu", "Tomorrow. Definitely."],
+  ["Fri", "Groceries, dishes, one more email."],
+  ["Sat", "Where did this week go?"],
+  ["Sun", "“Beta! You called!”"],
 ];
 
-export const NOT_YET: [string, string][] = [
-  [
-    "Their phone doesn’t ring by itself, unless they have our app.",
-    "The app is new: we’ve tried it on one Android phone, it isn’t in any store, and there is none for iPhone yet.",
-  ],
-  [
-    "The phone number isn’t open to everyone.",
-    "The AI can answer a real number when you can’t pick up. So far only the maker of this app has one. Sarvam records those calls and keeps them for a day.",
-  ],
-  [
-    "Most of the languages are new.",
-    "No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English. An AI translates the recap notes, so expect mistakes.",
-  ],
-  [
-    "Live translation is new too.",
-    "You hear each sentence a second or two late, and it can get things wrong. Best with headphones.",
-  ],
-  [
-    "It may misread handwriting.",
-    "We’ve tried mostly made-up letters, and few real ones. Compare the text with the photo.",
-  ],
-  ["It’s new.", "It hasn’t been tested with many real people, noisy rooms or strong accents."],
-  [
-    "About one recap in seven has a mistake,",
-    "usually a missed note. That’s from our own tests with made-up chats in Hindi, English and Bengali, so expect more in other languages and with real ones.",
-  ],
-  [
-    "It isn’t a safety service.",
-    "If someone describes an emergency, it tells them to call 112 and ends the call. You see it only if you have the app open.",
-  ],
-  ["It can’t check anyone’s age.", "You choose their age group, and it trusts you."],
-  ["It can’t check whose voice you record.", "You tick a box and say that it’s yours."],
-  [
-    "“Stop calling me” is lost if you delete someone",
-    "and add them again. Deleting removes everything about them, so the app can’t know that it’s the same person.",
-  ],
-  ["A space lasts three days unless you sign in.", "Until then it lives in one browser. Clear its cookies and it’s gone."],
+export type Moment = { when: string; said: string; answer: string; rest: string };
+
+/** The three that matter most. The README has them all. */
+export const PROMISES: Moment[] = [
+  {
+    when: "Mammi picks up",
+    said: "Who is this?",
+    answer: "I’m an AI.",
+    rest: "It says so at the start of every call. That line is fixed, so no AI can rewrite or skip it.",
+  },
+  {
+    when: "A little later",
+    said: "Don’t tell him about my knee.",
+    answer: "Then it won’t.",
+    rest: "What they ask to keep private is left out of your recap and never saved. If it can’t tell, it leaves the note out.",
+  },
+  {
+    when: "You join",
+    said: "Is it still listening?",
+    answer: "No, it has left.",
+    rest: "It stays only if you asked it to translate. Then it tells you both, and keeps nothing.",
+  },
 ];
 
-export const SARVAM: [string, string][] = [
-  ["Instant Voice Cloning", "Speaks the opening in your voice, and nothing else."],
-  [
-    "Saaras v4",
-    "Hears what they say in 11 languages, even when Hindi and English are mixed. Also checks your spoken consent before a voice is copied.",
-  ],
-  [
-    "Prism",
-    "Reads every reply for “stop calling me”, an emergency or “I’m busy”. Checks each note for anything private, and works out the mood.",
-  ],
-  [
-    "Sarvam 105B",
-    "Holds the AI’s side of the chat, then writes the notes for your recap and puts them in your language. Translates between the two of you, if you ask for that.",
-  ],
-  ["Sarvam Translate", "Puts “call me at seven” into your language."],
-  ["Bulbul v4 Flash", "The AI’s voice."],
-  [
-    "Sarvam Dictate",
-    "Writes down a reminder you say aloud, or one thing you want to remember. Nothing is saved until you’ve checked it.",
-  ],
-  [
-    "Document AI",
-    "Reads a letter or a recipe from home that you photograph. You correct the text before it’s saved.",
-  ],
-  [
-    "Voice Agents",
-    "Answers a phone number when you can’t pick up, takes a message, and chats with people on your list. One number so far.",
-  ],
-  [
-    "Cowork (Managed Agents)",
-    "Understands a change to your week plan, such as “Kavya is travelling till Thursday”. It sees labels instead of your group’s names. Our own code makes the plan, and nothing changes until you use it.",
-  ],
-  [
-    "DeepSeek on Token Factory",
-    "An open model, running at Sarvam. Picks the moments for This month from lines you can already see, and gives them a title.",
-  ],
+export const LIMITS: Moment[] = [
+  {
+    when: "Someone is in trouble",
+    said: "I fell, and I can’t get up.",
+    answer: "Call 112 now.",
+    rest: "It says that, and tries to alert you. But it can’t send help. It’s company, not a safety service.",
+  },
+  {
+    when: "You read the recap",
+    said: "Did it get everything?",
+    answer: "Not always.",
+    rest: "In our tests with made-up chats, about one recap in seven had a mistake, usually a missed note.",
+  },
+  {
+    when: "Nani prefers Marathi",
+    said: "Does it speak my language?",
+    answer: `Yes, and ${LANGUAGES - 1} more.`,
+    rest: "So far, fluent speakers have checked the calls only in Hindi and English. Expect slips in the others.",
+  },
+];
+
+/** Where it works today. */
+export const PLACES: [where: string, when: string, how: string][] = [
+  ["Any browser", "Now", "The people you call need no app and no account. They just open your link."],
+  ["Android", "Now, as an early version", "It makes their phone ring like a normal call. It isn’t in the Play Store yet."],
+  ["iPhone", "Very soon", "Until the app is here, call links open in the browser."],
+];
+
+/** Every AI model runs at Sarvam. The last tile is the part that isn't AI. */
+export const TOOLS: [name: string, job: string][] = [
+  ["Instant Voice Cloning", "Says hello in your voice"],
+  ["Saaras v4", `Listens in ${LANGUAGES} languages`],
+  ["Prism", "Checks every reply and note"],
+  ["Sarvam 105B", "Chats, and writes the recap"],
+  ["Bulbul v4 Flash", "The AI’s own voice"],
+  ["Sarvam Translate", "Carries their words into your language"],
+  ["Sarvam Dictate", "Writes down what you say"],
+  ["Document AI", "Reads letters from home"],
+  ["Voice Agents", "Answers a phone number, one so far"],
+  ["Cowork", "Understands changes to your week plan"],
+  ["Token Factory", "Picks the moments of your month"],
+  ["Our own code", "Decides every move in a call"],
 ];

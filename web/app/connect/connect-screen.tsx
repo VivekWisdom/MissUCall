@@ -73,7 +73,7 @@ export function ConnectScreen() {
   const { found, me } = loaded;
   return (
     <>
-      <Wordmark className="h-14 self-start" />
+      <Wordmark className="h-14 self-center" />
       <LanguageChoice withoutSpace={!me} />
       {found?.state === "open" ? (
         <>

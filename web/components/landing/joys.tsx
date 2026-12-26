@@ -1,8 +1,40 @@
+import { Cup } from "./string-phone";
+
 /** What else the app does, as cards: a row to swipe on a phone, side by side on a wide screen. */
 
 const bubble = "rounded-2xl bg-white px-4 py-2 text-xl font-semibold text-[#2b211b]";
 
 const JOYS: { name: string; text: string; colour: string; art: React.ReactNode }[] = [
+  {
+    name: "Ring each other",
+    text: "You both have an account? Then you ring each other directly, with no AI in the call. If nobody answers, it takes a message.",
+    colour: "bg-accent",
+    art: (
+      <span className="flex w-full max-w-60 items-center">
+        <Cup className="w-16 text-[#fdf8f1]" />
+        <span className="h-1.5 flex-1 bg-[#f2b134]" />
+        <Cup flip className="w-16 text-[#e0ab74]" />
+      </span>
+    ),
+  },
+  {
+    name: "Share the calls",
+    text: "Who calls Nani this week? Make a plan for the family, so that the calls don’t all fall on Sunday.",
+    colour: "bg-[#8a5a34]",
+    art: (
+      <span className="flex flex-col gap-1.5 text-lg font-semibold">
+        {[
+          ["Tue", "Kavya"],
+          ["Thu", "Papa"],
+          ["Sun", "You"],
+        ].map(([day, who]) => (
+          <span key={day} className="flex w-44 justify-between rounded-xl bg-white px-4 py-0.5 text-[#2b211b]">
+            {who} <span className="text-muted">{day}</span>
+          </span>
+        ))}
+      </span>
+    ),
+  },
   {
     name: "Letters from home",
     text: "Photograph a letter or a family recipe. The app reads it, you correct it, and the words are kept.",
@@ -19,7 +51,7 @@ const JOYS: { name: string; text: string; colour: string; art: React.ReactNode }
   {
     name: "A calendar you talk to",
     text: "Say “call Papa on Sunday at six”. It fills in the reminder, and you check it before it’s saved.",
-    colour: "bg-accent",
+    colour: "bg-[#1a1310]",
     art: (
       <span className="flex gap-1.5 text-lg font-semibold">
         {["Fr", "Sa", "Su", "Mo"].map((day) => (
@@ -45,12 +77,6 @@ const JOYS: { name: string; text: string; colour: string; art: React.ReactNode }
         <span className={`${bubble} self-end rounded-br-none`}>How are you?</span>
       </span>
     ),
-  },
-  {
-    name: "Your stories, passed on",
-    text: "Write down something funny, and let the AI bring it up in a chat. Only if you say so, and only once.",
-    colour: "bg-[#8a5a34]",
-    art: <span className={`${bubble} max-w-48 rounded-bl-none`}>A goat ate Rohan’s homework!</span>,
   },
   {
     name: "This month",
@@ -80,7 +106,7 @@ export function Joys() {
         // Focusable, so that the row can be scrolled with the keyboard.
         tabIndex={0}
         aria-label="More reasons to talk"
-        className="mx-auto mt-8 flex max-w-6xl snap-x snap-mandatory scroll-px-6 gap-4 md:scroll-px-12 overflow-x-auto px-6 pb-4 focus-visible:outline-4 focus-visible:outline-foreground lg:grid md:px-12 lg:grid-cols-5 lg:gap-3 lg:overflow-visible"
+        className="mx-auto mt-8 flex max-w-6xl snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto md:scroll-px-12 px-6 pb-4 focus-visible:outline-4 focus-visible:outline-foreground lg:grid md:px-12 lg:grid-cols-3 lg:gap-6 lg:overflow-visible"
       >
         {JOYS.map(({ name, text, colour, art }) => (
           <li

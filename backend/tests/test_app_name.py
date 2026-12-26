@@ -61,7 +61,9 @@ def test_every_folder_is_looked_through():
 
 
 def test_name_is_not_hard_coded():
-    assert files_with(app_name()) == []
+    """The film's narrator says it, so its captions do too. After a new name they no longer match
+    `script.py`, and a test in test_interpreter.py fails until the film is made again."""
+    assert files_with(app_name()) == ["web/public/how-it-works.vtt"]
 
 
 @pytest.mark.parametrize("address", ["elefonto.com", "vercel.app"])

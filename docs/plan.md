@@ -616,7 +616,7 @@ Sources: Sarvam on [pricing](https://docs.sarvam.ai/voice-agents/pricing.md), [i
 
 ## M29: the important thing first (merged into M31; built, not online)
 
-Asked for on 26 December. Built for all six screens. The film still shows the old ones.
+Asked for on 26 December. Built for all six screens. The film shows them since 27 December.
 
 **Why.** Each feature added a block to a screen, so the screens grew long and what matters slid down. On a person's page the newest recap now comes after their times, number, app link, mood, kept things and stories.
 

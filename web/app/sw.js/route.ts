@@ -34,6 +34,8 @@ const worker = `function () {
     const { kind, name, language, open, tag } = event.data.json();
     const { lang, someone, says } = TEXTS[language] ?? TEXTS.en;
     const title = kind === "test" ? APP : (name ?? someone);
+    // Browsers keep the script they got when notifications were turned on. This fetches today's texts.
+    event.waitUntil(self.registration.update().catch(() => {}));
     // An open page then shows it at once, instead of the next time it asks.
     if (kind === "direct") {
       event.waitUntil(
