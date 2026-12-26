@@ -5,10 +5,10 @@ import app from "../app.config.json";
 import { ALL_LANGUAGES, htmlLang } from "../web/lib/languages.ts";
 import { wordsFor } from "./src/words.ts";
 
-// The project, the site, the stores and the links `<id>://pair?code=` know the app by its ID, which
+// The project, the stores and the links `<id>://pair?code=` know the app by its ID, which
 // stays when the name changes.
 const slug = app.id;
-const site = process.env.EXPO_PUBLIC_SITE ?? `https://${slug}.vercel.app`;
+const site = process.env.EXPO_PUBLIC_SITE ?? app.site;
 /** Chosen once: neither store lets it change after the first upload. */
 const id = process.env.APP_ID ?? `app.${slug}`;
 // Expo's build servers get it as a private file, because git ignores it.
@@ -34,7 +34,7 @@ const config: ExpoConfig = {
   name: app.name,
   slug,
   scheme: slug,
-  version: "0.2.0",
+  version: "0.3.0",
   orientation: "portrait",
   icon: "../brand/icon-1024.png",
   userInterfaceStyle: "light",
@@ -59,7 +59,7 @@ const config: ExpoConfig = {
   ),
   android: {
     package: id,
-    versionCode: 2, // raise it with every build, or a phone may refuse the update
+    versionCode: 3, // raise it with every build, or a phone may refuse the update
     adaptiveIcon: { foregroundImage: "./assets/android-icon.png", backgroundColor: "#1f6b4f" },
     googleServicesFile: existsSync(firebase) ? firebase : undefined,
     allowBackup: false, // it would copy the token
@@ -84,6 +84,8 @@ const config: ExpoConfig = {
       {
         action: "VIEW",
         autoVerify: true,
+        // Only the main address. Before Android 12 one unproven address spoils the rest, and a link
+        // with an older one opens a page whose button opens the app anyway.
         data: [{ scheme: "https", host: new URL(site).host, path: "/app" }],
         category: ["BROWSABLE", "DEFAULT"],
       },

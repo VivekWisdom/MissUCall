@@ -58,6 +58,8 @@ test("only our own site is heard", () => {
     assert.equal(read(message, url), null, url);
   }
   assert.deepEqual(read(message, SITE), message);
+  // Another address of the same website is another origin, so it is not heard either.
+  assert.equal(read(message, "https://www.example.com/ring"), null);
 });
 
 test("what is told to the page is handed over only on our site", () => {

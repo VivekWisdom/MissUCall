@@ -18,9 +18,17 @@ test("only the shown name follows the product name", () => {
   // Phones, both stores and expo.dev know the app by these. A change would make it another app.
   assert.equal(made.slug, "missucall");
   assert.equal(made.scheme, "missucall");
-  assert.equal(made.extra.site, "https://missucall.vercel.app");
   assert.equal(made.ios.bundleIdentifier, "app.missucall");
   assert.equal(made.android.package, "app.missucall");
+});
+
+test("the app shows the main address, and opens links from no other", () => {
+  const made = config();
+  assert.equal(made.extra.site, app.site);
+  const { host } = new URL(app.site);
+  assert.deepEqual(made.ios.associatedDomains, [`applinks:${host}`]);
+  const data = made.android.intentFilters.flatMap((one: { data: object[] }) => one.data);
+  assert.deepEqual(data, [{ scheme: "https", host, path: "/app" }]);
 });
 
 test("the website opens the app with the same scheme", () => {

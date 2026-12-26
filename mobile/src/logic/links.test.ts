@@ -4,6 +4,7 @@ import { codeIn, signInCode } from "./links.ts";
 
 test("the code is found in both kinds of link, and in a pasted message", () => {
   assert.equal(codeIn("https://example.com/app?code=abc-123"), "abc-123");
+  assert.equal(codeIn("https://older.example.com/app?code=abc-123"), "abc-123"); // sent before a move
   assert.equal(codeIn("anyscheme://pair?code=abc-123"), "abc-123");
   assert.equal(codeIn("Here it is: https://example.com/app?x=1&code=a%2Fb#top Bye"), "a/b");
 });
