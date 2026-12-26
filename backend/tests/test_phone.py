@@ -213,7 +213,7 @@ def test_a_code_dies_with_its_space(client, database, phones):
     code = new_code(client)
     database["user"] = store.User(1, "रोहन", expires_at="2026-12-01T00:00:00+00:00")
     assert client.get("/api/app/invite", params={"code": code}).status_code == 404
-    assert client.get("/api/app/device", headers=mine).status_code == 404
+    assert client.get("/api/app/device", headers=mine).status_code == 401
 
 
 def test_the_practice_person_can_be_invited(client, database, phones):
@@ -279,7 +279,7 @@ def test_an_unknown_phone_does_not_exist(client, phones, sent, method, path):
     response = client.request(
         method, f"/api/app/{path}", headers={"Authorization": sent}, json=body
     )
-    assert response.status_code == 404
+    assert response.status_code == 401
     assert len(phones["devices"]) == 1
 
 

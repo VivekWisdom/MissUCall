@@ -167,7 +167,8 @@ async def my_device(authorization: Annotated[str, Header()] = "") -> store.Devic
         found = await store.find_device(fingerprint(token))
         if found and not found.user.expired:
             return found
-    raise HTTPException(404, "This phone isn't paired")
+    # Not 404: the app forgets its pairing on this answer, and any missing page gives a 404.
+    raise HTTPException(401, "This phone isn't paired")
 
 
 MyDevice = Annotated[store.Device, Depends(my_device)]
