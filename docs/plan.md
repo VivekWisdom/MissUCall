@@ -72,7 +72,7 @@ The clone copies the mood of its recording, and cloning has no emotion setting w
 - **`HOSTED=1`** is set only there. It gives the worker its own agent name, so a worker on a laptop never answers public calls. It also ignores `LOCAL_OWNER`, and deletes each opening in a cloned voice once it is used.
 - **Only `scripts/deploy.sh` deploys**, and only what is committed. Pushing to GitHub doesn't.
 
-## M6: contact sync from a mobile phone (planned)
+## M6: contact sync from a mobile phone (merged into M31)
 
 **Goal:** pick people from the phone's contacts instead of typing them in.
 
@@ -260,7 +260,7 @@ It used to be only "18 or over" or "under 18", and only decided whether mood was
 - **Crossing 18** in an edit clears the person's consent, because what they agreed to has changed.
 - People already saved keep "18 or over" or "Under 18" until the user picks a group.
 
-## M13: try Sarvam Voice Agents (planned)
+## M13: try Sarvam Voice Agents (merged into M32)
 
 Sarvam's own platform for calling agents (Samvaad), with phone numbers. A small trial beside the app, not a replacement.
 
@@ -305,7 +305,7 @@ This suits M15, a line they can call, better than M14.
 - **To answer before building:** can `enable_stitched_audio` be switched off by us, and can a "stop calling me" reach our API during the call? A webhook after each call sends the transcript and the caller's number, which is personal data.
 - **The two rented numbers** renew every 30 days from the same credits as the app. If the credits run short, a number is lost at once. They belong only in `.env`.
 
-## M14: ring their real phone (planned)
+## M14: ring their real phone (merged into M32)
 
 - Needs the phone numbers from M6, a rented number, an identity check and a budget.
 - **Route A, preferred for now:** keep our worker, and connect LiveKit to an Indian provider. This keeps the cloned opening, Prism and no recording. Calls must stay inside India's network.
@@ -314,7 +314,7 @@ This suits M15, a line they can call, better than M14.
 - **Law first.** TRAI's rules of 18 September 2026 cover calls started by software or using an artificial voice. Each entity must tell its phone company beforehand, or the calls count as spam. Whether calls to family are covered isn't clear, so ask the provider before the first call.
 - Consent, stop, calling hours and their own times (M11) apply as they do now.
 
-## M15: a number they can call (being built, on `build/phone-line`)
+## M15: a number they can call (online for the owner, the rest merged into M32)
 
 The current design and the comparison with LiveKit are in [phone-line.md](phone-line.md). Where the points below differ, that file is right.
 
@@ -423,7 +423,7 @@ The user photographs a handwritten letter, a note or a family recipe. It becomes
 
 **Tests:** nothing is saved before Save, a refused paper is not kept, the photo is not kept, and deleting removes the text.
 
-## M20: apps for Android and iPhone (planned)
+## M20: apps for Android and iPhone (Android rings, the rest merged into M31)
 
 Asked for on 26 December. Not before the deadline.
 
@@ -470,19 +470,43 @@ After a real talk, one press makes it weekly, at a time that suits them, with a 
 - **The question:** before a call, one light question from a fixed list, with separate ones for family and friends. The user can guess or skip. After the call: "I got it" or "They surprised me", and the answer can be kept.
 - Nothing about health, money or people who have died. No points, ranks, streaks or guilt.
 
-## M24: check how numbers sound (planned)
+## M24: check how numbers sound (merged into M33)
 
 `scripts/eval_spoken_numbers.py`: in each of the 11 languages, Jumbo's own voice and pace speak 5 made-up sentences with a time, date or amount. Saaras writes them down, `core/numbers.py` compares, and the mismatches are saved to listen to. About 110 short Sarvam requests, so ask first, and never during live calls.
 
-## M25: the "Miss U" page (planned)
+## M25: the "Miss U" page (merged into M31, maybe not needed)
 
 A simple page the other person can keep. One large button opens WhatsApp with a short message in their language and the app's link. They choose who gets it and press send. No login, nothing stored, and no names in the web address.
 
-## M26: a memory card (planned)
+## M26: a memory card (merged into M27)
 
 One line the user picks becomes an image for the phone's share menu, with a preview first. It reminds the user to share only what the other person would be happy with.
 
-## M27: circles, and the week plan (planned)
+## M27: family together: messages in your voice, circles, the week plan (planned)
+
+Three parts. Messages in the user's voice come first, because they need no circle. Then circles with the week plan, as described below. The memory card (M26) goes with them.
+
+### Messages in your own voice
+
+Asked for on 26 December, as part of this milestone. Nothing is built.
+
+1. The user types or speaks a short message to one person, or later to a circle.
+2. If the other person's language is different, the app translates it and shows it back in the user's language too.
+3. The user hears it in their cloned voice and presses **Send**. Changing one word means hearing it again.
+4. It arrives in the app or by a link. A fixed line comes first, in Jumbo's voice: this is a message from the user, spoken by an AI copy of their voice.
+5. They answer by talking. The user reads the answer in their own language. The answer's sound is not kept.
+
+**Rules, each with a test**
+
+- The voice says exactly what was approved, and nothing is sent without that press. Nothing is written or suggested by a model.
+- The fixed line can't be skipped or reworded.
+- Only to people who agreed to calls. A stop blocks messages too. Their quiet hours hold.
+- Only the user's own voice, with the consent that is already needed. Deleting the voice also deletes every message made with it.
+- An answer is checked for a stop and an emergency, like anything said to Jumbo.
+- A daily limit, because each message costs speech.
+
+### Circles and the week plan
+
 
 Asked for on 26 December, then checked against Sarvam's pages and our code. Nothing is built.
 
@@ -545,7 +569,7 @@ Asked for on 26 December, then checked against Sarvam's pages and our code. Noth
 
 Sources: Sarvam's pages on [structured outputs](https://docs.sarvam.ai/managed-agents/features/structured-outputs.md), [sessions](https://docs.sarvam.ai/managed-agents/features/sessions-and-history.md), [end users](https://docs.sarvam.ai/managed-agents/features/end-users.md), [built-in tools](https://docs.sarvam.ai/managed-agents/features/built-in-tools.md), [models](https://docs.sarvam.ai/managed-agents/features/models.md) and [data kept](https://docs.sarvam.ai/api/platform/data-retention.md).
 
-## M28: only my people reach Jumbo (planned)
+## M28: only my people reach Jumbo (merged into M32)
 
 Asked for on 26 December. Nothing is built.
 
@@ -579,7 +603,7 @@ Asked for on 26 December. Nothing is built.
 
 Sources: Sarvam on [pricing](https://docs.sarvam.ai/voice-agents/pricing.md), [incoming calls](https://docs.sarvam.ai/voice-agents/deploy/inbounds.md) and [start-of-call lookups](https://docs.sarvam.ai/voice-agents/build/on-start-on-end-hooks.md), [Jio on forwarding](https://www.jio.com/help/faq/mobile/services/hd-voice/what-is-call-forwarding-service), [Plivo on calls](https://www.plivo.com/docs/voice/api/calls.md), [Android on screening calls](https://developer.android.com/develop/connectivity/telecom/dialer-app/screen-calls).
 
-## M29: the important thing first (planned)
+## M29: the important thing first (merged into M31)
 
 Asked for on 26 December. Nothing is built.
 
@@ -609,7 +633,7 @@ Asked for on 26 December. Nothing is built.
 
 **Watch out:** the film shows these screens. If they change, it has to be made again, which costs a few Sarvam calls. The landing page isn't touched.
 
-**When:** later, as the user decided on 26 December. After M30, and best together with step 1 of M31, because the Android app will show the same screens.
+**When:** with step 1 of M31, because the Android app will show the same screens.
 
 ## M30: someone needs help, first (planned)
 
@@ -688,6 +712,35 @@ Calls cost ₹3.50 for each started minute and ₹0.20 for each 30 seconds on Sa
 
 **Needs:** a yes to the cost, and Sarvam's answer. It doesn't depend on M31.
 
+## M33: trust and quality (planned)
+
+New on 26 December. It gathers what no other milestone covers. Nothing is built.
+
+**What the numbers say.** Counted on 26 December, without samples and without reading anything said. The live data is small and mostly our own tests, so it shows a direction, not a result. The ranges are 95% intervals.
+
+| Measure | Result | Range |
+|---|---|---|
+| Calls from the app in which the two really talked | 4 of 14 | 12 to 55% |
+| Calls from the app that ended in a chat with Jumbo | 8 of 14 | 33 to 79% |
+| Spaces that finished setup | 7 of 11 | 35 to 85% |
+| Prism reads a made-up reply correctly | 96 to 98%, 11 languages | 93 to 99% |
+| Recaps with nothing wrong | 48 to 51 of 57 | 73 to 95% |
+| Harmless news held back beside a secret, eight newest languages | 8 of 32 | 13 to 42% |
+
+So understanding a reply is good, and the recap is the weakest part we measure. The aim is real talks, and most calls so far ended with Jumbo.
+
+**The work, in this order**
+
+1. **A measure of success:** the share of calls in which two people really talked, seen only by the owner, as counts. Every later change is judged by it.
+2. **Alerts when something breaks:** a failed call, recap or notification tells the owner, as a count and a kind of error, never words. Today nobody would know.
+3. **Better recaps:** 95% clean on conversations that were not used for tuning, and test sets for the eight languages that have none. If a recap breaks off, try once more.
+4. **A stop always counts:** in one sentence with an emergency (lost today on calls from the app), and after a person is deleted and added again. That needs their number.
+5. **Fluent speakers** check the calls and screens, language by language. None has, except for calls in Hindi and English.
+6. **Real voices:** older people, noise, speakerphone, strong accents. With people who agreed, and nothing kept. So far everything was measured with made-up voices in quiet.
+7. **How numbers sound** (M24).
+
+**Costs Sarvam credits:** steps 3, 6 and 7. Ask before each.
+
 ## Order
 
 **Before the deadline (29 December):**
@@ -718,9 +771,39 @@ Whatever isn't finished and checked by the end of 27 December stays off for the 
 
 **Added on 26 December:** M21, M22 and M23, put online together.
 
-**From the user's comments on 26 December, in this order:** M30, someone needs help, as far as it can be finished and checked by the end of 27 December. Then M31, one app, both ways, starting with sign-up and all the screens on Android, together with M29, decluttering. Then M32, a phone number for everyone, once Sarvam's recordings are settled.
+**All open work, merged on 26 December into five milestones.** The order goes by impact and by what depends on what, not by date.
 
-**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, M20, the apps for Android and iPhone, M27, circles and the week plan, M28, only my people reach Jumbo, and the smaller M24, M25 and M26.
+| Order | Milestone | Also holds |
+|---|---|---|
+| 1 | **M30** Someone needs help, first | |
+| 2 | **M33** Trust and quality | M24 |
+| 3 | **M31** One app, both ways | M29 decluttering, M6 contacts, the rest of M20, M25 |
+| 4 | **M27** Family together | Messages in the user's voice, circles, the week plan, M26 |
+| 5 | **M32** The phone line for everyone | The rest of M15, M28, M13, M14 |
+
+M33 can run beside the others. The iPhone app comes last in M31, and ringing ordinary phones last in M32.
+
+**How the parts were ranked.** Each got 1 to 5 for new things people can do, for quality and safety, and for how many users it helps. The scores are a judgment, not a measurement. Impact is the mean of the first two, times the third. To see how much the scores matter, the ranking was repeated 20,000 times, each score moved by up to 1 and the weights between 30 and 70%.
+
+| Part | Milestone | Impact, of 100 | Effort, 1 to 5 | Place in 8 of 10 runs |
+|---|---|---|---|---|
+| The Android app with every screen, sign-up, decluttered | M31 | 90 | 4 | 1 to 3 |
+| Two accounts connect and ring each other | M31 | 90 | 5 | 1 to 3 |
+| Help first | M30 | 64 | 2 | 2 to 7 |
+| Checks with fluent speakers and real voices | M33 | 60 | 2 | 3 to 8 |
+| Own calling hours | M31 | 60 | 2 | 3 to 8 |
+| Messages in the user's own voice | M27 | 56 | 3 | 3 to 9 |
+| Better recaps | M33 | 50 | 2 | 4 to 10 |
+| Error alerts and a success measure | M33 | 50 | 2 | 4 to 10 |
+| A phone number for everyone | M32 | 42 | 4 | 5 to 12 |
+| Invites from contacts | M31 | 40 | 2 | 6 to 12 |
+| Circles and the week plan | M27 | 36 | 4 | 7 to 13 |
+| The iPhone app | M31 | 28 | 4 | 10 to 14 |
+| Jumbo rings ordinary phones | M32 | 24 | 5 | 11 to 15 |
+| Only my people reach Jumbo | M32 | 20 | 2 | 12 to 15 |
+| Memory card, "Miss U" page | M27, M31 | 18 | 1 | 12 to 15 |
+
+Only the first two places are clear. Places 3 to 8 are too close to call.
 
 ## How a real person is reached
 
@@ -736,7 +819,7 @@ Today the user sends the call link themselves, and the person opens it in a brow
 
 Only with a go-ahead, in this order:
 
-1. **Family messages:** the user approves a message, it plays in their cloned voice, and the person replies by talking.
+1. Family messages are now part of M27.
 2. Sarvam Translate is now M16.
 
 ## Folders

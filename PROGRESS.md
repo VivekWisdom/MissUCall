@@ -4,7 +4,7 @@
 
 **Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
 
-**Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, with M14 outgoing phone calls, M6 contacts, M20 on iPhone, M27 (circles and a week plan), M28 (only my people reach Jumbo), M29 (the important thing first), and the smaller M24 (how numbers sound), M25 (a "Miss U" page) and M26 (a memory card).
+**Later** (see "Order" in `docs/plan.md`): five milestones hold all open work. M30, someone needs help, first. M33, trust and quality. M31, one app, both ways. M27, family together. M32, the phone line for everyone.
 
 ## 26 December
 - **Notifications in the user's browser are online.** Switched on in Settings, or from a small offer on Today that never comes back after "Not now". They tell the user at once when someone rang, may need help, chatted with Jumbo, or named a better time. Only the name shows, never what was said. No new package, and our own code does the encryption, checked against the example in the standard (RFC 8291).
@@ -121,15 +121,15 @@
 - Jumbo sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
 - Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
 - If the call breaks off while the recap is being written, there is no second try.
-- An emergency shows on `/ring` and on Today. If neither is open, nobody is alerted.
-- There is no login. A space belongs to one browser's cookie, so clearing cookies loses it. The owner gets in with a private code.
+- An emergency shows on `/ring` and on Today, and as a notification if the user switched those on. Otherwise nobody is alerted. From the phone number, the alert comes only after the call.
+- Without signing in, a space belongs to one browser's cookie, so clearing cookies loses it.
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
 - The daily clean-up works when called, but hasn't been seen running on its schedule yet.
 - A real person's phone doesn't ring. The user has to send them the call link, which works for an hour, and keep the page open to join.
 - No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English.
-- A story such as "I told him not to keep phoning" is sometimes taken for "stop calling me", mostly in Bengali and the newest languages. That blocks later calls.
+- A story such as "I told him not to keep phoning" is sometimes taken for "stop calling me", mostly in Bengali and the newest languages. On our own calls that blocks later calls. On the phone line it only pauses them.
 - Jumbo's memory and scope, and the recaps, have their own test sets only in Hindi, English and Bengali. In the other eight they were checked by live calls alone.
-- "Stop calling me" and an emergency in one sentence counts as an emergency only. The stop isn't stored.
+- "Stop calling me" and an emergency in one sentence counts as an emergency only on calls from the app. The stop isn't stored.
 - Deleting a real person and adding them again also clears their "stop calling me". Nothing identifies them until there is a phone number (planned in M6).
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.
 - Sarvam limits requests per minute. Several calls at once can slow the checks down.
