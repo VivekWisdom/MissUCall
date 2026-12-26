@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7 to M12 and M16 to M19 are online at https://missucall.vercel.app, 26 December 2026. M21 to M23 are built but not online yet. M6, M13 to M15, M20 and M24 to M26 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12, M16 to M19 and M21 to M23 are online at https://missucall.vercel.app, 26 December 2026. M6, M13 to M15, M20 and M24 to M26 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
