@@ -314,7 +314,9 @@ This suits M15, a line they can call, better than M14.
 - **Law first.** TRAI's rules of 18 September 2026 cover calls started by software or using an artificial voice. Each entity must tell its phone company beforehand, or the calls count as spam. Whether calls to family are covered isn't clear, so ask the provider before the first call.
 - Consent, stop, calling hours and their own times (M11) apply as they do now.
 
-## M15: a number they can call (planned)
+## M15: a number they can call (being built, on `build/phone-line`)
+
+The current design and the comparison with LiveKit are in [phone-line.md](phone-line.md). Where the points below differ, that file is right.
 
 - They dial one number from any phone and Jumbo answers. This suits older relatives, who then need no link.
 - The app knows them by their number (M6). An unknown caller hears that it's an AI, and nothing about the user.

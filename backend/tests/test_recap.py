@@ -231,3 +231,22 @@ def test_old_news_is_not_reported_as_new():
 def test_an_update_to_old_news_is_kept():
     assert not recap.is_old("Knee is fine now.", KNOWN, {"noul": 0.1})
     assert not recap.is_old("Knee is fine now.", KNOWN, None)
+
+
+@pytest.mark.parametrize(
+    ("said", "expected"),
+    [({"days_from_now": None, "hour": None}, NOW), ({"days_from_now": 1, "hour": 18}, None)],
+)
+def test_after_they_rang_call_back_today_unless_they_gave_a_time(monkeypatch, said, expected):
+    async def notes(_sarvam, _talk):
+        return {"notes": [], "private_subjects": [], "call_back": said}
+
+    async def no_answers(*_):
+        return None
+
+    monkeypatch.setattr(writer, "_notes", notes)
+    monkeypatch.setattr(writer.prism, "ask_safely", no_answers)
+    turns = [writer.Turn(True, "एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह")]
+    talk = writer.Talk("रोहन", "मम्मी", turns, NOW, Language.HINDI, mood=False, rang=True)
+    found = asyncio.run(writer.write(None, talk))
+    assert found.suggested_at == (expected or NOW.replace(day=26, hour=18, minute=0))

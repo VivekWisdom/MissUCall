@@ -12,3 +12,6 @@ def nothing_real(monkeypatch):
     for key in ("APNS_KEY", "APNS_KEY_ID", "APPLE_TEAM_ID", "APPLE_BUNDLE_ID", "APNS_SANDBOX"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.delenv("FCM_SERVICE_ACCOUNT", raising=False)
+    # The phone line is on only in tests that set it up, also on a computer whose `.env` has it.
+    for key in ("LINE_USER_ID", "LINE_HOOK_SECRET", "LINE_WEBHOOK_SECRET", "PHONE_KEY_SECRET"):
+        monkeypatch.setenv(key, "")

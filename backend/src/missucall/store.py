@@ -14,7 +14,7 @@ from .core import limits, samples
 from .core.companion import Memory
 from .core.month import LASTS, Choice
 from .core.openings import Style, Voice
-from .core.recap import Kind, Mood, Recap
+from .core.recap import Kind, Mood, Note, Recap
 from .core.reminders import Reminder, Repeat
 from .core.rules import Person
 from .core.setup import SetupStep
@@ -23,6 +23,7 @@ from .core.today import PastCall
 MEMORIES_KEPT_IN_MIND = 30
 KEPT_FOR_JUMBO = 20  # the newest ones the user lets Jumbo bring up
 RECENT_CALLS = 10
+OTHERS_KEPT = timedelta(days=30)  # calls from people who aren't on the user's list
 
 
 class StoreError(Exception):
@@ -141,6 +142,12 @@ async def find_user(user_key: str) -> User | None:
         users = await _send("GET", "users", params=params)
     user = _user(users[0]) if users else None
     return None if user and user.expired else user
+
+
+async def find_user_by_id(user_id: int) -> User | None:
+    params = {"id": f"eq.{user_id}", "select": USER_COLUMNS}
+    users = await _send("GET", "users", params=params)
+    return _user(users[0]) if users else None
 
 
 async def find_signed_in(auth_user_id: UUID) -> User | None:
@@ -341,6 +348,12 @@ async def find_person(user_id: int, person_id: int) -> Person | None:
     return _pick(Person, rows[0]) if rows else None
 
 
+async def find_by_phone(user_id: int, phone_key: str) -> Person | None:
+    params = {"user_id": f"eq.{user_id}", "phone_key": f"eq.{phone_key}"}
+    rows = await _send("GET", "people", params=params)
+    return _pick(Person, rows[0]) if rows else None
+
+
 async def latest_calls(person_id: int) -> list[PastCall]:
     """Newest first."""
     params = {
@@ -427,6 +440,78 @@ async def new_call(person_id: int) -> UUID:
     return UUID((await _send("POST", "calls", json={"person_id": person_id}))[0]["id"])
 
 
+async def _add_once(table: str, **values) -> bool:
+    """False if it is there already."""
+    return bool(
+        await _send(
+            "POST",
+            table,
+            prefer="resolution=ignore-duplicates",
+            params={"on_conflict": "id"},
+            json=values,
+        )
+    )
+
+
+async def they_rang(call_id: UUID, person_id: int, at: datetime) -> bool:
+    """A call that Voice Agents answered. False if we were told about it before."""
+    return await _add_once(
+        "calls",
+        id=str(call_id),
+        person_id=person_id,
+        created_at=at.isoformat(),
+        ended_at=_now(),
+        outcome="companion",
+        recap="writing",
+        incoming=True,
+    )
+
+
+async def someone_rang(call_id: UUID, user_id: int, at: datetime, phone_ending: str) -> bool:
+    """The same, from a number that isn't on the user's list."""
+    return await _add_once(
+        "other_calls",
+        id=str(call_id),
+        user_id=user_id,
+        created_at=at.isoformat(),
+        phone_ending=phone_ending,
+    )
+
+
+async def _set_other(call_id: UUID, **values) -> None:
+    await _send("PATCH", "other_calls", params={"id": f"eq.{call_id}"}, json=values)
+
+
+async def finish_other(call_id: UUID, notes: Sequence[Note], *, urgent: bool = False) -> None:
+    texts = [note.text for note in notes if note.kind is not Kind.AVOID]
+    await _set_other(call_id, recap="ready" if texts else "none", notes=texts, urgent=urgent)
+
+
+async def other_failed(call_id: UUID) -> None:
+    await _set_other(call_id, recap="failed")
+
+
+async def other_calls_of(user_id: int) -> list[dict]:
+    """Newest first."""
+    params = {
+        "user_id": f"eq.{user_id}",
+        "select": "id,created_at,phone_ending,urgent,recap,notes",
+        "order": "created_at.desc",
+        "limit": RECENT_CALLS,
+    }
+    return await _send("GET", "other_calls", params=params)
+
+
+async def forget_other(user_id: int, call_id: UUID) -> None:
+    params = {"id": f"eq.{call_id}", "user_id": f"eq.{user_id}"}
+    await _send("DELETE", "other_calls", params=params)
+
+
+async def forget_old_others() -> None:
+    before = datetime.now(UTC) - OTHERS_KEPT
+    await _send("DELETE", "other_calls", params={"created_at": f"lt.{before.isoformat()}"})
+
+
 async def find_call(call_id: UUID) -> Call | None:
     params = {"id": f"eq.{call_id}", "select": "id,created_at,answers,people(*,users(*,voices(*)))"}
     rows = await _send("GET", "calls", params=params)
@@ -489,7 +574,7 @@ async def recap_failed(call_id: UUID) -> None:
 
 RECAP_COLUMNS = (
     "id,outcome,recap,mood,mood_reason,question,suggested_at,person_id,created_at,is_sample,"
-    "translations,memories(kind,text)"
+    "incoming,translations,memories(kind,text)"
 )
 VISIBLE_NOTES = {"memories.kind": f"neq.{Kind.AVOID}", "memories.order": "id"}
 

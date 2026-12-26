@@ -35,6 +35,7 @@ class Person:
     last_talked_at: str | None
     snoozed_until: str | None
     created_at: str
+    phone_ending: str | None = None  # the last four digits; the number itself is never kept
     translate_calls: bool = False  # the AI stays and translates; see core/interpreter.py
 
     @property
