@@ -86,20 +86,20 @@ INTERRUPTIBLE = {
     Line.ASK_SHARE_AGAIN,
 }
 
-# No call starts without these: the disclosure, whatever may follow it at once, and the lines for a
-# stop, an emergency, a fault and a goodbye.
+# No call starts without these: the disclosure, and the lines for a stop, an emergency, a fault and a
+# goodbye. Each one more makes them wait longer after they answer.
 SPOKEN_FIRST = (
     Line.OPENING,
     Line.STOP_CONFIRMED,
     Line.EMERGENCY,
     Line.TECHNICAL,
     Line.GOODBYE,
+)
+# Made next, in the six seconds or so that the opening plays. Then all the others.
+SPOKEN_NEXT = (
     Line.HOLD,
     Line.ASK_AGAIN,
     Line.WHO_I_AM,
-)
-# Made next, while the opening plays. Then all the others.
-SPOKEN_NEXT = (
     Line.ASK_TIME,
     Line.WRONG_PERSON,
     Line.ANOTHER_TIME,

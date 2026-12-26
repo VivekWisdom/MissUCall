@@ -54,6 +54,8 @@ Each rule needs an automated test.
 - LiveKit sessions must start with `record=False`, and interruptions must stay in `vad` mode. The defaults upload recordings and use a non-Sarvam model.
 - `core/flow.py` decides every move in a call. Models only supply answers. Thresholds live in `core/decisions.py`; after changing a question or threshold, rerun the Prism score in every language it touches.
 - Put a yes/no question's full definition in `instructions`. Prism ignored `criteria` for them when tested.
+- `worker/clips.py` makes the fixed lines, at most `AT_ONCE` (3) requests at a time in each call: LiveKit gives every call its own process. `SPOKEN_FIRST` (the opening, stop, emergency, technical, goodbye) must be ready before the AI joins, or there is no call and both screens say so. Adding to it makes a first call start later. The rest are made while the opening plays, and again when needed. If one still fails, the AI apologises and hangs up, never leaves silence. Nothing is translated until every translating line is ready.
+- Before the AI joins, `ctx.room` has no name. Use `ctx.job.room.name`.
 - Keep `discard_audio_if_uninterruptible=False` and `aec_warmup_duration=None`. The defaults mute the caller, so a stop request or an emergency would be lost.
 - The companion is company, not an assistant: no recipes, how-tos or suggestions. The user asked to keep it that way. It never asks again what they have already said, or about someone they don't know.
 - Turn-taking: it talks through "हाँ" and "अच्छा", stops for real interruptions, and waits when they pause mid-sentence.

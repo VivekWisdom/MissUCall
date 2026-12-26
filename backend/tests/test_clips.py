@@ -135,7 +135,7 @@ def heard_by(call: agent.Call) -> list[Line]:
 
 
 def test_the_first_lines_hold_the_disclosure_and_every_safety_line():
-    assert set(agent.SPOKEN_FIRST) >= SAFETY
+    assert set(agent.SPOKEN_FIRST) == SAFETY  # any more would make a first call start later
     assert agent.SPOKEN_FIRST[0] is Line.OPENING
 
 
@@ -152,6 +152,19 @@ def test_a_first_call_makes_every_line_three_at_a_time(sarvam, language):
     assert set(call.clips.ready) == {Line.OPENING, *lines.companion_lines("रोहन", language)}
     assert sarvam.most == clips.AT_ONCE == 3
     assert call.clips.new == len(set(sarvam.asked)) == len(sarvam.asked)
+
+
+def test_the_answers_to_the_opening_are_made_next(sarvam):
+    async def scenario():
+        call = make_call()
+        await call.prepare_lines()
+        await asyncio.gather(*call.clips._background)
+        return call
+
+    call = asyncio.run(scenario())
+    after_the_first = sarvam.asked[len(agent.SPOKEN_FIRST) :]
+    follow = (Line.HOLD, Line.ASK_AGAIN, Line.WHO_I_AM, Line.ASK_TIME, Line.WRONG_PERSON)
+    assert after_the_first[: len(follow)] == [said(call, line) for line in follow]
 
 
 def test_the_next_call_asks_for_nothing(sarvam):
