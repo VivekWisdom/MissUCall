@@ -19,7 +19,6 @@
   - Not proven: the migration hasn't run on a database, and no alert has reached a real browser.
   - No recap or spoken number was scored, because that costs credits. `scripts/eval_spoken_numbers.py` ran only with pretend answers.
   - No fluent speaker has read the new texts or the made-up conversations.
-  - A stop and an emergency in one sentence on the phone line still loses the stop: `phone_line._said` reads one event for each turn.
 - **M31, the server and web part (built, not online).** Two accounts connect and ring each other, with own hours, and the user's own phones ring for a call or for help. Tested only on a made-up database and with made-up answers from the API.
   - Not proven: the migration has never run on Postgres, and no call between two accounts has gone through LiveKit.
   - Not proven: Jumbo's message mode has not been heard or scored in any language, nor has "stop" or an emergency in it.
@@ -140,6 +139,7 @@
 - Jumbo sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
 - Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
 - An emergency shows on `/ring` and on Today, and as a notification if the user switched those on. Otherwise nobody is alerted. From the phone number, the alert comes only after the call.
+- The shared phone number, "Only my people" and Jumbo ringing ordinary phones (M32) are built but switched off, and not on the agent at Sarvam. Nothing about them was tried on a real call or a real database. Not known: whether the greeting reads its sentence from a variable well, whether the caller's choice arrives as a digit, and whether India's rules cover calls to one's own family.
 - Without signing in, a space belongs to one browser's cookie, so clearing cookies loses it.
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
 - The daily clean-up works when called, but hasn't been seen running on its schedule yet.

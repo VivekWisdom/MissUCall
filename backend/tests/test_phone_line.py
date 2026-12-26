@@ -279,6 +279,16 @@ def test_every_turn_of_theirs_is_checked(monkeypatch):
     assert len(asked) == 2
 
 
+def test_a_stop_in_the_same_breath_as_an_emergency_is_not_lost(monkeypatch):
+    async def ask_safely(_seconds, _sarvam, _questions, _state):
+        return {"stop": {"noul": 0.9}, "emergency": {"noul": 0.9}}
+
+    monkeypatch.setattr(phone_line.prism, "ask_safely", ask_safely)
+    turns = [writer.Turn(True, "मैं गिर गई हूँ, और अब फ़ोन मत करना")]
+    talk = writer.Talk("रोहन", "मम्मी", turns, datetime.now(UTC), Language.HINDI)
+    assert asyncio.run(phone_line._said(None, talk)) == {Event.STOP, Event.EMERGENCY}
+
+
 @pytest.mark.parametrize(
     ("text", "usual", "expected"),
     [
@@ -292,8 +302,10 @@ def test_the_language_comes_from_the_alphabet(text, usual, expected):
     assert incoming.language_of(text, usual) is expected
 
 
-def test_modes_are_the_two_the_agent_knows():
-    assert set(Mode) == {"chat", "message"}
+def test_the_agent_online_gets_only_the_two_modes_it_knows():
+    """The others need the newer agent, so `answer` gives them only with LINE_CLOSES."""
+    assert set(Mode) == {"chat", "message", "choose", "closed", "full"}
+    assert {incoming.mode_for(who) for who in (None, person())} == {"chat", "message"}
 
 
 # --- their number

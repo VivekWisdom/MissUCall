@@ -577,7 +577,7 @@ Sources: Sarvam's pages on [structured outputs](https://docs.sarvam.ai/managed-a
 
 ## M28: only my people reach Jumbo (merged into M32)
 
-Asked for on 26 December. Nothing is built.
+Asked for on 26 December. Step 2 is built in M32, switched off.
 
 **Why.** The user may get 100 calls a day. With forwarding on, every one they miss goes to Jumbo. Only family and others saved in the app should.
 
@@ -700,7 +700,12 @@ Jumbo opening the call in the user's cloned voice stays, for relatives who have 
 
 **To decide:** from what age someone may have their own account. Suggested: 18 for now. Younger people are still reached as today.
 
-## M32: a phone number for everyone (planned)
+## M32: a phone number for everyone (built, switched off, not online)
+
+**Built on 26 December, on our server and the screens.** The agent at Sarvam doesn't have it, and no call was made. All of it is off without its own settings. Setup: [shared-line.md](../voice-agents/shared-line.md) and [ring-out.md](../voice-agents/ring-out.md).
+
+- One shared number, "Only my people" (M28, step 2) and Jumbo ringing an ordinary phone on a press (M14, route B).
+- Not built: a number for each user, M28's steps 3 and 4, and forwarding a call to the user.
 
 Asked for on 26 December: every new user gets the same as the owner has. What it costs them is decided later, with a paid plan.
 

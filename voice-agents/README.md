@@ -57,6 +57,11 @@ Set through Sarvam's MCP server, all but these three, which need Sarvam's consol
 
 If Sarvam's assistant writes the tool instead, check the body afterwards: an extra field would send Sarvam's side more than it needs.
 
+## Not on the live agent yet, and switched off
+
+- [shared-line.md](shared-line.md): "Only my people", and one number for everyone.
+- [ring-out.md](ring-out.md): Jumbo rings an ordinary phone when the user presses for it.
+
 ## Settings of our server
 
 In `.env` and on Vercel, never here: `LINE_USER_ID` (whose line it is), `LINE_HOOK_SECRET` (the agent's bearer token), `LINE_WEBHOOK_SECRET` (shown once by Sarvam when the webhook is saved) and `PHONE_KEY_SECRET` (turns numbers into keys; changing it forgets every saved number). Each secret needs at least 24 characters.
