@@ -328,6 +328,28 @@ def test_the_greeting_says_first_that_it_is_an_ai_and_then_that_it_records():
     assert 0 < english.index("an AI") < english.index("{{user_name}}") < english.index("recorded")
 
 
-@pytest.mark.parametrize("rule", ["you are an AI", "call 112", "medical, legal or financial"])
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "it is Jumbo, an AI",
+        "call 112 right now",
+        "will not call them again",
+        "Health, legal and money questions: say that an AI cannot advise",
+        "Nothing is known about the user",
+        "whether something should stay private",
+    ],
+)
 def test_the_agent_has_the_safety_rules(rule):
-    assert rule in (ROOT / "voice-agents/instructions.md").read_text(encoding="utf-8")
+    assert rule in instructions()
+
+
+def instructions() -> str:
+    text = (ROOT / "voice-agents/instructions.md").read_text(encoding="utf-8")
+    return text.split("\n---\n")[1].strip()
+
+
+@pytest.mark.parametrize("starts", ["- Emergency", "- If the user asks not to be called"])
+def test_the_agent_never_hangs_up_in_the_reply_they_must_hear(starts):
+    (rule,) = [line for line in instructions().splitlines() if line.startswith(starts)]
+    assert "the very next reply says" in rule
+    assert "That reply never calls end_interaction" in rule
