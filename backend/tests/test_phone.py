@@ -8,9 +8,9 @@ from uuid import uuid4
 
 import pytest
 
-from missucall import push, store
-from missucall.api import phone
-from missucall.core import limits
+from elefonto import push, store
+from elefonto.api import phone
+from elefonto.core import limits
 
 from .test_api import client, database  # noqa: F401
 from .test_rules import NOON, person
@@ -315,7 +315,7 @@ def call(client, **body):
 @pytest.fixture
 def paired(client, database, phones, monkeypatch, noon):
     """A phone that may ring, with every clock at noon."""
-    from missucall.api import app as module
+    from elefonto.api import app as module
 
     monkeypatch.setattr(module, "datetime", phone.datetime)
     pair(client)

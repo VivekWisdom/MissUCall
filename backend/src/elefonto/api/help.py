@@ -23,7 +23,7 @@ from ..rooms import HOST, RELATIVE, room_name
 from ..stores import help as alerts
 from ..stores import line as lines
 
-logger = logging.getLogger("missucall.help")
+logger = logging.getLogger("elefonto.help")
 router = APIRouter()
 
 

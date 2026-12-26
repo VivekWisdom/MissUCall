@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from missucall.core import names, week
-from missucall.core.language import Language
-from missucall.sarvam import planner
+from elefonto.core import names, week
+from elefonto.core.language import Language
+from elefonto.sarvam import planner
 
 SCRIPT = Path(__file__).parent.parent.parent / "scripts/plan_agent.py"
 spec = importlib.util.spec_from_file_location("plan_agent", SCRIPT)

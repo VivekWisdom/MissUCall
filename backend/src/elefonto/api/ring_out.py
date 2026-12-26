@@ -23,7 +23,7 @@ from ..sarvam import ring_out
 from ..stores import ring_out as rings
 from .help import MyUser
 
-logger = logging.getLogger("missucall.ring_out")
+logger = logging.getLogger("elefonto.ring_out")
 router = APIRouter()
 
 COUNTRY = "+91"  # calls stay inside India's network

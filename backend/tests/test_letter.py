@@ -5,12 +5,12 @@ from types import SimpleNamespace as Made
 
 import pytest
 
-from missucall import store
-from missucall.core import letter, limits, month
-from missucall.core.language import Language
-from missucall.core.letter import Problem, Refused
-from missucall.sarvam import letter as reader
-from missucall.sarvam import prism
+from elefonto import store
+from elefonto.core import letter, limits, month
+from elefonto.core.language import Language
+from elefonto.core.letter import Problem, Refused
+from elefonto.sarvam import letter as reader
+from elefonto.sarvam import prism
 
 from .test_api import client, database  # noqa: F401
 
@@ -191,7 +191,7 @@ def test_jumbo_gets_only_what_the_user_allowed(monkeypatch):
     """The call asks for the approved words and nothing else that was kept."""
     from pathlib import Path
 
-    import missucall
+    import elefonto
 
     sent = []
 
@@ -207,7 +207,7 @@ def test_jumbo_gets_only_what_the_user_allowed(monkeypatch):
     assert params["told_at"] == "is.null"  # and never the same thing twice
     assert params["person_id"] == "eq.4"
 
-    root = Path(missucall.__file__).parent
+    root = Path(elefonto.__file__).parent
     files = [*(root / "worker").glob("*.py"), root / "core" / "companion.py"]
     assert files and not any("moments_of" in file.read_text() for file in files)
 

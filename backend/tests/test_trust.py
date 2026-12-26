@@ -9,17 +9,17 @@ import aiohttp
 import pytest
 from livekit import api as livekit
 
-from missucall import faults, notify, store
-from missucall.api import app as module
-from missucall.core import decisions, incoming, success
-from missucall.core.flow import Event, Outcome, State
-from missucall.core.language import Language
-from missucall.core.recap import Recap
-from missucall.faults import Fault
-from missucall.sarvam import prism
-from missucall.sarvam import recap as writer
-from missucall.stores import trust
-from missucall.worker import agent
+from elefonto import faults, notify, store
+from elefonto.api import app as module
+from elefonto.core import decisions, incoming, success
+from elefonto.core.flow import Event, Outcome, State
+from elefonto.core.language import Language
+from elefonto.core.recap import Recap
+from elefonto.faults import Fault
+from elefonto.sarvam import prism
+from elefonto.sarvam import recap as writer
+from elefonto.stores import trust
+from elefonto.worker import agent
 
 from .test_api import client, database, room_state  # noqa: F401
 from .test_notify import KEY, on, sent  # noqa: F401

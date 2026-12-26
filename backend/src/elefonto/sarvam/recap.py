@@ -18,7 +18,7 @@ from ..core.recap import Kind, Note, Recap
 from ..core.words import CALL_WORDS
 from . import prism
 
-logger = logging.getLogger("missucall.recap")
+logger = logging.getLogger("elefonto.recap")
 
 MODEL = "sarvam-105b"
 CHECK_SECONDS = 5  # nobody is waiting on the line, so Prism gets longer than during a call

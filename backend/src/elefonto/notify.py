@@ -28,7 +28,7 @@ from .config import app_name, app_site
 from .core.rules import Person
 from .logs import quiet_http
 
-logger = logging.getLogger("missucall.notify")
+logger = logging.getLogger("elefonto.notify")
 quiet_http()
 
 SITE = app_site()  # says who sends, as the standard asks. No email address

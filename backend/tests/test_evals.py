@@ -5,10 +5,10 @@ import re
 
 import pytest
 
-from missucall.config import ROOT
-from missucall.core.incoming import language_of
-from missucall.core.language import Language
-from missucall.core.recap import Mood, said_enough
+from elefonto.config import ROOT
+from elefonto.core.incoming import language_of
+from elefonto.core.language import Language
+from elefonto.core.recap import Mood, said_enough
 
 EVALS = ROOT / "backend" / "evals"
 SECRETS = {"private in the middle", "private at the end", "news beside a secret", "two secrets"}

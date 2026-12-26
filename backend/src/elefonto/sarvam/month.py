@@ -12,7 +12,7 @@ from ..core import month
 from ..core.language import Language
 from . import prism
 
-logger = logging.getLogger("missucall.month")
+logger = logging.getLogger("elefonto.month")
 
 MODEL = "deepseekv4.1-flash-1214"
 SECONDS = 5  # the user is waiting for the page

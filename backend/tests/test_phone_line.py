@@ -9,15 +9,15 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from missucall import phone_line, store
-from missucall.config import ROOT
-from missucall.core import incoming
-from missucall.core.flow import Event
-from missucall.core.incoming import Mode
-from missucall.core.language import Language
-from missucall.core.recap import Kind, Note, Recap
-from missucall.sarvam import recap as writer
-from missucall.stores import trust
+from elefonto import phone_line, store
+from elefonto.config import ROOT
+from elefonto.core import incoming
+from elefonto.core.flow import Event
+from elefonto.core.incoming import Mode
+from elefonto.core.language import Language
+from elefonto.core.recap import Kind, Note, Recap
+from elefonto.sarvam import recap as writer
+from elefonto.stores import trust
 
 from .test_api import client, database, room_state  # noqa: F401
 from .test_rules import person

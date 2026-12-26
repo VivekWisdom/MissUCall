@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import pytest
 from livekit import api as livekit
 
-from missucall import notify, rings, store
-from missucall.api import help_ring
-from missucall.core.flow import Outcome
-from missucall.rooms import HOST, RELATIVE, CallStatus
+from elefonto import notify, rings, store
+from elefonto.api import help_ring
+from elefonto.core.flow import Outcome
+from elefonto.rooms import HOST, RELATIVE, CallStatus
 
 from .test_direct import grants, rows_of, rung
 from .world import ALWAYS, NEVER

@@ -10,18 +10,18 @@ import pytest
 from fastapi.testclient import TestClient
 from sarvamai.core.api_error import ApiError
 
-from missucall import store
-from missucall.api import app as module
-from missucall.config import agent_name
-from missucall.core import limits, recap
-from missucall.core.age import AgeGroup
-from missucall.core.language import Language
-from missucall.core.openings import Style, Voice
-from missucall.core.recap import Mood
-from missucall.core.setup import SetupStep
-from missucall.core.today import PastCall
-from missucall.rooms import CallStatus
-from missucall.stores import accounts, own_phones
+from elefonto import store
+from elefonto.api import app as module
+from elefonto.config import agent_name
+from elefonto.core import limits, recap
+from elefonto.core.age import AgeGroup
+from elefonto.core.language import Language
+from elefonto.core.openings import Style, Voice
+from elefonto.core.recap import Mood
+from elefonto.core.setup import SetupStep
+from elefonto.core.today import PastCall
+from elefonto.rooms import CallStatus
+from elefonto.stores import accounts, own_phones
 
 from .test_rules import NOON, person
 from .test_voice import wav

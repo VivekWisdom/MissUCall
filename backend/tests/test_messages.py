@@ -11,15 +11,15 @@ from uuid import uuid4
 
 import pytest
 
-from missucall import notify, store
-from missucall.api import messages as module
-from missucall.config import ROOT
-from missucall.core import limits, message
-from missucall.core.language import Language, code
-from missucall.core.openings import Style, Voice
-from missucall.core.words import CALL_WORDS
-from missucall.sarvam import dictate, prism, translate, voice
-from missucall.stores import messages as kept
+from elefonto import notify, store
+from elefonto.api import messages as module
+from elefonto.config import ROOT
+from elefonto.core import limits, message
+from elefonto.core.language import Language, code
+from elefonto.core.openings import Style, Voice
+from elefonto.core.words import CALL_WORDS
+from elefonto.sarvam import dictate, prism, translate, voice
+from elefonto.stores import messages as kept
 
 from .test_api import client, database, room_state  # noqa: F401
 from .test_rules import person
@@ -125,7 +125,7 @@ def world(monkeypatch, client, database):  # noqa: F811
 
 def module_refusal(who):
     """The real rule, at an hour when calls are allowed."""
-    from missucall.core.rules import why_not_call
+    from elefonto.core.rules import why_not_call
 
     return why_not_call(who, NOW)
 
@@ -300,7 +300,7 @@ def test_only_people_who_agreed_and_never_after_a_stop(world, changed, reason):
 def test_it_is_sent_only_in_calling_hours_but_can_be_opened_at_any(world, monkeypatch):
     sent, approval = link(world), hear(world).headers["X-Approval"]
     night = datetime(2026, 12, 26, 20, tzinfo=UTC)  # 1:30 in India
-    from missucall.core import rules
+    from elefonto.core import rules
 
     monkeypatch.setattr(module, "why_not_call", lambda who, _now: rules.why_not_call(who, night))
     monkeypatch.setattr(module, "why_not_reach", lambda who, _now: rules.why_not_reach(who, night))

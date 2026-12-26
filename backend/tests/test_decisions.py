@@ -2,9 +2,9 @@
 
 import pytest
 
-from missucall.core import decisions
-from missucall.core.flow import Event, State
-from missucall.core.language import Language
+from elefonto.core import decisions
+from elefonto.core.flow import Event, State
+from elefonto.core.language import Language
 
 HINDI, ENGLISH, BENGALI = Language.HINDI, Language.ENGLISH, Language.BENGALI
 

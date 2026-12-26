@@ -12,10 +12,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from missucall import sign_in, store
-from missucall.api import app as module
-from missucall.core import limits
-from missucall.core.openings import Style, Voice
+from elefonto import sign_in, store
+from elefonto.api import app as module
+from elefonto.core import limits
+from elefonto.core.openings import Style, Voice
 
 ASHA, RAVI = uuid4(), uuid4()
 REAL_CLIENT = httpx.AsyncClient

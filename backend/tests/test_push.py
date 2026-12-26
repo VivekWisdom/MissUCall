@@ -13,8 +13,8 @@ import pytest
 from cryptography.hazmat.primitives import serialization as pem
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
-from missucall import push
-from missucall.push import Platform, Sent
+from elefonto import push
+from elefonto.push import Platform, Sent
 
 APPLE_KEY = ec.generate_private_key(ec.SECP256R1())
 GOOGLE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)

@@ -12,7 +12,7 @@ from enum import StrEnum
 from . import notify
 from .stores import trust
 
-logger = logging.getLogger("missucall.faults")
+logger = logging.getLogger("elefonto.faults")
 
 TELL_EVERY = timedelta(hours=1)
 SECONDS = 12  # for all of it

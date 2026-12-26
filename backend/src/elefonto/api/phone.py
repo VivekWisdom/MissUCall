@@ -20,7 +20,7 @@ from .. import push, store
 from ..core.language import Language, in_language
 from ..core.rules import Person, Refusal, may_ring
 
-logger = logging.getLogger("missucall.phone")
+logger = logging.getLogger("elefonto.phone")
 router = APIRouter(prefix="/api/app")
 
 INVITE_LASTS = timedelta(hours=24)

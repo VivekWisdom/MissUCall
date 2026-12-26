@@ -8,13 +8,13 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from missucall.core import interpreter
-from missucall.core.flow import Event, Flow, State
-from missucall.core.language import Language
-from missucall.rooms import CAPTION_TOPIC, HOST, RELATIVE
-from missucall.sarvam import translate
-from missucall.worker import agent
-from missucall.worker import interpreter as worker
+from elefonto.core import interpreter
+from elefonto.core.flow import Event, Flow, State
+from elefonto.core.language import Language
+from elefonto.rooms import CAPTION_TOPIC, HOST, RELATIVE
+from elefonto.sarvam import translate
+from elefonto.worker import agent
+from elefonto.worker import interpreter as worker
 
 from .test_rules import person
 from .test_worker import call, names, prism_says, saved  # noqa: F401  (fixtures)

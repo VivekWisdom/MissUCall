@@ -33,7 +33,7 @@ from pydantic import AfterValidator, BaseModel, Field, ValidationError
 from sarvamai.core.api_error import ApiError
 
 from .. import faults, notify, phone_line, push, sign_in, store
-from ..config import agent_name, app_id, app_name, local_owner, owner_code
+from ..config import agent_name, app_name, local_owner, owner_code, phone_id
 from ..core import (
     availability,
     incoming,
@@ -79,7 +79,7 @@ from . import accounts, circles, direct, messages, my_hours, own_phone, phone, r
 from . import help as helping
 from . import line as line_switches
 
-logger = logging.getLogger("missucall.api")
+logger = logging.getLogger("elefonto.api")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(phone.router)
@@ -1794,8 +1794,8 @@ async def finish_sign_in(
 
 
 def app_link(**query: str) -> str:
-    """Opens the phone app. Its scheme is the app's ID, as in mobile/app.config.ts."""
-    return f"{app_id()}://signed-in?{urlencode(query)}"
+    """Opens the phone app. Its scheme is `phoneId`, as in mobile/app.config.ts."""
+    return f"{phone_id()}://signed-in?{urlencode(query)}"
 
 
 @app.post("/api/sign-out", status_code=204)

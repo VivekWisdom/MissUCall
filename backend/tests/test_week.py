@@ -8,14 +8,14 @@ from uuid import uuid4
 
 import pytest
 
-from missucall import store
-from missucall.api import circles as module
-from missucall.config import ROOT
-from missucall.core import week
-from missucall.core.reminders import Reminder
-from missucall.core.week import Caller, Change, Free, Kind, Line, Plan, Problem, Week
-from missucall.sarvam import planner
-from missucall.stores import circles as kept
+from elefonto import store
+from elefonto.api import circles as module
+from elefonto.config import ROOT
+from elefonto.core import week
+from elefonto.core.reminders import Reminder
+from elefonto.core.week import Caller, Change, Free, Kind, Line, Plan, Problem, Week
+from elefonto.sarvam import planner
+from elefonto.stores import circles as kept
 
 from .test_api import client, database, room_state  # noqa: F401
 from .test_rules import person

@@ -40,8 +40,14 @@ def app_name() -> str:
 
 
 def app_id() -> str:
-    """For names that other services and installed apps know us by. It stays when the name changes."""
+    """For hidden names that are ours alone, such as the voice agent's."""
     return _app()["id"]
+
+
+def phone_id() -> str:
+    """What installed phone apps, both stores, Firebase and expo.dev know the app by. It never changes:
+    with another one it would be another app, and links to the installed one would open nothing."""
+    return _app()["phoneId"]
 
 
 def app_site() -> str:

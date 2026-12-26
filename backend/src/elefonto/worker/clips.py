@@ -9,7 +9,7 @@ from sarvamai.core.api_error import ApiError
 
 from ..sarvam.voice import Clip
 
-logger = logging.getLogger("missucall.clips")
+logger = logging.getLogger("elefonto.clips")
 
 AT_ONCE = 3  # speech requests at a time. LiveKit runs each call in a process of its own.
 IN_BACKGROUND = AT_ONCE - 1  # so that a line needed now never waits for one that isn't

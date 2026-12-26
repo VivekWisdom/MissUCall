@@ -46,7 +46,7 @@ web (Next.js) --> api (FastAPI) --> Supabase
       +--> LiveKit room <-- worker (LiveKit Agents) --> Sarvam
 ```
 
-The call is a plain Python state machine (`backend/src/missucall/core/flow.py`). Models supply answers. Code decides every move. More in the [plan](docs/plan.md).
+The call is a plain Python state machine (`backend/src/elefonto/core/flow.py`). Models supply answers. Code decides every move. More in the [plan](docs/plan.md).
 
 ## Rules held in code
 

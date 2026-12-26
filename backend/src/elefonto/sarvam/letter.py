@@ -10,7 +10,7 @@ from sarvamai.core.api_error import ApiError
 from ..core import letter, month
 from . import prism
 
-logger = logging.getLogger("missucall.letter")
+logger = logging.getLogger("elefonto.letter")
 
 SECONDS = 45  # a page took 1.5 s when tested
 ASK_AGAIN = 1.0

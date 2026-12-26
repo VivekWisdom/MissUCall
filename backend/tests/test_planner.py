@@ -11,10 +11,10 @@ from datetime import UTC, date, datetime, timedelta
 import httpx
 import pytest
 
-from missucall.api import circles as module
-from missucall.core import week
-from missucall.core.week import Change
-from missucall.sarvam import planner
+from elefonto.api import circles as module
+from elefonto.core import week
+from elefonto.core.week import Change
+from elefonto.sarvam import planner
 
 ZONE = "Asia/Kolkata"
 DAILY = [0, 1, 2, 3, 4, 5, 6]
@@ -485,7 +485,7 @@ def test_a_newer_change_replaces_only_the_one_about_the_same_thing():
 
 def test_the_api_wakes_up_without_sarvams_package():
     """It takes about half as long to load as everything else, and a phone call waits for our server."""
-    look = "import sys, missucall.api.app; print('sarvam_managed_agents' in sys.modules)"
+    look = "import sys, elefonto.api.app; print('sarvam_managed_agents' in sys.modules)"
     ran = subprocess.run([sys.executable, "-c", look], capture_output=True, text=True, check=True)
     assert ran.stdout.strip() == "False"
 

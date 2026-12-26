@@ -9,7 +9,7 @@ from .core import hours
 from .core.rules import Person
 from .stores import my_hours, own_phones
 
-logger = logging.getLogger("missucall.rings")
+logger = logging.getLogger("elefonto.rings")
 
 HELP_RINGS_FOR = timedelta(seconds=30)
 HOME = "Asia/Kolkata"  # for someone who never said when their phone may ring

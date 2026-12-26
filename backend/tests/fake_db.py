@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from itertools import count
 from uuid import uuid4
 
-from missucall.core.rules import Person
+from elefonto.core.rules import Person
 
 # Many to one: the column of a table, and what it points to. As in the migrations.
 PARENTS = {

@@ -6,8 +6,8 @@ Not during live calls: Sarvam limits requests.
 
 import asyncio
 
-from missucall.core import letter
-from missucall.sarvam import prism, voice
+from elefonto.core import letter
+from elefonto.sarvam import prism, voice
 
 AT_ONCE = 5
 PAPERS = [

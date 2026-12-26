@@ -8,11 +8,11 @@ from uuid import uuid4
 import pytest
 from livekit import api as livekit
 
-from missucall import store
-from missucall.core import limits
-from missucall.core.flow import Event, Flow, Line, Outcome, State
-from missucall.core.recap import Kind, Note, Recap
-from missucall.stores import direct
+from elefonto import store
+from elefonto.core import limits
+from elefonto.core.flow import Event, Flow, Line, Outcome, State
+from elefonto.core.recap import Kind, Note, Recap
+from elefonto.stores import direct
 
 from .test_accounts import see
 from .world import NEVER
@@ -289,7 +289,7 @@ def test_nobody_under_18_chats_here_either():
 @pytest.fixture
 def message(world, two):
     """The worker's side of a call that nobody answered."""
-    from missucall.worker.message import MessageCall, on_the_line
+    from elefonto.worker.message import MessageCall, on_the_line
 
     one, other, mine, theirs = two
     theirs |= {"name": "My secret nickname", "relation": "nosy cousin", "speak_slower": False}
@@ -318,7 +318,7 @@ def test_jumbo_gives_the_caller_nothing_away(message):
 
 
 def test_jumbo_speaks_the_callers_language_and_never_the_cloned_voice(message, monkeypatch):
-    from missucall.sarvam import voice
+    from elefonto.sarvam import voice
 
     async def cloned(*_args, **_more):
         raise AssertionError("no cloned voice here")
@@ -342,7 +342,7 @@ def test_jumbo_speaks_the_callers_language_and_never_the_cloned_voice(message, m
 
 
 def test_the_one_who_was_rung_reads_about_them_by_their_own_name(message, monkeypatch, world):
-    from missucall.sarvam import recap
+    from elefonto.sarvam import recap
 
     found = Recap(notes=(Note(Kind.MESSAGE, "call me on Sunday"),))
     seen = []
@@ -384,7 +384,7 @@ def test_a_stop_said_to_jumbo_ends_it_for_both(message, two):
 
 @pytest.mark.parametrize("stopped", [False, True])
 def test_a_stop_that_came_meanwhile_keeps_jumbo_out(world, two, stopped):
-    from missucall.worker import agent
+    from elefonto.worker import agent
 
     one, other, mine, theirs = two
     path = rung(one, mine)

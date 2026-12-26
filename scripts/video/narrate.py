@@ -9,8 +9,8 @@ from pathlib import Path
 
 from script import NARRATION
 
-from missucall.core.language import Language, code
-from missucall.sarvam import voice
+from elefonto.core.language import Language, code
+from elefonto.sarvam import voice
 
 NARRATOR, PACE = "shubh_en_narration", 1.2
 

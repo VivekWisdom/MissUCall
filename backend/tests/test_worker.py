@@ -11,12 +11,12 @@ import pytest
 from livekit import api
 from livekit.agents import AgentSession, StopResponse, llm
 
-from missucall import store
-from missucall.core import age
-from missucall.core.flow import Event, Flow, Line, Outcome, State
-from missucall.core.language import Language
-from missucall.sarvam import prism, recap, voice
-from missucall.worker import agent
+from elefonto import store
+from elefonto.core import age
+from elefonto.core.flow import Event, Flow, Line, Outcome, State
+from elefonto.core.language import Language
+from elefonto.sarvam import prism, recap, voice
+from elefonto.worker import agent
 
 from .test_rules import person
 

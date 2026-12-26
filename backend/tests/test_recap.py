@@ -6,10 +6,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from missucall.core import recap
-from missucall.core.language import Language
-from missucall.core.recap import Kind, Mood, Note
-from missucall.sarvam import recap as writer
+from elefonto.core import recap
+from elefonto.core.language import Language
+from elefonto.core.recap import Kind, Mood, Note
+from elefonto.sarvam import recap as writer
 
 NOW = datetime(2026, 12, 25, 18, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
 TALK = ["आज मंदिर गई थी, बहुत अच्छा लगा वहाँ जाकर।", "घर में पैसों की दिक्कत है, ये रोहन को मत बताना।"]

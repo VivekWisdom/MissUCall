@@ -6,9 +6,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from missucall import store
-from missucall.config import VISITOR_NAMES
-from missucall.core.rules import Person
+from elefonto import store
+from elefonto.config import VISITOR_NAMES
+from elefonto.core.rules import Person
 
 
 @pytest.fixture

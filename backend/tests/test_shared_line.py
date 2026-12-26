@@ -7,13 +7,13 @@ from uuid import UUID
 
 import pytest
 
-from missucall import phone_line, store
-from missucall.core import incoming, limits
-from missucall.core.flow import Event
-from missucall.core.incoming import Mode
-from missucall.core.language import Language
-from missucall.stores import line as lines
-from missucall.stores.line import Reached, Switches
+from elefonto import phone_line, store
+from elefonto.core import incoming, limits
+from elefonto.core.flow import Event
+from elefonto.core.incoming import Mode
+from elefonto.core.language import Language
+from elefonto.stores import line as lines
+from elefonto.stores.line import Reached, Switches
 
 from .test_api import client, database  # noqa: F401
 from .test_phone_line import HOOK, NUMBER, after, ask, call, deliver, finished, line  # noqa: F401
@@ -367,7 +367,7 @@ def test_every_fixed_line_exists_and_who_is_turned_away_hears_112(language):
 
 
 def test_nothing_about_a_call_is_logged(shared, client, caplog):  # noqa: F811
-    with caplog.at_level(logging.DEBUG, logger="missucall"):
+    with caplog.at_level(logging.DEBUG, logger="elefonto"):
         done(client, told(client) | {"for_whom": "1"})
     assert NUMBER not in caplog.text and "कल" not in caplog.text
 

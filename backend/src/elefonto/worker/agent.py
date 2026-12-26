@@ -46,7 +46,7 @@ from ..stores import direct
 from .clips import Clips, NoClip
 from .interpreter import Interpreter, Side
 
-logger = logging.getLogger("missucall.worker")
+logger = logging.getLogger("elefonto.worker")
 
 JOIN_SECONDS = 25
 STILL_HOLDING_AFTER = 13

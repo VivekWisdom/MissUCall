@@ -5,9 +5,9 @@ import app from "../app.config.json";
 import { ALL_LANGUAGES, htmlLang } from "../web/lib/languages.ts";
 import { wordsFor } from "./src/words.ts";
 
-// The project, the stores and the links `<id>://pair?code=` know the app by its ID, which
-// stays when the name changes.
-const slug = app.id;
+// The project, the stores and the links `<phoneId>://pair?code=` know the app by it, so it
+// stays when the name changes. `id` is for our own servers.
+const slug = app.phoneId;
 const site = process.env.EXPO_PUBLIC_SITE ?? app.site;
 /** Chosen once: neither store lets it change after the first upload. */
 const id = process.env.APP_ID ?? `app.${slug}`;

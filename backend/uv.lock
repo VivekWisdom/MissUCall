@@ -573,6 +573,51 @@ wheels = [
 ]
 
 [[package]]
+name = "elefonto"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "fastapi" },
+    { name = "httpx", extra = ["http2"] },
+    { name = "livekit-api" },
+    { name = "pyjwt", extra = ["crypto"] },
+    { name = "python-dotenv" },
+    { name = "sarvam-managed-agents" },
+    { name = "sarvamai" },
+    { name = "uvicorn" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "livekit-agents", extra = ["sarvam"] },
+    { name = "pytest" },
+    { name = "ruff" },
+]
+worker = [
+    { name = "livekit-agents", extra = ["sarvam"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.120" },
+    { name = "httpx", extras = ["http2"], specifier = ">=0.29.0" },
+    { name = "livekit-api", specifier = ">=2.1,<3" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "sarvam-managed-agents", specifier = ">=0.2.0,<0.3" },
+    { name = "sarvamai", specifier = ">=0.1.52" },
+    { name = "uvicorn", specifier = ">=0.38" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "livekit-agents", extras = ["sarvam"], specifier = ">=1.9.7,<2" },
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "ruff", specifier = ">=0.17.8" },
+]
+worker = [{ name = "livekit-agents", extras = ["sarvam"], specifier = ">=1.9.7,<2" }]
+
+[[package]]
 name = "eval-type-backport"
 version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1198,51 +1243,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec9
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl", hash = "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8", size = 9979, upload-time = "2022-08-14T12:40:09.779Z" },
 ]
-
-[[package]]
-name = "missucall"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "fastapi" },
-    { name = "httpx", extra = ["http2"] },
-    { name = "livekit-api" },
-    { name = "pyjwt", extra = ["crypto"] },
-    { name = "python-dotenv" },
-    { name = "sarvam-managed-agents" },
-    { name = "sarvamai" },
-    { name = "uvicorn" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "livekit-agents", extra = ["sarvam"] },
-    { name = "pytest" },
-    { name = "ruff" },
-]
-worker = [
-    { name = "livekit-agents", extra = ["sarvam"] },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.120" },
-    { name = "httpx", extras = ["http2"], specifier = ">=0.29.0" },
-    { name = "livekit-api", specifier = ">=2.1,<3" },
-    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
-    { name = "python-dotenv", specifier = ">=1.2.4" },
-    { name = "sarvam-managed-agents", specifier = ">=0.2.0,<0.3" },
-    { name = "sarvamai", specifier = ">=0.1.52" },
-    { name = "uvicorn", specifier = ">=0.38" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "livekit-agents", extras = ["sarvam"], specifier = ">=1.9.7,<2" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.17.8" },
-]
-worker = [{ name = "livekit-agents", extras = ["sarvam"], specifier = ">=1.9.7,<2" }]
 
 [[package]]
 name = "multidict"

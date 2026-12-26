@@ -5,14 +5,14 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from missucall.core import companion, lines
-from missucall.core.companion import Memory
-from missucall.core.flow import Line
-from missucall.core.language import MADE_UP_NAMES, Language
-from missucall.core.openings import Style, Voice, pick_voice
-from missucall.core.recap import Kind
-from missucall.core.words import CALL_WORDS
-from missucall.sarvam import voice
+from elefonto.core import companion, lines
+from elefonto.core.companion import Memory
+from elefonto.core.flow import Line
+from elefonto.core.language import MADE_UP_NAMES, Language
+from elefonto.core.openings import Style, Voice, pick_voice
+from elefonto.core.recap import Kind
+from elefonto.core.words import CALL_WORDS
+from elefonto.sarvam import voice
 
 HINDI = Language.HINDI
 every_language = pytest.mark.parametrize("language", list(Language))

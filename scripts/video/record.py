@@ -15,8 +15,8 @@ from pathlib import Path
 
 from playwright.async_api import Page, async_playwright
 
-from missucall.core.language import Language, code
-from missucall.sarvam import voice
+from elefonto.core.language import Language, code
+from elefonto.sarvam import voice
 
 SITE = "http://localhost:3000"
 PHONE = {"width": 390, "height": 760}

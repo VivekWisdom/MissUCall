@@ -20,7 +20,7 @@ import jwt
 
 from .logs import quiet_http
 
-logger = logging.getLogger("missucall.push")
+logger = logging.getLogger("elefonto.push")
 quiet_http()
 
 # A ring that can't be delivered at once is dropped. Apple advises this, because an iPhone must

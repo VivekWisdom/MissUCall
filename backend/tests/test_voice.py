@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import pytest
 from sarvamai.core.api_error import ApiError
 
-from missucall.core import lines
-from missucall.core.language import Language
-from missucall.core.openings import Style, Voice
-from missucall.sarvam import voice
+from elefonto.core import lines
+from elefonto.core.language import Language
+from elefonto.core.openings import Style, Voice
+from elefonto.sarvam import voice
 
 
 def wav(seconds: float) -> bytes:

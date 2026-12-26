@@ -14,7 +14,7 @@ from ..core.language import Language
 from ..logs import quiet_http
 
 quiet_http()
-logger = logging.getLogger("missucall.ring_out")
+logger = logging.getLogger("elefonto.ring_out")
 
 URL = "https://apps.sarvam.ai/api/outbounds/v1/orgs/{org}/workspaces/{workspace}/outbounds"
 SECONDS = 15

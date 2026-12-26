@@ -23,7 +23,7 @@ from ..stores import circles as kept
 from ..stores.circles import Circle, SavedPlan
 from .who import MyUser
 
-logger = logging.getLogger("missucall.circles")
+logger = logging.getLogger("elefonto.circles")
 router = APIRouter(prefix="/api/circles")
 
 CIRCLES = 5  # in one space

@@ -2,7 +2,7 @@
 
 import pytest
 
-from missucall.core.flow import MAX_ASKS, Event, Flow, Line, Outcome, State
+from elefonto.core.flow import MAX_ASKS, Event, Flow, Line, Outcome, State
 
 WITHOUT_AI = (State.CONNECTED, State.HELP, State.TRANSLATING, State.ENDED)
 AI_ON_CALL = [s for s in State if s not in WITHOUT_AI]

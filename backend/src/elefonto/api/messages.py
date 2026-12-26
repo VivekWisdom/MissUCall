@@ -29,7 +29,7 @@ from ..stores import messages as sent_ones
 from .phone import fingerprint
 from .who import MyPerson, MyUser
 
-logger = logging.getLogger("missucall.messages")
+logger = logging.getLogger("elefonto.messages")
 router = APIRouter(prefix="/api")
 
 CHECK_SECONDS = 6  # they wait for this one, but a stop or an emergency must not be missed

@@ -2,7 +2,7 @@
 
 import pytest
 
-from missucall.core.names import Known, hide, said_as
+from elefonto.core.names import Known, hide, said_as
 
 FAMILY = [
     Known("P1", "Papa", "father"),

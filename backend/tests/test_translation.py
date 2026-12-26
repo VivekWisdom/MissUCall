@@ -9,14 +9,14 @@ from uuid import uuid4
 
 import pytest
 
-from missucall import store
-from missucall.api import app as module
-from missucall.core import limits, recap, samples, today, translation
-from missucall.core.language import Language
-from missucall.core.today import PastCall, Reason
-from missucall.core.words.samples import ENGLISH, SAMPLES
-from missucall.rooms import CallStatus
-from missucall.sarvam import translate
+from elefonto import store
+from elefonto.api import app as module
+from elefonto.core import limits, recap, samples, today, translation
+from elefonto.core.language import Language
+from elefonto.core.today import PastCall, Reason
+from elefonto.core.words.samples import ENGLISH, SAMPLES
+from elefonto.rooms import CallStatus
+from elefonto.sarvam import translate
 
 from .test_rules import NOON, person
 

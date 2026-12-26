@@ -5,9 +5,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from missucall.core import rules
-from missucall.core.language import Language
-from missucall.core.rules import Person, Refusal, may_ring, why_not_call
+from elefonto.core import rules
+from elefonto.core.language import Language
+from elefonto.core.rules import Person, Refusal, may_ring, why_not_call
 
 INDIA = ZoneInfo("Asia/Kolkata")
 NOON = datetime(2026, 12, 25, 12, 0, tzinfo=INDIA)

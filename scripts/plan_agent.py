@@ -29,13 +29,13 @@ from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-import missucall.config  # noqa: F401  loads .env
-from missucall.core import names, week
-from missucall.core.language import Language
-from missucall.core.openings import Style
-from missucall.core.rules import Person
-from missucall.core.week import Caller, Change, Free, Kind, Week
-from missucall.sarvam import planner
+import elefonto.config  # noqa: F401  loads .env
+from elefonto.core import names, week
+from elefonto.core.language import Language
+from elefonto.core.openings import Style
+from elefonto.core.rules import Person
+from elefonto.core.week import Caller, Change, Free, Kind, Week
+from elefonto.sarvam import planner
 
 SENTENCES = Path(__file__).parent.parent / "backend/evals/week_changes.json"
 NOW = datetime(2026, 12, 26, 6, tzinfo=UTC)  # a Saturday. The sentences count on it

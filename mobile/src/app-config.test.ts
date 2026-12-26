@@ -16,10 +16,11 @@ test("only the shown name follows the product name", () => {
   const made = config();
   assert.equal(made.name, app.name);
   // Phones, both stores and expo.dev know the app by these. A change would make it another app.
-  assert.equal(made.slug, "missucall");
-  assert.equal(made.scheme, "missucall");
-  assert.equal(made.ios.bundleIdentifier, "app.missucall");
-  assert.equal(made.android.package, "app.missucall");
+  const known = "missucall";
+  assert.equal(made.slug, known);
+  assert.equal(made.scheme, known);
+  assert.equal(made.ios.bundleIdentifier, `app.${known}`);
+  assert.equal(made.android.package, `app.${known}`);
 });
 
 test("the app shows the main address, and opens links from no other", () => {
@@ -33,5 +34,5 @@ test("the app shows the main address, and opens links from no other", () => {
 
 test("the website opens the app with the same scheme", () => {
   const screen = readFileSync("../web/app/app/app-screen.tsx", "utf8");
-  assert.match(screen, /`\$\{app\.id\}:\/\/pair\?code=/);
+  assert.match(screen, /`\$\{app\.phoneId\}:\/\/pair\?code=/);
 });

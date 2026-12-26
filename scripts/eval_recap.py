@@ -20,10 +20,10 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from missucall.config import ROOT
-from missucall.core.language import MADE_UP_NAMES, Language
-from missucall.core.recap import SAID_TOO_LITTLE, Kind, Recap
-from missucall.sarvam import recap, voice
+from elefonto.config import ROOT
+from elefonto.core.language import MADE_UP_NAMES, Language
+from elefonto.core.recap import SAID_TOO_LITTLE, Kind, Recap
+from elefonto.sarvam import recap, voice
 
 EVALS = ROOT / "backend" / "evals"
 NOW = datetime(2026, 12, 25, 18, 30, tzinfo=ZoneInfo("Asia/Kolkata"))

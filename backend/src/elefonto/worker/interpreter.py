@@ -24,7 +24,7 @@ from ..core.language import Language, code, live_code
 from ..rooms import CAPTION_TOPIC
 from ..sarvam import translate, voice
 
-logger = logging.getLogger("missucall.interpreter")
+logger = logging.getLogger("elefonto.interpreter")
 
 SAMPLE_RATE = 24000
 LISTEN_RATE = 16000

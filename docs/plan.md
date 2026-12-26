@@ -474,7 +474,7 @@ After a real talk, one press makes it weekly, at a time that suits them, with a 
 
 `scripts/eval_spoken_numbers.py`: in each of the 11 languages, the AI's own voice and pace speak 5 made-up sentences with a time, date or amount. Saaras writes them down, `core/numbers.py` compares, and the mismatches are saved to listen to. About 110 short Sarvam requests, so ask first, and never during live calls.
 
-## M25: the "Miss U" page (merged into M31, maybe not needed)
+## M25: the "Miss you" page (merged into M31, maybe not needed)
 
 A simple page the other person can keep. One large button opens WhatsApp with a short message in their language and the app's link. They choose who gets it and press send. No login, nothing stored, and no names in the web address.
 
@@ -821,7 +821,7 @@ M33 can run beside the others. The iPhone app comes last in M31, and ringing ord
 | The iPhone app | M31 | 28 | 4 | 10 to 14 |
 | The AI rings ordinary phones | M32 | 24 | 5 | 11 to 15 |
 | Only my people reach the AI | M32 | 20 | 2 | 12 to 15 |
-| Memory card, "Miss U" page | M27, M31 | 18 | 1 | 12 to 15 |
+| Memory card, "Miss you" page | M27, M31 | 18 | 1 | 12 to 15 |
 
 Only the first two places are clear. Places 3 to 8 are too close to call.
 
@@ -847,7 +847,7 @@ Only with a go-ahead, in this order:
 ```
 app.config.json      the product name, in one place
 web/                 Next.js app: my screens and the relative's call page
-backend/src/missucall/
+backend/src/elefonto/
   core/              rules, state machine, templates (no network)
   sarvam/            cloning, Prism, recap
   api/               FastAPI

@@ -14,7 +14,7 @@ from ..core import companion, decisions
 from ..core.flow import Event, State
 from ..core.language import Language
 
-logger = logging.getLogger("missucall.prism")
+logger = logging.getLogger("elefonto.prism")
 
 MODEL = "sarvam-prism"
 TIMEOUT_SECONDS = 1.5

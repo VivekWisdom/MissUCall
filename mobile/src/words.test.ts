@@ -81,6 +81,6 @@ test("the product name is typed nowhere in the app", () => {
     .map((file) => `src/${file}`);
   for (const file of [...files, "app.config.ts", "package.json"]) {
     const text = readFileSync(file, "utf8").toLowerCase();
-    for (const name of [app.name, app.id]) assert.ok(!text.includes(name.toLowerCase()), `${name} in ${file}`);
+    for (const name of [app.name, app.id, app.phoneId]) assert.ok(!text.includes(name.toLowerCase()), `${name} in ${file}`);
   }
 });

@@ -10,9 +10,9 @@ import asyncio
 from datetime import datetime
 from types import SimpleNamespace
 
-from missucall.core import reminders
-from missucall.core.language import Language
-from missucall.sarvam import dictate, voice
+from elefonto.core import reminders
+from elefonto.core.language import Language
+from elefonto.sarvam import dictate, voice
 
 AT_ONCE = 4
 NOW = datetime(2026, 12, 26, 11, 0)  # a Saturday

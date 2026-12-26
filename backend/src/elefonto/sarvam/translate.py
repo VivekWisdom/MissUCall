@@ -21,7 +21,7 @@ from ..core.rules import Person
 from . import prism
 from .recap import MODEL, fields_of
 
-logger = logging.getLogger("missucall.translate")
+logger = logging.getLogger("elefonto.translate")
 
 TRANSLATOR = "sarvam-translate:v1"
 SECONDS = 6  # the user is waiting for the page

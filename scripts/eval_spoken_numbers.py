@@ -16,10 +16,10 @@ from pathlib import Path
 
 from eval_numbers import ENGLISH, EXPECTED, OTHERS
 
-from missucall.config import PRIVATE
-from missucall.core.language import Language, code
-from missucall.core.numbers import days_in, found_in, in_digits
-from missucall.sarvam import voice
+from elefonto.config import PRIVATE
+from elefonto.core.language import Language, code
+from elefonto.core.numbers import days_in, found_in, in_digits
+from elefonto.sarvam import voice
 
 APART = 0.6  # seconds between lines
 CHOSEN = (0, 2, 3, 6, 8)  # 8:45, Monday at 10:30, the 14th, ₹1200 on the 21st, 72 on Sunday

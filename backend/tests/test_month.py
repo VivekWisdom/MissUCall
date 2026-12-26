@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from missucall.core import month
-from missucall.core.language import Language
-from missucall.core.month import Choice, Line
-from missucall.core.recap import Kind
-from missucall.sarvam import month as chooser
+from elefonto.core import month
+from elefonto.core.language import Language
+from elefonto.core.month import Choice, Line
+from elefonto.core.recap import Kind
+from elefonto.sarvam import month as chooser
 
 NOW = datetime(2026, 12, 26, 11, 0, tzinfo=UTC)
 

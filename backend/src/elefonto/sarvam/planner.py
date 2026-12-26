@@ -30,7 +30,7 @@ from ..core.week import Change, Line, Part, Plan, Week
 if TYPE_CHECKING:
     from sarvam_managed_agents import SarvamManagedAgents
 
-logger = logging.getLogger("missucall.planner")
+logger = logging.getLogger("elefonto.planner")
 # It can log each request, and a request has the sentence.
 logging.getLogger("sarvam").setLevel(logging.WARNING)
 

@@ -14,13 +14,13 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
-import missucall.config  # noqa: F401  loads .env
-from missucall.core import companion, lines
-from missucall.core.age import MANNER, AgeGroup
-from missucall.core.companion import Memory
-from missucall.core.flow import Line
-from missucall.core.language import MADE_UP_NAMES, Language
-from missucall.core.recap import Kind
+import elefonto.config  # noqa: F401  loads .env
+from elefonto.core import companion, lines
+from elefonto.core.age import MANNER, AgeGroup
+from elefonto.core.companion import Memory
+from elefonto.core.flow import Line
+from elefonto.core.language import MADE_UP_NAMES, Language
+from elefonto.core.recap import Kind
 
 DAY = r"दिन (और )?कैस[ाे]|दिन कैसे"
 # What they say, then what must not appear in any reply from that turn on.

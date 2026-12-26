@@ -23,7 +23,7 @@ from .stores import help as alerts
 from .stores import line as lines
 from .stores.line import Reached
 
-logger = logging.getLogger("missucall.phone")
+logger = logging.getLogger("elefonto.phone")
 
 CHECK_SECONDS = 25  # nobody is waiting on the line, and a missed stop would matter
 AT_ONCE = 4

@@ -28,7 +28,7 @@ from ..core.message import Message
 from ..core.openings import Style, Voice, pick_voice
 from . import prism
 
-logger = logging.getLogger("missucall.voice")
+logger = logging.getLogger("elefonto.voice")
 
 COMPANION_MODEL = "bulbul:v4-flash"
 # The AI is one character, so the same speaker everywhere. She has a voice of her own in three
