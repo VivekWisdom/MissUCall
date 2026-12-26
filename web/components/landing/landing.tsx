@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { OpeningWordmark } from "@/components/logo/opening-wordmark";
 import { LanguageChoice } from "@/components/screens";
@@ -26,6 +27,19 @@ const bead =
 const you = "text-accent";
 const them = "text-[#8a5a34]";
 const tan = "text-[#e0ab74]"; // the same cup on green, where the brown would sink in
+
+/** Sarvam's own file, unchanged, as sarvam.ai/brand-guidelines asks: black on light, linked. */
+function PoweredBy() {
+  return (
+    <a
+      href="https://www.sarvam.ai"
+      className="mt-10 flex min-h-12 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-lg text-muted"
+    >
+      Powered by
+      <Image src="/sarvam-wordmark.svg" alt="Sarvam AI" width={202} height={32} unoptimized className="h-4 w-auto" />
+    </a>
+  );
+}
 
 function Way({ inside }: { inside?: boolean }) {
   return inside ? (
@@ -107,6 +121,7 @@ export function Landing({ inside }: { inside?: boolean }) {
               {callLanguages}. Most of them are new.
             </p>
           </div>
+          <PoweredBy />
         </section>
       </div>
 

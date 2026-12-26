@@ -721,7 +721,7 @@ export const en = {
     add: "Photograph a letter or a recipe",
     papers: "Please don’t use this for medical, bank or identity papers.",
     goes:
-      "The photo goes to Sarvam to be read, and Sarvam may keep it for a time. This app doesn’t keep it.",
+      "The photo goes to Sarvam to be read, and Sarvam may keep it with no end date. This app doesn’t keep it.",
     take: "Take a photo",
     choose: "Choose from your photos",
     reading: "Reading the page…",

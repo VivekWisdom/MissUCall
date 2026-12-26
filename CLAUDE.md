@@ -106,6 +106,7 @@ Each rule needs an automated test.
 - Sample chats (`core/samples.py`) are made up, and the app must always label them.
 - Relations are stored in lower case, because sentences and Jumbo's prompt use them. Capitalise only for display.
 - The landing page (`/welcome`) is what `/` and `/how-it-works` show without the `space` cookie, through `next.config.ts`. Every claim there and on `/privacy` must match the code: when a rule changes, change `components/landing/words.ts` too. The call languages it names come from `callLanguages` in `web/lib/words/en.ts`.
+- "Powered by" on the landing page uses Sarvam's own wordmark file, unchanged: black on light, linked, smaller than our logo, and never with their symbol or in one lockup with ours (sarvam.ai/brand-guidelines).
 - `web/public/example-opening.mp3` and `how-it-works.mp4` are the only sound in git: stock voices and made-up names.
 - `scripts/video` makes the film: `record.py` films the app on a local database, `narrate.py` speaks `script.py`, `edit.py` cuts it. The film makes claims too: when a rule or a screen in it changes, film it again.
 - Live translation is the one time the AI stays after the user joins. It is off until the user switches it on for a person (`translate_calls`), and only for adults and two different languages (`wanted()` in `core/interpreter.py`). `ON` there switches it off for everyone.
