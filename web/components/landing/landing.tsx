@@ -175,8 +175,8 @@ export function Landing({ inside }: { inside?: boolean }) {
             you="text-foreground"
             them={tan}
           >
-            <h2 className="absolute inset-x-0 top-14 text-center text-[3.4rem] leading-none font-semibold tracking-tight md:top-22 md:text-[5.5rem] lg:text-[7rem]">
-              Miss U? <span className="max-md:block">Call.</span>
+            <h2 className="absolute inset-x-0 top-16 text-center text-[min(3.1rem,13vw)] leading-none font-semibold tracking-tight text-balance md:top-24 md:text-[5.5rem]">
+              {app.tagline}
             </h2>
           </Held>
         </div>

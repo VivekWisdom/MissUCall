@@ -1,4 +1,4 @@
-# MissUCall
+# Elefonto
 
 Call the ones you miss.
 
@@ -118,7 +118,7 @@ See [PROGRESS.md](PROGRESS.md) for the full list.
 ## Licence, permission and citation
 
 - **Code:** [MIT](LICENSE). Use it, change it and share it, but keep the copyright and licence notice.
-- **Name, logo and Jumbo:** not covered by the MIT licence. That means the MissUCall name, the drawings in `brand/`, `web/components/logo/` and the app icons, and the Jumbo character. Please ask first, by opening an issue.
+- **Name, logo and Jumbo:** not covered by the MIT licence. That means the Elefonto name, the drawings in `brand/`, `web/components/logo/` and the app icons, and the Jumbo character. Please ask first, by opening an issue.
 - **Citation:** if you build on this project, please credit it with a link here. [CITATION.cff](CITATION.cff) has the details, and GitHub shows them under "Cite this repository".
 - **Sarvam wordmark:** `web/public/sarvam-wordmark.svg` belongs to Sarvam AI and isn't covered by the MIT licence. Its use follows their [brand guidelines](https://www.sarvam.ai/brand-guidelines).
 - **Font:** Mukta is under the [SIL Open Font License](web/assets/mukta-OFL.txt).
