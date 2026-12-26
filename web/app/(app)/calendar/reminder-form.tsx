@@ -139,6 +139,12 @@ export function ReminderForm({ draft, people, onDone, onCancel }: Props) {
         <button type="submit" disabled={busy} className={primary}>
           {words.save}
         </button>
+        <p className={hint}>{t.never}</p>
+        {saved && (
+          <a href={`${saved}/file`} className={`${quiet} flex items-center justify-center`}>
+            {t.toPhone}
+          </a>
+        )}
         <button type="button" onClick={onCancel} disabled={busy} className={quiet}>
           {words.cancel}
         </button>

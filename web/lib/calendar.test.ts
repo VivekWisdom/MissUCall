@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { daysOf, type Entry, isOn, laterMonth, type Repeat } from "./calendar.ts";
+import {
+  daysOf,
+  type Entry,
+  isOn,
+  laterMonth,
+  MONTHS_AHEAD,
+  MONTHS_BACK,
+  type Repeat,
+  weekFrom,
+  weekOf,
+  WEEKS_AHEAD,
+  WEEKS_BACK,
+} from "./calendar.ts";
 
 const entry = (date: string, repeat: Repeat | null): Entry => ({
   person_id: 1,
@@ -24,6 +36,19 @@ test("months go over the end of a year", () => {
   assert.equal(laterMonth("2026-12", 1), "2027-01");
   assert.equal(laterMonth("2026-12", 12), "2027-12");
   assert.equal(laterMonth("2027-01", -1), "2026-12");
+});
+
+test("a week begins today, and the weeks cover every day of the months", () => {
+  assert.equal(weekFrom("2026-12-26", 0)[6], "2027-01-01");
+  assert.equal(weekOf("2027-01-02", "2026-12-26"), 1);
+  assert.equal(weekOf("2026-12-25", "2026-12-26"), -1);
+  for (const today of ["2026-12-31", "2027-01-01", "2027-07-31", "2028-02-01"]) {
+    const month = today.slice(0, 7);
+    const first = daysOf(laterMonth(month, -MONTHS_BACK)).find((date) => date !== null)!;
+    const last = daysOf(laterMonth(month, MONTHS_AHEAD)).at(-1)!;
+    assert.ok(weekOf(first, today) >= -WEEKS_BACK, today);
+    assert.ok(weekOf(last, today) <= WEEKS_AHEAD, today);
+  }
 });
 
 test("a reminder shows on each day it repeats, and never before it starts", () => {

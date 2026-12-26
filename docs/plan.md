@@ -348,7 +348,7 @@ They speak Bengali, and the user reads and hears Hindi or English.
 
 Asked for on 26 December. Today picks one person for now. The calendar shows the days ahead, and the user can add to it by talking.
 
-**The calendar.** A tab, "Calendar", showing one month at a time, from last month to a year ahead. It was a list of days at first; the user asked for real months to swipe through, as in other calendar apps. Marks show which days have something, because names don't fit in a cell on a phone. Tapping a day shows who to call and why. Days on which they talked are shaded, for the last month. It has three kinds of entry, and only the first is stored as new data:
+**The calendar.** A tab, "Calendar", with a strip of days that begins at today, and the whole month one tap away, from last month to a year ahead. It was a list of days at first; the user asked for months to swipe through, then for a strip with a card for each person. Marks show which days have something, because names don't fit in a cell on a phone. Tapping a day shows who to call and why. Days on which they talked are shaded, for the last month. It has three kinds of entry, and only the first is stored as new data:
 
 - **Reminders** the user made: a person, a date, a time, an optional note ("ask about the knee") and an optional repeat (every day, every week).
 - **Times they asked for** on a call ("call me at seven").

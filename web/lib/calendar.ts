@@ -20,6 +20,8 @@ export type Calendar = { ahead: Entry[]; talked: Talked[] };
 
 export const MONTHS_BACK = 1; // talks are shown for a month
 export const MONTHS_AHEAD = 12; // a reminder can be a year away
+export const WEEKS_BACK = 9; // enough for the same months, counting weeks from today
+export const WEEKS_AHEAD = 56;
 const DAY_MS = 86_400_000;
 
 /** "2026-12" and 1 give "2027-01". */
@@ -36,6 +38,15 @@ export function daysOf(month: string): (string | null)[] {
     ...Array<null>(first.getUTCDay()).fill(null), // Sunday is 0
     ...Array.from({ length: count }, (_, n) => laterDate(`${month}-01`, n)),
   ];
+}
+
+/** How many weeks on from the one that begins today. */
+export function weekOf(date: string, today: string) {
+  return Math.floor((Date.parse(date) - Date.parse(today)) / DAY_MS / 7);
+}
+
+export function weekFrom(today: string, week: number) {
+  return Array.from({ length: 7 }, (_, n) => laterDate(today, week * 7 + n));
 }
 
 /** Whether it shows on that day. The API gives the next one, and a repeated one goes on from it. */

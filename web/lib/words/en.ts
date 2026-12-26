@@ -653,8 +653,11 @@ export const en = {
   },
 
   calendar: {
-    earlier: "Previous month",
-    later: "Next month",
+    earlier: "Earlier days",
+    later: "Later days",
+    whole: "The whole month",
+    call: "Call",
+    suggestions: "Suggestions for you",
     empty: "Nothing on this day.",
     talked: "You talked",
     say: "Say who to call, and when",
@@ -707,6 +710,8 @@ export const en = {
     remove: "Remove",
   },
   letter: {
+    title: "Letter from home",
+    whose: "Who is it from?",
     add: "Photograph a letter or a recipe",
     papers: "Please don’t use this for medical, bank or identity papers.",
     goes:

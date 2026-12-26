@@ -2,7 +2,7 @@
 
 **Now:** M0 to M5, M7 to M12 and M16 to M19 are online at https://missucall.vercel.app, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
-**Built, not online yet:** the calendar as a tab with months to swipe, and My voice inside Settings. **Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, starting with M15 incoming and M14 outgoing phone calls, M6 contacts, and M20 apps for Android and iPhone.
+**Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, starting with M15 incoming and M14 outgoing phone calls, M6 contacts, and M20 apps for Android and iPhone.
 
 ## 26 December
 - **M10 is online.** Calls and the user's screens work in 11 languages, chosen in setup, on the new Settings page or by "Try it". New languages are marked as new.
@@ -23,7 +23,8 @@
 - **M19 is online: a letter from home.** On a person's page the user photographs a letter or a recipe. Document AI reads it, the user corrects the text beside the photo, and only that text is saved. It can appear in "This month".
 - Ten made-up letters in Hindi, Bengali, Tamil and English were read almost without a mistake, in about 1.5 s each. They were drawn with handwriting fonts, tilted, on lined paper. **No real handwriting has been tried yet.**
 - On the live site a made-up letter was read and kept, and a prescription, a blank page and a file that isn't a photo were refused.
-- **The calendar is a tab now, not online yet.** It shows a month at a time, from last month to a year ahead. Swipe or use the arrows, and tap a day to see it. A dot is a reminder, a ring is a good day to talk, and a shaded day is one on which you talked. A repeated reminder shows on every day it repeats. My voice moved into Settings.
+- **The calendar is a tab now, redesigned from a picture the user sent.** A strip of days begins at Today and moves a week at a time. Tapping the month opens all of it, from last month to a year ahead. Each person for that day has a card with Call and "We talked today". Good days still to come are cards to slide through. A dot is a reminder, a ring is a good day to talk, and a shaded day is one on which you talked. My voice moved into Settings.
+- **"Letter from home" has its own card now**, in the calendar and on each person's page. The user couldn't find it: it was one grey link far down a person's page.
 - **Bugs found while checking, and fixed:** Chrome has no Punjabi dates and wrote "M12 27, Sun" on every screen with a date. Turning the phone sideways could move the calendar to another month.
 - Medical, bank and identity papers: Prism refused 12 of 12 made-up ones and kept 12 of 12 letters, including ones that mention a doctor or a bank (`scripts/eval_letter.py`).
 - Sarvam's two pages disagree on how long Document AI keeps a photo: 45 days, or with no end date until the workspace owner sets a period. The app says that Sarvam may keep it for a time.

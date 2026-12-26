@@ -10,7 +10,11 @@ import { useWords } from "./screens";
 
 const LONGEST = 4000; // as in core/letter.py
 
-type Props = { person: { id: number; name: string; language: Language }; onKept: () => void };
+type Props = {
+  person: { id: number; name: string; language: Language };
+  onKept: () => void;
+  onClose: () => void;
+};
 
 function problem(reason: unknown, words: Words) {
   const limit = limitReached(reason, words);
@@ -21,12 +25,11 @@ function problem(reason: unknown, words: Words) {
 }
 
 /** A letter or a recipe from home, read from a photo. Only the corrected text is saved. */
-export function KeepLetter({ person, onKept }: Props) {
+export function KeepLetter({ person, onKept, onClose }: Props) {
   const words = useWords();
   const t = words.letter;
   const path = `/api/people/${person.id}`;
   const file = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState<Language>(person.language);
   const [photo, setPhoto] = useState<string | null>(null);
   const [text, setText] = useState<string | null>(null);
@@ -34,13 +37,6 @@ export function KeepLetter({ person, onKept }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
-
-  function close() {
-    setOpen(false);
-    setPhoto(null);
-    setText(null);
-    setError(null);
-  }
 
   async function read(chosen: File | undefined) {
     if (!chosen) return;
@@ -71,21 +67,11 @@ export function KeepLetter({ person, onKept }: Props) {
     setError(null);
     try {
       await api(`${path}/moments`, { method: "POST", json: { text, is_letter: true } });
-      close();
       onKept();
     } catch (reason) {
       setError(limitReached(reason, words) ?? words.didntSave);
-    } finally {
       setBusy(false);
     }
-  }
-
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className={quiet}>
-        {t.add}
-      </button>
-    );
   }
 
   const trouble = error && (
@@ -100,7 +86,7 @@ export function KeepLetter({ person, onKept }: Props) {
 
   if (text === null) {
     return (
-      <div className="flex flex-col gap-4 border-t border-foreground/10 pt-6">
+      <div className="flex flex-col gap-4">
         <p className="text-xl font-semibold">{t.papers}</p>
         <p className={hint}>{t.goes}</p>
         <label className="flex flex-col gap-2">
@@ -138,7 +124,7 @@ export function KeepLetter({ person, onKept }: Props) {
         >
           {busy ? t.reading : t.choose}
         </button>
-        <button type="button" disabled={busy} onClick={close} className={quiet}>
+        <button type="button" disabled={busy} onClick={onClose} className={quiet}>
           {words.cancel}
         </button>
       </div>
@@ -146,7 +132,7 @@ export function KeepLetter({ person, onKept }: Props) {
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-4 border-t border-foreground/10 pt-6">
+    <form onSubmit={save} className="flex flex-col gap-4">
       {picture}
       <label className="flex flex-col gap-2">
         <span className={label}>{t.text}</span>
@@ -164,7 +150,7 @@ export function KeepLetter({ person, onKept }: Props) {
       <button type="submit" disabled={busy || !text.trim()} className={primary}>
         {words.save}
       </button>
-      <button type="button" disabled={busy} onClick={close} className={quiet}>
+      <button type="button" disabled={busy} onClick={onClose} className={quiet}>
         {words.cancel}
       </button>
     </form>
