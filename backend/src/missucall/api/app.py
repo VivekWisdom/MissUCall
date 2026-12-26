@@ -48,7 +48,7 @@ from ..core import (
 )
 from ..core.age import STARTS_SLOW, AgeGroup, is_adult
 from ..core.availability import Availability
-from ..core.flow import State
+from ..core.flow import Outcome, State
 from ..core.language import OFFERED, Language, in_language
 from ..core.lines import clean_name
 from ..core.openings import Style, Voice
@@ -1223,6 +1223,8 @@ class OtherCall(BaseModel):
     urgent: bool
     state: str  # none, writing, ready or failed
     notes: list[str]
+    person_id: int | None = None  # someone on the user's list
+    name: str | None = None
 
 
 async def owner_of(line: phone_line.Settings) -> store.User:
@@ -1285,10 +1287,26 @@ async def call_is_over(
 
 @app.get("/api/line/calls")
 async def other_calls(user: MyUser) -> list[OtherCall]:
-    """From people who aren't on the user's list."""
+    """What Jumbo took on the phone: lately from people on the user's list, then from others."""
     if not has_line(user):
         return []
-    return [OtherCall(state=row["recap"], **row) for row in await store.other_calls_of(user.id)]
+    known, others = await asyncio.gather(store.rang_lately(user.id), store.other_calls_of(user.id))
+    shown = []
+    for person, row in known:
+        [row] = await in_their_language(user, person, [row])
+        shown.append(
+            OtherCall(
+                id=row["id"],
+                created_at=row["created_at"],
+                phone_ending=person.phone_ending or "",
+                urgent=row["outcome"] == Outcome.EMERGENCY,
+                state=row["recap"],
+                notes=[note["text"] for note in row["memories"]],
+                person_id=person.id,
+                name=person.name,
+            )
+        )
+    return shown + [OtherCall(state=row["recap"], **row) for row in others]
 
 
 @app.delete("/api/line/calls/{call_id}", status_code=204)

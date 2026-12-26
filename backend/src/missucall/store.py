@@ -18,11 +18,12 @@ from .core.recap import Kind, Mood, Note, Recap
 from .core.reminders import Reminder, Repeat
 from .core.rules import Person
 from .core.setup import SetupStep
-from .core.today import PastCall
+from .core.today import PastCall, talked_at
 
 MEMORIES_KEPT_IN_MIND = 30
 KEPT_FOR_JUMBO = 20  # the newest ones the user lets Jumbo bring up
 RECENT_CALLS = 10
+RANG_LATELY = timedelta(days=2)  # how long Today shows a call from someone on the user's list
 OTHERS_KEPT = timedelta(days=30)  # calls from people who aren't on the user's list
 
 
@@ -500,6 +501,26 @@ async def other_calls_of(user_id: int) -> list[dict]:
         "limit": RECENT_CALLS,
     }
     return await _send("GET", "other_calls", params=params)
+
+
+async def rang_lately(user_id: int) -> list[tuple[Person, dict]]:
+    """Calls that Jumbo answered from people on the list, until the user has talked to them since.
+    Newest first, each the same row as read_recap."""
+    params = {
+        "people.user_id": f"eq.{user_id}",
+        "incoming": "is.true",
+        "created_at": f"gt.{(datetime.now(UTC) - RANG_LATELY).isoformat()}",
+        "select": f"{RECAP_COLUMNS},people!inner(*)",
+        "order": "created_at.desc",
+        "limit": RECENT_CALLS,
+    } | VISIBLE_NOTES
+    rows = await _send("GET", "calls", params=params)
+    found = [(_pick(Person, row.pop("people")), row) for row in rows]
+    return [
+        (person, row)
+        for person, row in found
+        if not (talked := talked_at(person)) or datetime.fromisoformat(row["created_at"]) > talked
+    ]
 
 
 async def forget_other(user_id: int, call_id: UUID) -> None:

@@ -5,7 +5,7 @@ import hashlib
 import hmac
 import json
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -318,6 +318,58 @@ def test_two_people_cannot_share_a_number(line, client, database, monkeypatch): 
     assert (response.status_code, response.json()["detail"]) == (409, "phone_taken")
 
 
+def calls_on_today(monkeypatch, *known):
+    async def rang_lately(_user_id):
+        return list(known)
+
+    async def other_calls_of(_user_id):
+        stranger = {"id": str(incoming.id_for("other")), "created_at": "2026-12-26T06:00:00Z"}
+        return [stranger | {"phone_ending": "9876", "urgent": False, "recap": "none", "notes": []}]
+
+    monkeypatch.setattr(store, "rang_lately", rang_lately)
+    monkeypatch.setattr(store, "other_calls_of", other_calls_of)
+
+
+def test_today_shows_a_call_from_someone_on_the_list(line, client, monkeypatch):  # noqa: F811
+    row = {
+        "id": str(incoming.id_for("known")),
+        "created_at": "2026-12-26T07:00:00Z",
+        "outcome": "companion",
+        "recap": "ready",
+        "question": None,
+        "better_time": None,
+        "mood_reason": None,
+        "memories": [{"kind": "message", "text": "Call back tonight."}],
+        "translations": {},
+    }
+    mine = person(phone_ending="1234")
+    calls_on_today(monkeypatch, (mine, row), (mine, row | {"outcome": "emergency", "memories": []}))
+    ordinary, urgent, stranger = client.get("/api/line/calls").json()
+    assert (ordinary["name"], ordinary["person_id"]) == (mine.name, mine.id)
+    assert (ordinary["notes"], ordinary["urgent"]) == (["Call back tonight."], False)
+    assert urgent["urgent"] is True
+    assert (stranger["name"], stranger["phone_ending"]) == (None, "9876")
+
+
+def test_a_call_leaves_today_once_they_have_talked(monkeypatch):
+    now = datetime.now(UTC)
+    asked = {}
+
+    def row(talked):
+        who = {field: None for field in person().__dataclass_fields__} | {"last_talked_at": talked}
+        return {"created_at": (now - timedelta(hours=2)).isoformat(), "people": who}
+
+    async def send(_method, _table, *, params, **_):
+        asked.update(params)
+        before, after = now - timedelta(hours=3), now - timedelta(hours=1)
+        return [row(None), row(before.isoformat()), row(after.isoformat())]
+
+    monkeypatch.setattr(store, "_send", send)
+    assert len(asyncio.run(store.rang_lately(7))) == 2
+    assert asked["people.user_id"] == "eq.7"  # never someone else's
+    assert asked["memories.kind"] == "neq.avoid"
+
+
 # --- what the agent says, written in voice-agents/
 
 
@@ -336,10 +388,23 @@ def test_the_greeting_says_first_that_it_is_an_ai_and_then_that_it_records():
         "will not call them again",
         "Health, legal and money questions: say that an AI cannot advise",
         "Nothing is known about the user",
-        "whether something should stay private",
+        "asks to keep something from {{user_name}}, promise it",
     ],
 )
 def test_the_agent_has_the_safety_rules(rule):
+    assert rule in instructions()
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "At most twelve words",
+        "Never say back",
+        "Never ask when to call back",
+        "A goodbye ends the call.",
+    ],
+)
+def test_the_agent_is_told_to_be_brief(rule):
     assert rule in instructions()
 
 

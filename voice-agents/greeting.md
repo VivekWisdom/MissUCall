@@ -6,10 +6,10 @@ Sarvam translates the English text by itself whenever that is saved, and its Hin
 
 **Hindi (starting language)**
 
-नमस्ते! मैं जंबो हूँ, एक AI साथी, कोई इंसान नहीं। {{user_name}} से अभी बात नहीं हो पाएगी। यह कॉल रिकॉर्ड होती है, और {{user_name}} को इसका छोटा सा सार मिलेगा। बताइए, क्या बात है?
+नमस्ते! मैं जंबो हूँ, एक AI। {{user_name}} से अभी बात नहीं हो पाएगी। कॉल रिकॉर्ड होगी, और सार {{user_name}} को मिलेगा। बताइए, क्या कहना है?
 
 **English**
 
-Hello! I'm Jumbo, an AI companion, not a person. {{user_name}} can't come to the phone right now. This call is recorded, and {{user_name}} will get a short summary. What would you like to say?
+Hello! I'm Jumbo, an AI. {{user_name}} can't talk right now. This call is recorded, and {{user_name}} gets a summary. What would you like to say?
 
 Other languages stay off until someone has read their greeting.

@@ -16,8 +16,8 @@ Nothing else in the app depends on this folder. Without the settings below, the 
 |---|---|
 | Starting language | Hindi. Allowed: Hindi and English |
 | Voice | "Roopa - AI Companion", the voice Jumbo has in the app |
-| Variables | `mode`, default `message`. `user_name`, default `मेरे दोस्त`, which fits the Hindi greeting if our server doesn't answer |
-| On-start tool | `POST https://missucall.vercel.app/api/line/start`, bearer token from Sarvam's secret store, body `{"phone": <User Identifier>}`, replies saved into both variables, longest wait 5 seconds |
+| Variables | `mode`, default `message`. `user_name`, default the user's first name, so that the greeting is right even if our server doesn't answer. It is set at Sarvam, never here |
+| On-start tool | `POST https://missucall.vercel.app/api/line/start`, bearer token from Sarvam's secret store, body `{"phone": <User Identifier>}`, replies saved into both variables, longest wait 5 seconds. Our server once took longer to wake up, and someone on the list was treated as a stranger: keep the worker's packages out of it (`backend/pyproject.toml`) |
 | Longest call | 5 minutes |
 | Silence | Ask once after 8 seconds, say goodbye after 10 more, then hang up |
 | Eagerness to respond | Patient (`silence_duration_frames` 12) |
