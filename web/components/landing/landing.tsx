@@ -79,11 +79,11 @@ function Lines({ items }: { items: [string, string][] }) {
 export function Landing({ inside }: { inside?: boolean }) {
   return (
     <main className="overflow-x-clip">
+      <header className="mx-auto max-w-7xl px-6 py-4 md:px-10 md:py-5">
+        <OpeningWordmark className="h-14 md:h-20" />
+      </header>
       <div className="pull">
-        <div className="on-green">
-          <div className="flex justify-center pt-7 pb-6 md:pt-8 md:pb-4">
-            <OpeningWordmark className="h-9 md:h-12" />
-          </div>
+        <div className="on-green pt-6 md:pt-8">
           <div className="mx-auto max-w-7xl px-3 md:px-10">
             <Hello
               size="[--cup:3.25rem] [--hang:17rem] [--jumbo:8.5rem] md:[--cup:7rem] md:[--hang:22.5rem] md:[--jumbo:12rem]"
