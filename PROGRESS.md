@@ -4,7 +4,7 @@
 
 **Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
 
-**Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, with M14 outgoing phone calls, M6 contacts, M20 on iPhone, and the smaller M24 (how numbers sound), M25 (a "Miss U" page) and M26 (a memory card).
+**Later** (see `docs/plan.md`): M13 moving onto Sarvam Voice Agents, with M14 outgoing phone calls, M6 contacts, M20 on iPhone, M27 (circles and a week plan), and the smaller M24 (how numbers sound), M25 (a "Miss U" page) and M26 (a memory card).
 
 ## 26 December
 - **Three fixes for the phone line, not online yet.** They came from the first calls by a real person on the list.

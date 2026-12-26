@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7 to M12, M16 to M19 and M21 to M23 are online at https://missucall.vercel.app, 26 December 2026. M6, M13 to M15, M20 and M24 to M26 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12, M16 to M19 and M21 to M23 are online at https://missucall.vercel.app, 26 December 2026. M6, M13 to M15, M20 and M24 to M27 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -482,6 +482,69 @@ A simple page the other person can keep. One large button opens WhatsApp with a 
 
 One line the user picks becomes an image for the phone's share menu, with a preview first. It reminds the user to share only what the other person would be happy with.
 
+## M27: circles, and the week plan (planned)
+
+Asked for on 26 December, then checked against Sarvam's pages and our code. Nothing is built.
+
+**Why.** In many families everyone calls the parents on Sunday and nobody on Wednesday. The app knows when each person likes to be called and when the user last talked to them. A plan for one week shares the calls out. The aim is more real calls, not more time in the app.
+
+**What the user sees**
+
+1. They add up to 5 adults who also make calls: a first name and when they are usually free. These need no account, and we contact none of them.
+2. "Plan our week" shows up to 7 calls: the day, the time, who calls whom, and one thing to ask.
+3. "Change something" marks what changed. They choose "Use this plan" or "Keep the old one".
+4. The user's own calls become ordinary reminders. A reminder still never calls anyone.
+5. "Send to the family" opens the phone's share menu with the plan as text. We send nothing ourselves.
+
+**Three kinds of circle,** with the same screens and checks. Family first and finished, then Friends (new pairs each week), then Club (away from training and match times). Someone in two circles is counted once.
+
+**In this order, each with a go-ahead**
+
+1. **The plan in plain code.** Family only, opened from the Calendar. It needs no agent and is useful alone.
+2. **The agent,** which suggests and changes plans. Code checks every line.
+3. **The Circles tab** in place of People, with Friends and Club.
+
+### Checked with Sarvam's pages (26 December)
+
+| Question | Answer |
+|---|---|
+| JSON in a fixed shape? | Yes. One retry, then the turn fails with `schema_mismatch`, and we use our own plan |
+| "Change something" in the same conversation? | Yes, a session remembers. It runs one turn at a time |
+| A new package? | Not needed. It is plain HTTP, so `httpx` is enough |
+| Which model? | Set `sarvam-105b`. The default is an open DeepSeek model, which our rules allow only for "This month" |
+| No web access and no tools? | **Must be set.** A new agent has every built-in tool on, web search included |
+| Can we delete a session? | Yes, but **not one made with an end user ID**: that fails with `404`. So we don't use end user IDs. Our server knows whose session it is |
+| How long does Sarvam keep it? | Not stated for Managed Agents. The data policy has no line for it, and without a workspace period data has no end date. So we delete each session when the plan is used, dropped or a day old, and test that it has also left the session log |
+| What does it cost? | No price is given for Managed Agents. The model costs ₹10 for a million tokens in and ₹25 out, so a plan should cost far less than ₹1. Measure it |
+
+### Changed from the first idea, and why
+
+- **Code makes the plan first, the agent improves it.** The rules are exact, so code can always follow them. Sarvam itself advises a plain model call when one reply is enough. The agent earns its place by understanding changes in the user's own words, and by calling one function of ours, `check_plan`, to correct itself before it answers. It has no other tool.
+- **Each caller needs a time zone.** Without it, "free after 7" means nothing for someone in Dubai.
+- **Good times can be unknown.** Empty means the user hasn't said, never "any time". Such a call gets a day and "ask them what time suits", not an invented time.
+- **Kept lines stay out of the first version.** They are only for the user, and the switch they have is for Jumbo, not for sending to the family. Questions come from our fixed list.
+- **"Ask about her tulsi" can't be a question.** It isn't on the list, and it shows someone's gender. Club needs a new list, checked in 11 languages.
+- **Changes by buttons first:** who, away or busy, until when. In free text a name can be misspelt, or belong to someone we don't know, and would then reach the agent. An unknown name is asked about, as with spoken reminders, and nothing is sent until it is clear.
+- **"My people" has no limit of 8,** because a space holds 20 people. It is the whole list. Other circles hold up to 8.
+- **Renaming the tab touches more than the tab:** 11 languages, old links, the texts now being checked, and the film if the tab shows in it. So it comes last.
+
+### Rules, each with a test
+
+- The agent gets labels such as P1 and C2, how often, good times, days since the last talk and the callers' free times. Never a name, the circle's name, a number, a recap, a mood, a private or `avoid` note, a letter or a kept line. Nobody under 18.
+- Code drops a line with an unknown person, someone who said stop, no recorded yes, a time outside 9 AM to 8 PM or their good times, a date to avoid, a caller who isn't free, or a second call to someone that day.
+- Bad JSON, a timeout or no answer gives the plan made by code.
+- A circle's name is shown as typed and never spoken, translated or sent to a model.
+- Deleting a circle never deletes people, consent, calls or a stop.
+- We don't know when two other people last talked, and never guess. Never show who called least. No scores or guilt.
+- Plans and changes go through `allow()`, with a daily limit for each visitor and for everyone.
+- `/privacy` says that callers' first names and free times are kept, and what Sarvam gets.
+
+**Before it goes online:** 5 made-up families, two of them across time zones and one with nobody free. Report how many plans passed uncorrected, how long they took and what they cost. The same for Friends and Club when they are built.
+
+**Not in it:** shared accounts, invitations, group calls, or contacting anyone in a circle. Call it Managed Agents, not Cowork, unless the user says that Sarvam has confirmed it counts.
+
+Sources: Sarvam's pages on [structured outputs](https://docs.sarvam.ai/managed-agents/features/structured-outputs.md), [sessions](https://docs.sarvam.ai/managed-agents/features/sessions-and-history.md), [end users](https://docs.sarvam.ai/managed-agents/features/end-users.md), [built-in tools](https://docs.sarvam.ai/managed-agents/features/built-in-tools.md), [models](https://docs.sarvam.ai/managed-agents/features/models.md) and [data kept](https://docs.sarvam.ai/api/platform/data-retention.md).
+
 ## Order
 
 **Before the deadline (29 December):**
@@ -512,7 +575,7 @@ Whatever isn't finished and checked by the end of 27 December stays off for the 
 
 **Added on 26 December:** M21, M22 and M23, put online together.
 
-**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, M20, the apps for Android and iPhone, and the smaller M24, M25 and M26.
+**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, M20, the apps for Android and iPhone, M27, circles and the week plan, and the smaller M24, M25 and M26.
 
 ## How a real person is reached
 
