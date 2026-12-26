@@ -59,7 +59,6 @@ as $$
   group by 1;
 $$;
 
-revoke execute on function public.how_calls_ended(integer) from public, anon, authenticated;
-revoke execute on function public.count_faults(integer) from public, anon, authenticated;
-grant execute on function public.how_calls_ended(integer) to service_role;
-grant execute on function public.count_faults(integer) to service_role;
+-- Both run with the rights of whoever calls them, and a browser has none on these tables. We don't
+-- take away the right to call them: Postgres 17.6 as Supabase ships it for local work crashed, the
+-- whole server, on any call of a function that was refused.
