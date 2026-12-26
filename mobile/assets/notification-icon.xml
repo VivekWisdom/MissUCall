@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The U of the logo with a phone on each end, white as Android wants it. From web/lib/logo-motion.ts. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="70"
+    android:viewportHeight="70">
+  <group android:translateY="-16">
+    <path
+        android:pathData="M51.5 34V59C51.5 68.11 44.11 75.5 35 75.5C25.89 75.5 18.5 68.11 18.5 59V34"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="10" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M13 21H24A5.5 5.5 0 0 1 24 37H13A5.5 5.5 0 0 1 13 21ZM46 21H57A5.5 5.5 0 0 1 57 37H46A5.5 5.5 0 0 1 46 21Z" />
+  </group>
+</vector>

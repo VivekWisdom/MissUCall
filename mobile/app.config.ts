@@ -1,0 +1,105 @@
+import { existsSync } from "node:fs";
+import type { ExpoConfig } from "expo/config";
+import app from "../app.config.json";
+import { ALL_LANGUAGES, htmlLang } from "../web/lib/languages.ts";
+import { wordsFor } from "./src/words.ts";
+
+// Everything that carries the product name comes from it, also the link `<name>://pair?code=`.
+const slug = app.name.toLowerCase();
+const site = process.env.EXPO_PUBLIC_SITE ?? `https://${slug}.vercel.app`;
+/** Chosen once: neither store lets it change after the first upload. */
+const id = process.env.APP_ID ?? `app.${slug}`;
+const firebase = "./google-services.json";
+
+/** What Android itself shows around a call, in the language of the phone. */
+const onAndroid = (language: (typeof ALL_LANGUAGES)[number]) => {
+  const t = wordsFor(language);
+  return {
+    channelIncomingName: t.calls,
+    channelIncomingDescription: t.calls,
+    channelOngoingName: t.onCall,
+    channelOngoingDescription: t.onCall,
+    incomingCall: t.ready,
+    ongoingCall: t.onCall,
+    callEnded: t.ended,
+    answer: t.talk,
+    decline: t.notNow,
+  };
+};
+
+const config: ExpoConfig = {
+  name: app.name,
+  slug,
+  scheme: slug,
+  version: "0.1.0",
+  orientation: "portrait",
+  icon: "../brand/icon-1024.png",
+  userInterfaceStyle: "light",
+  extra: { site },
+  ios: {
+    bundleIdentifier: id,
+    associatedDomains: [`applinks:${new URL(site).host}`],
+    infoPlist: { CFBundleAllowMixedLocalizations: true },
+    config: { usesNonExemptEncryption: false },
+  },
+  locales: Object.fromEntries(
+    ALL_LANGUAGES.map((language) => [
+      htmlLang(language),
+      { ios: { NSMicrophoneUsageDescription: wordsFor(language).whyMicrophone } },
+    ]),
+  ),
+  android: {
+    package: id,
+    adaptiveIcon: { foregroundImage: "./assets/android-icon.png", backgroundColor: "#1f6b4f" },
+    googleServicesFile: existsSync(firebase) ? firebase : undefined,
+    allowBackup: false, // it would copy the token
+    permissions: [
+      "ACCESS_NETWORK_STATE",
+      "MODIFY_AUDIO_SETTINGS",
+      "POST_NOTIFICATIONS",
+      "RECORD_AUDIO",
+      "WAKE_LOCK",
+    ],
+    blockedPermissions: [
+      "android.permission.CAMERA",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+    ],
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host: new URL(site).host, path: "/app" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
+  },
+  web: { bundler: "metro" },
+  plugins: [
+    ["expo-secure-store", { faceIDPermission: false }],
+    "@livekit/react-native-expo-plugin",
+    [
+      "expo-callkit-telecom",
+      {
+        microphonePermission: wordsFor("en").whyMicrophone,
+        // Apple wants a reason because LiveKit's code could use one. Nothing ever asks for it.
+        cameraPermission: "The camera is never used.",
+        supportsVideo: false,
+        includesCallsInRecents: false,
+        // On Android a locked phone starts the app only once it is unlocked.
+        fulfillAnswerCallTimeout: 60,
+        iconTemplateIos: "./assets/callkit-icon.png",
+        notificationIconAndroid: "./assets/notification-icon.xml",
+        notificationStringsAndroid: {
+          default: onAndroid("en"),
+          ...Object.fromEntries(
+            ALL_LANGUAGES.map((language) => [htmlLang(language), onAndroid(language)]),
+          ),
+        },
+      },
+    ],
+  ],
+};
+
+export default config;
