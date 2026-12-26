@@ -609,6 +609,85 @@ Asked for on 26 December. Nothing is built.
 
 **Watch out:** the film shows these screens. If they change, it has to be made again, which costs a few Sarvam calls. The landing page isn't touched.
 
+**When:** later, as the user decided on 26 December. After M30, and best together with step 1 of M31, because the Android app will show the same screens.
+
+## M30: someone needs help, first (planned)
+
+Asked for on 26 December, to come before other work. Nothing is built.
+
+**Today.** Jumbo says to call 112 and ends the chat. The user gets a notification at once if they switched it on. Three gaps:
+
+- When someone rings the phone number, the alert goes out only after that call has ended.
+- A notification makes one sound. It is easy to miss.
+- Nothing connects the two. The user has to find the person and ring them.
+
+**The plan, in this order**
+
+1. **Alert during a phone call.** Sarvam's agents can call an HTTPS address in the middle of a call. Jumbo says "call 112" first, then tells our server, which sends the alert. Our own check after the call stays, in case Jumbo missed it, and doesn't alert twice.
+2. **One press to be together.** The notification opens a screen with one button. After a link or app call, the room stays open for a few minutes, and the button joins it if they are still there. If not, it rings their app. For someone who rang from an ordinary phone, it says to ring them back from the user's own contacts, because we keep only the last four digits.
+3. **The user's own Android phone rings,** like a call, also when locked. Needs the user signed in there (M31, step 1).
+
+**Rules, each with a test**
+
+- 112 always comes first. Nothing waits for the alert, and nothing suggests that help is on its way.
+- Whoever is in trouble must be able to hang up and dial 112. We never ring them within the first two minutes unless the user presses the button.
+- The alert says who, and that they may need help. Never what was said.
+- It rings through the user's own quiet hours, unless they switched that off.
+- Not a medical or rescue service. The app says so where this is switched on.
+
+**To test:** whether the agent calls the address every time, in several languages, and how long it takes. A few text chats at Sarvam. **Watch out:** handing the call over to the user's phone is possible at Sarvam, but their phone forwards calls to Jumbo when busy, so the call could come straight back.
+
+## M31: one app, both ways (planned)
+
+Asked for on 26 December. Nothing is built. It replaces today's split, where one person rings from the website and the other is only rung.
+
+**The idea.** Everyone has the same app and their own account. Anyone can ring anyone they are connected with. The website and the Android app show the same screens. The link is a way back for someone who doesn't want an account or to share a number.
+
+**A call, from then on**
+
+1. Press Call in the app. Their phone rings. They answer, and the two talk. No AI is in it.
+2. If they don't answer, are busy or have quiet hours, Jumbo offers to take a message or to chat. It says first that it is an AI.
+3. The one who was rung gets the recap. Each person's recaps, notes, moods and kept things stay their own: the other never sees them.
+
+Jumbo opening the call in the user's cloned voice stays, for relatives who have no account.
+
+**In this order, each useful alone**
+
+1. **Sign up and sign in on Android, with all the screens.** The Android app shows our website inside it, and keeps its own code for what a website can't do: ringing, contacts, notifications. So both are always the same, in all 11 languages, and nothing is written twice. Needs one new package, `react-native-webview`. Google refuses its sign-in page inside such a view, so sign-in opens in the phone's browser and comes back with a code that works once.
+2. **Their own hours instead of 9 to 8.** At setup everyone chooses when their phone may ring, any hours, for each day. 9 AM to 8 PM is only what the form suggests. Outside them the phone stays silent and Jumbo takes the message. People without an account can't tell us, so 9 to 8 stays for ringing them.
+3. **Connect two accounts.** An invite, opened and accepted, connects both ways. Accepting is the consent, and either can end it at any time, for good. This is the largest change: people are now rows inside one user's space, and consent, stops, times, recaps and moods all hang on that.
+4. **Ring each other directly,** as above.
+5. **Invite from contacts.** The user ticks people in the phone's own picker, and the app receives only those. The invite goes out from their own WhatsApp or SMS: we send nothing. Android 17 has such a picker. Google asks new apps to use it for inviting people, and not to read all contacts. Older phones: one person at a time, or the picker in Chrome (M6).
+6. **The iPhone app.** Needs Apple's paid account. Until then the website on the Home Screen.
+
+**Rules that stay:** consent before any ring, "stop calling me" for good, the spoken AI disclosure whenever Jumbo speaks, no mood or chat for anyone under 18, a cloned voice only of oneself. **New tests:** nobody sees the other's notes, an ended connection ends both ways, quiet hours hold on the server, an invite works once.
+
+**Changes a rule in `CLAUDE.md`** (9 AM to 8 PM). It stays as it is until step 2 is built, and the landing and privacy pages then need the same change.
+
+**To decide:** from what age someone may have their own account. Suggested: 18 for now. Younger people are still reached as today.
+
+## M32: a phone number for everyone (planned)
+
+Asked for on 26 December: every new user gets the same as the owner has. What it costs them is decided later, with a paid plan.
+
+| Way | How it works | Cost |
+|---|---|---|
+| **One shared number** (first) | Jumbo sees who is calling and finds whose list they are on. On two lists, it asks who the call is for | Calls only |
+| A number each (later, with a paid plan) | As the owner's works today. Strangers can leave a message too | ₹59 for 30 days each, and calls |
+
+Calls cost ₹3.50 for each started minute and ₹0.20 for each 30 seconds on Sarvam's line, before GST.
+
+**With one shared number**
+
+- The greeting names who gets the message before anyone speaks, so nobody leaves one with the wrong person.
+- A caller who is on no list is told so, and nothing is kept. That call is still billed.
+- Forwarding works for saved people only.
+- A daily limit for each account and for all together, from the first day. After it, Jumbo says to try tomorrow.
+
+**First to settle:** Sarvam keeps recordings of phone calls for at least a day, and we can't switch that off. Until it can be, only made-up callers and the owner's phones may use the number, so it can't open to everyone. Ask Sarvam.
+
+**Needs:** a yes to the cost, and Sarvam's answer. It doesn't depend on M31.
+
 ## Order
 
 **Before the deadline (29 December):**
@@ -639,7 +718,9 @@ Whatever isn't finished and checked by the end of 27 December stays off for the 
 
 **Added on 26 December:** M21, M22 and M23, put online together.
 
-**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, M20, the apps for Android and iPhone, M27, circles and the week plan, M28, only my people reach Jumbo, M29, the important thing first, and the smaller M24, M25 and M26.
+**From the user's comments on 26 December, in this order:** M30, someone needs help, as far as it can be finished and checked by the end of 27 December. Then M31, one app, both ways, starting with sign-up and all the screens on Android, together with M29, decluttering. Then M32, a phone number for everyone, once Sarvam's recordings are settled.
+
+**After it:** M15 and M14 on Sarvam Voice Agents (M13), M6, M20, the apps for Android and iPhone, M27, circles and the week plan, M28, only my people reach Jumbo, and the smaller M24, M25 and M26.
 
 ## How a real person is reached
 
