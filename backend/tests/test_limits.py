@@ -17,7 +17,7 @@ def test_the_last_one_is_allowed_and_the_next_is_not(kind):
 
 def test_visitors_share_a_hundred_calls_a_day(monkeypatch):
     monkeypatch.delenv("VISITOR_CALLS_A_DAY", raising=False)
-    assert a_day(Kind.CALL) == (5, 100)
+    assert a_day(Kind.CALL) == (10, 100)
 
 
 def test_calls_can_be_switched_off_for_visitors(monkeypatch):

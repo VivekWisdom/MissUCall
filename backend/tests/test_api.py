@@ -793,7 +793,7 @@ def test_a_visitor_over_the_limit_gets_no_link_to_send(client, database, monkeyp
     assert client.post("/api/calls").status_code == 200
 
 
-@pytest.mark.parametrize(("mine", "refused"), [(4, None), (5, limits.TooMany.YOURS)])
+@pytest.mark.parametrize(("mine", "refused"), [(9, None), (10, limits.TooMany.YOURS)])
 def test_looking_at_the_limit_counts_nothing(monkeypatch, mine, refused):
     asked = []
 
