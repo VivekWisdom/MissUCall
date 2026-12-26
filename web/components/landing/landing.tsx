@@ -80,7 +80,7 @@ export function Landing({ inside }: { inside?: boolean }) {
   return (
     <main className="overflow-x-clip">
       <header className="mx-auto max-w-7xl px-6 py-4 md:px-10 md:py-5">
-        <OpeningWordmark className="h-14 md:h-20" />
+        <OpeningWordmark className="h-15 md:mx-auto md:h-21" />
       </header>
       <div className="pull">
         <div className="on-green pt-6 md:pt-8">
