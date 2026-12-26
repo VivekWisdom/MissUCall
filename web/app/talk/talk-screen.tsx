@@ -22,7 +22,7 @@ type Phase =
   | "talked"
   | "unanswered"
   | "silent"
-  | "jumbo"
+  | "ai"
   | "told";
 
 /** Ringing someone who has an account too. No AI is in it, until they don't answer. */
@@ -56,7 +56,7 @@ function Ring({ person }: { person: Person }) {
 
   const over = useCallback(() => {
     if (call) void leave(call, "end").catch(() => null);
-    setPhase((now) => (now === "jumbo" ? "told" : now === "talking" ? "talked" : now));
+    setPhase((now) => (now === "ai" ? "told" : now === "talking" ? "talked" : now));
   }, [call]);
   const { enter, hangUp, status } = useLine(over);
 
@@ -117,13 +117,13 @@ function Ring({ person }: { person: Person }) {
     }
   }
 
-  async function toJumbo() {
+  async function toAi() {
     if (!call) return;
     setBusy(true);
     setError(null);
     try {
       await enter(await goIn(call, "jumbo"));
-      setPhase("jumbo");
+      setPhase("ai");
     } catch (reason) {
       const blocked = isMicrophoneDenied(reason) && ring.allowMicrophone;
       setError(blocked || limitReached(reason, words) || ring.didntStart);
@@ -149,7 +149,7 @@ function Ring({ person }: { person: Person }) {
     </Link>
   );
 
-  // Jumbo heard an emergency in what the user themselves said.
+  // The AI heard an emergency in what the user themselves said.
   if (status?.outcome === "emergency") {
     const { callNow112, call112 } = CALL_PAGE[words.language];
     return (
@@ -200,15 +200,15 @@ function Ring({ person }: { person: Person }) {
         </>
       );
     case "talking":
-    case "jumbo": {
-      const jumbo = phase === "jumbo";
-      const logo = !jumbo ? "together" : !status || status.state === "opening" ? "hello" : "company";
+    case "ai": {
+      const byAi = phase === "ai";
+      const logo = !byAi ? "together" : !status || status.state === "opening" ? "hello" : "company";
       return (
         <>
           <Now
             logo={logo}
-            what={jumbo ? t.jumboHere : ring.talking(name)}
-            more={jumbo ? undefined : t.noAi}
+            what={byAi ? t.aiHere : ring.talking(name)}
+            more={byAi ? undefined : t.noAi}
           />
           <button type="button" className={danger} onClick={hangUp}>
             {ring.leave}
@@ -227,8 +227,8 @@ function Ring({ person }: { person: Person }) {
           />
           <div className="flex flex-col gap-4">
             {problem}
-            <button type="button" disabled={busy} className={primary} onClick={toJumbo}>
-              {busy ? words.oneMoment : t.toJumbo}
+            <button type="button" disabled={busy} className={primary} onClick={toAi}>
+              {busy ? words.oneMoment : t.toAi}
             </button>
             {phase === "unanswered" && (
               <button
@@ -253,7 +253,7 @@ function Ring({ person }: { person: Person }) {
           <Now
             logo={status?.outcome === "companion" ? "goodbye" : "calm"}
             what={status?.outcome === "stopped" ? t.apart(name) : ring.ended}
-            more={status?.outcome === "companion" ? t.jumboTells(name) : undefined}
+            more={status?.outcome === "companion" ? t.aiTells(name) : undefined}
           />
           {back}
         </>

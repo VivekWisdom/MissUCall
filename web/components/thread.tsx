@@ -5,16 +5,16 @@ import { useLoad } from "@/lib/api";
 import { dayHeading } from "@/lib/calendar";
 import { langOf } from "@/lib/languages";
 import type { Person } from "@/lib/people";
-import { CHARMS, layout, type Point, WIDTH } from "@/lib/thread";
+import { BEAD_COLOURS, CHARMS, layout, type Point, WIDTH } from "@/lib/thread";
 import { dateIn, laterDate, ownZone } from "@/lib/times";
 import { card, hint } from "@/lib/ui";
+import { Bead as Drawn } from "./bead";
 import { Fold } from "./fold";
 import { Cup } from "./landing/string-phone";
 import { useWords } from "./screens";
 
 type Bead = { date: string; lines: string[] };
 
-const COLOURS = ["#b8321f", "#e58a3c", "#f2b134", "#ffffff", "#1f6b4f"];
 const INK = "#2b211b";
 const EXAMPLE_DAYS = [44, 36, 29, 21, 15, 12];
 
@@ -88,16 +88,9 @@ function Strung({ beads, name }: { beads: Bead[]; name: string }) {
               {i === open && (
                 <circle cx={at.x} cy={at.y} r="19" fill="none" stroke={INK} strokeWidth="3" />
               )}
-              <circle
-                cx={at.x}
-                cy={at.y}
-                r="13.5"
-                fill={COLOURS[i % COLOURS.length]}
-                stroke={INK}
-                strokeOpacity="0.35"
-                strokeWidth="2"
-              />
-              <circle cx={at.x - 4} cy={at.y - 5} r="3" fill="#fff" opacity="0.7" />
+              <g transform={`translate(${at.x} ${at.y})`}>
+                <Drawn colour={BEAD_COLOURS[i % BEAD_COLOURS.length]} />
+              </g>
               {beads[i].lines.length > 0 && <circle cx={at.x} cy={at.y} r="4.5" fill={INK} />}
             </g>
           ))}

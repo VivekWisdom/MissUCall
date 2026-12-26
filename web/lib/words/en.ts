@@ -1,3 +1,4 @@
+import app from "../../../app.config.json" with { type: "json" };
 import type { Language } from "../languages.ts";
 
 /**
@@ -69,7 +70,7 @@ export const en = {
     emergency: "They described an emergency on their last call, and were told to call 112.",
     low: "They seemed low on their last two calls.",
     asked: (time: string) => `They were busy last time. A better time, they said: “${time}”`,
-    chatted: "They’ve talked to Jumbo since, but not to you.",
+    chatted: "They’ve talked to the AI since, but not to you.",
     never: "You haven’t noted a talk with them yet.",
     neverPractice:
       "This is a practice person. You play both sides, so nobody is really called.",
@@ -204,9 +205,9 @@ export const en = {
       "60_74": "60 to 74",
       "75_plus": "75 or over",
     },
-    ageHint: "Jumbo talks a little differently with each age.",
+    ageHint: "The AI talks a little differently with each age.",
     minorNote:
-      "Under 18, Jumbo doesn’t chat with them and no mood is noted. The app only connects the two of you.",
+      "Under 18, the AI doesn’t chat with them and no mood is noted. The app only connects the two of you.",
     asksAgain:
       "Calls work differently under 18, so their yes no longer counts. After you save this, ask them again.",
     howItTalks: "How the AI talks with them",
@@ -243,8 +244,8 @@ export const en = {
     moodRefused: "They asked us not to note their mood, so we don’t.",
     translate: "Translate our calls",
     translateHint:
-      "Jumbo stays on the call and says what each of you said in the other’s language. It hears you both while it does, and keeps nothing. Either of you can send it away.",
-    noteMood: "Note their mood after a chat with Jumbo",
+      "The AI stays on the call and says what each of you said in the other’s language. It hears you both while it does, and keeps nothing. Either of you can send it away.",
+    noteMood: `Note their mood after a chat with ${app.name}`,
     noteMoodHint: "It tells them first, and they can say no.",
   },
 
@@ -256,13 +257,13 @@ export const en = {
     moodLately: "Mood lately",
     moodLatelyHint: "From what they said, oldest first.",
     stories: "Stories they told",
-    chats: "Chats with Jumbo",
+    chats: `Chats with ${app.name}`,
     samples: "The samples are made up, so you can see how this looks. Your own chats appear here too.",
     sample: "Sample",
     details: "Their details",
     edit: "Edit their details",
     didTheyStop: "Did they ask us to stop?",
-    didTheyStopText: "When they rang, Jumbo heard something like “stop calling me”. Calls from the app are paused until you’ve asked them.",
+    didTheyStopText: "When they rang, the AI heard something like “stop calling me”. Calls from the app are paused until you’ve asked them.",
     noMoreCalls: "They want no more calls",
     noMoreCallsWarning: (name: string) =>
       `The app will never call ${name} again, and you can’t undo this here.`,
@@ -394,18 +395,18 @@ export const en = {
     askingIfFree: "The AI is asking if they're free.",
     free: (name: string) => `${name} is free now. Join?`,
     freeTab: (name: string) => `${name} is free. Join?`,
-    withJumbo: (name: string) => `Jumbo is keeping ${name} company`,
+    withAi: (name: string) => `${app.name} is keeping ${name} company`,
     stillJoin: "You can still join.",
     goodbye: (name: string) => `${name} is saying goodbye`,
-    askingWhatToTell: "Jumbo is asking what it may tell you.",
+    askingWhatToTell: `${app.name} is asking what it may tell you.`,
     busy: (name: string) => `${name} is busy`,
     askingForTime: "The AI is asking for a better time.",
     talking: (name: string) => `You're talking to ${name}`,
     aiLeaving: "The AI is leaving.",
     aiLeft: "The AI has left the call.",
-    translating: "Jumbo is translating. It hears you both and keeps nothing.",
-    withoutJumbo: "Talk without Jumbo",
-    emergencyTogether: "Jumbo told them to call 112 and left. You’re both still on the line.",
+    translating: "The AI is translating. It hears you both and keeps nothing.",
+    withoutAi: "Talk without the AI",
+    emergencyTogether: "The AI told them to call 112 and left. You’re both still on the line.",
 
     // How it ended.
     emergency: (name: string) => `${name} may need help now`,
@@ -416,14 +417,14 @@ export const en = {
     betterTime: (words: string) => `A better time: “${words}”`,
     missed: (name: string) => `${name} was free, but you didn’t join`,
     missedText: (name: string) =>
-      `The AI said you’d talk another time. Jumbo doesn’t chat with anyone under 18, so call ${name} when you can.`,
+      `The AI said you’d talk another time. It doesn’t chat with anyone under 18, so call ${name} when you can.`,
     wrongPerson: (name: string) => `That wasn't ${name}`,
     wrongPersonText: "Check who has the link before you send another.",
     saidNothing: (name: string) => `${name} didn't say anything`,
     broke: "The call broke",
     brokeText: "The AI apologised and hung up.",
     youTalked: (name: string) => `You talked to ${name}`,
-    talkedToJumbo: (name: string) => `${name} talked to Jumbo`,
+    talkedToAi: (name: string) => `${name} talked to ${app.name}`,
     ended: "The call has ended",
 
     recapWriting: "Writing your recap…",
@@ -443,8 +444,8 @@ export const en = {
   line: {
     title: "When they ring you",
     about:
-      "If you can’t pick up, they reach Jumbo. Save their number, and their calls appear on this page.",
-    chats: "They can then chat with Jumbo too, not only leave a message.",
+      "If you can’t pick up, the AI answers. Save their number, and their calls appear on this page.",
+    chats: "They can then chat with the AI too, not only leave a message.",
     number: "Their phone number",
     kept:
       "We keep only the last four digits and a scrambled form of the number. Outside India, start with + and the country code.",
@@ -479,8 +480,8 @@ export const en = {
     later: "Not now",
     someone: "A number you haven’t saved",
     emergency: "They may need help. They were told to call 112.",
-    rang: "They rang you, and Jumbo answered.",
-    chatted: "They chatted with Jumbo. See how it went.",
+    rang: "They rang you, and the AI answered.",
+    chatted: `They chatted with ${app.name}. See how it went.`,
     asked: "They were busy, and named a better time.",
     works: "Notifications work. This is how they look.",
   },
@@ -526,7 +527,7 @@ export const en = {
     theySaid: (words: string, date: string, times: string) =>
       `They were busy, and said: “${words}”. The app takes that as ${date}, ${times}.`,
     ourGuess: (date: string, times: string) =>
-      `After their last chat with Jumbo, the app’s guess at a good time is ${date}, ${times}.`,
+      `After their last chat with the AI, the app’s guess at a good time is ${date}, ${times}.`,
     addThis: "Add this time",
     add: "Add their times",
     change: "Change their times",
@@ -638,7 +639,7 @@ export const en = {
     title: "What is kept",
     kept: "Kept",
     details: "Names and details you type",
-    notes: "Short notes and a mood after Jumbo’s chats",
+    notes: "Short notes and a mood after their chats with the AI",
     voice: "A copy of your voice, if you record one",
     notKept: "Not kept by this app",
     recordings: "Recordings or transcripts of calls",
@@ -697,7 +698,7 @@ export const en = {
       `${name} is a practice person, and you play both sides. Nobody is really called.`,
     ringThem: "Ring them, then open their side.",
     joinOrNot:
-      "Back on your side, press Join to talk, or Not now to let Jumbo chat with them.",
+      `Back on your side, press Join to talk, or Not now to let ${app.name} chat with them.`,
     headphones:
       "Use headphones, or open their side on your phone, so the two sides don’t echo. Choose Not now to see a recap.",
     start: "Start the practice call",
@@ -717,8 +718,8 @@ export const en = {
       "Their phone doesn’t ring by itself. They tap your link, with nothing to install. An AI speaks first, in a copy of your voice if you record one, and always says it’s an AI.",
     talk: "If you’re both free, you talk",
     talkText: "You get 25 seconds to join. Once you do, the AI leaves the call.",
-    jumbo: "If you’re busy, Jumbo keeps them company",
-    jumboText:
+    ai: `If you’re busy, ${app.name} keeps them company`,
+    aiText:
       "It’s an AI with its own voice. Afterwards you get a recap: how they seem, what they shared, and what to ask when you call.",
   },
 
@@ -770,7 +771,7 @@ export const en = {
   thread: {
     title: "Your thread",
     you: "You",
-    each: "A bead for each day you two talked. Chats with Jumbo don’t add one.",
+    each: `A bead for each day you two talked. Chats with ${app.name} don’t add one.`,
     empty: "The first bead comes when you two talk.",
     example: "This is an example. With real people, beads come only from your own talks.",
   },
@@ -811,7 +812,7 @@ export const en = {
     title: "This month",
     with: (name: string) => `This month with ${name}`,
     empty:
-      "Keep at least two things about someone, and they show up here. What they told Jumbo counts too.",
+      "Keep at least two things about someone, and they show up here. What they told the AI counts too.",
     talked: (days: string) => `You talked on ${days}`,
     yours: "You kept this",
     chosen: "An open AI model, running at Sarvam, chose these lines.",
@@ -824,13 +825,13 @@ export const en = {
     type: "Type it",
     yours: "In your words",
     rough: "This is exactly what we heard, with nothing corrected. Change it if you like.",
-    where: "Only you can see this. Jumbo won’t use it unless you allow that later, on their page.",
-    jumbo: "Jumbo may bring this up",
-    jumboHint: "Jumbo may then say it aloud to them on a call. Leave it off for anything private or a surprise.",
-    jumboNote: "What Jumbo will know",
-    jumboCheck: "Jumbo gets only this, not the letter. Correct it if you like.",
+    where: "Only you can see this. The AI won’t use it unless you allow that later, on their page.",
+    ai: "The AI may bring this up",
+    aiHint: "It may then say it aloud to them on a call. Leave it off for anything private or a surprise.",
+    aiNote: "What the AI will know",
+    aiCheck: "The AI gets only this, not the letter. Correct it if you like.",
     told: (date: string) =>
-      `Jumbo brought this up on ${date}, and won’t repeat it. To allow it again, turn this off and on.`,
+      `The AI brought this up on ${date}, and won’t repeat it. To allow it again, turn this off and on.`,
     kept: "Kept. It’s in the calendar, under “This month”.",
     remove: "Remove",
   },
@@ -855,7 +856,7 @@ export const en = {
 
   /** What an alert opens: someone may need help. 112 first, and never that help is coming. */
   help: {
-    telling: "Jumbo is telling them to call 112. You can join in a moment.",
+    telling: "The AI is telling them to call 112. You can join in a moment.",
     open: "They were told to call 112. They’re still on the line, and you can talk to them now.",
     join: "Talk to them now",
     gone: "They were told to call 112. They’re no longer on the line. Ring them now from your own phone.",
@@ -882,10 +883,10 @@ export const en = {
     none: "Nobody answered a call in these days.",
     ended: "How the calls ended",
     practice: "Practice calls",
-    rang: (calls: number) => `Calls that Jumbo answered on the phone number: ${calls}`,
+    rang: (calls: number) => `Calls that the AI answered on the phone number: ${calls}`,
     outcomes: {
       connected: "The two talked",
-      companion: "A chat with Jumbo",
+      companion: `A chat with ${app.name}`,
       busy: "They were busy",
       missed: "They were free, but the two didn’t talk",
       wrong_person: "Someone else answered",
@@ -911,7 +912,7 @@ export const en = {
   account: {
     hours: "When your phone may ring",
     hoursAbout:
-      "Only people you are connected with can ring you here. At other times your phone stays silent, and Jumbo takes a message. 9 AM to 8 PM is only a suggestion.",
+      "Only people you are connected with can ring you here. At other times your phone stays silent, and the AI takes a message. 9 AM to 8 PM is only a suggestion.",
     nextDay: "Goes on into the next day",
     noCalls: "No calls",
     sameAll: "Use the first day’s hours for every day",
@@ -952,10 +953,10 @@ export const en = {
     noAnswer: (name: string) => `${name} isn’t answering`,
     silent: (name: string) => `${name}’s phone is silent at this hour`,
     offer:
-      "Jumbo, an AI, can take a message or chat with you. What you say is passed on only to them.",
-    toJumbo: "Talk to Jumbo",
-    jumboHere: "You are talking to Jumbo, an AI",
-    jumboTells: (name: string) => `Jumbo will tell ${name} what you wanted passed on.`,
+      `${app.name}, the AI in this app, can take a message or chat with you. What you say is passed on only to them.`,
+    toAi: `Talk to ${app.name}`,
+    aiHere: `You are talking to ${app.name}, an AI`,
+    aiTells: (name: string) => `${app.name} will tell ${name} what you wanted passed on.`,
     rings: (name: string) => `${name} is calling you`,
     callsYou: "They are calling you now. Tap to answer.",
     answer: "Answer",
@@ -969,7 +970,7 @@ export const en = {
       "The app opens each call in a copy of your voice, and says it’s an AI. Besides that, the copy only speaks messages that you approve.",
     sayTitle: "A message in your voice",
     sayAbout: (name: string) =>
-      `Write a few words. First Jumbo says that this is an AI, and then ${name} hears them in a copy of your voice.`,
+      `Write a few words. First ${app.name} says that this is an AI, and then ${name} hears them in a copy of your voice.`,
     sayWords: "Your message",
     saySpeak: "Say it instead",
     sayNext: "Next",
@@ -1066,33 +1067,33 @@ export const en = {
     newCircle: "A new group",
   },
 
-  /** The phone line: the user's switches, and Jumbo ringing an ordinary phone. */
-  jumboLine: {
-    title: "The number that Jumbo answers",
-    share: "My people can ring Jumbo’s number",
-    shareHint: "They can ring from any phone when you can’t talk. Jumbo knows them by the number you save on their page, and says your first name to anyone who rings from it. Sarvam records these calls and keeps them for a day.",
+  /** The phone line: the user's switches, and the AI ringing an ordinary phone. */
+  aiLine: {
+    title: "The number that the AI answers",
+    share: "My people can ring the AI’s number",
+    shareHint: "They can ring from any phone when you can’t talk. The AI knows them by the number you save on their page, and says your first name to anyone who rings from it. Sarvam records these calls and keeps them for a day.",
     number: (number: string) => `Give your people this number: ${number}`,
-    limit: (calls: number) => `Calls that Jumbo takes for you in a day, at most: ${calls}`,
+    limit: (calls: number) => `Calls that the AI takes for you in a day, at most: ${calls}`,
     only: "Only my people",
     onlyHint: "Someone whose number you haven’t saved is told that they can’t leave a message, and to call 112 in an emergency. Nothing about the call is kept here. A hidden number, or a relative on someone else’s phone, counts as not saved.",
     away: (calls: number) => `Turned away since this time yesterday: ${calls}`,
-    ringTitle: "Jumbo rings their phone",
-    ringAbout: "Jumbo rings their ordinary phone once, says that it’s an AI and that the call is recorded, and asks when they’d like to talk to you. You’re not on this call. Sarvam keeps the recording for a day. Ask them first if they mind.",
+    ringTitle: "The AI rings their phone",
+    ringAbout: "The AI rings their ordinary phone once, says that it’s an AI and that the call is recorded, and asks when they’d like to talk to you. You’re not on this call. Sarvam keeps the recording for a day. Ask them first if they mind.",
     ringNumber: "Type their number",
     ringKept: "It has to be the number you saved for them. The app doesn’t keep it, so you type it each time.",
     ringNow: "Ring their phone once",
     notTheirTime: "This isn’t a time that suits them. Press again to ring anyway.",
-    ringing: "Jumbo is ringing them. You can close this page.",
+    ringing: "The AI is ringing them. You can close this page.",
     connected: "Someone picked up today. If they said anything, it will be on this page soon.",
-    no_answer: "Nobody picked up today. Jumbo won’t try again before tomorrow.",
-    busy: "Their phone was busy today. Jumbo won’t try again before tomorrow.",
-    failed: "The call didn’t go through today. Jumbo won’t try again before tomorrow.",
-    unknown: "We don’t know how today’s call went. Jumbo won’t try again before tomorrow.",
+    no_answer: "Nobody picked up today. The AI won’t try again before tomorrow.",
+    busy: "Their phone was busy today. The AI won’t try again before tomorrow.",
+    failed: "The call didn’t go through today. The AI won’t try again before tomorrow.",
+    unknown: "We don’t know how today’s call went. The AI won’t try again before tomorrow.",
     other_number: "That isn’t the number you saved for them.",
-    other_country: "Jumbo can only ring numbers in India.",
-    adults_only: "Jumbo only rings the phones of adults.",
-    other_language: "Jumbo can only ring a phone in Hindi or English so far.",
-    no_number: "Save their number first. Then Jumbo can ring it.",
+    other_country: "The AI can only ring numbers in India.",
+    adults_only: "The AI only rings the phones of adults.",
+    other_language: "The AI can only ring a phone in Hindi or English so far.",
+    no_number: "Save their number first. Then the AI can ring it.",
   },
   /** Names for the lines that open with a tap. */
   declutter: {

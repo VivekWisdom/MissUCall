@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import pytest
 from livekit import api as livekit
 
-from missucall import notify, rings, store
-from missucall.api import help_ring
-from missucall.core.flow import Outcome
-from missucall.rooms import HOST, RELATIVE, CallStatus
+from elefonto import notify, rings, store
+from elefonto.api import help_ring
+from elefonto.core.flow import Outcome
+from elefonto.rooms import HOST, RELATIVE, CallStatus
 
 from .test_direct import grants, rows_of, rung
 from .world import ALWAYS, NEVER
@@ -21,7 +21,7 @@ TELLING = CallStatus("ended", Outcome.EMERGENCY).dump()
 
 @pytest.fixture
 def home(world):
-    """Someone with an account and a phone, and a call that Jumbo is on with a relative."""
+    """Someone with an account and a phone, and a call that the AI is on with a relative."""
     client = world.account("Asha")
     phone = world.phone(client)
     person = world.person(client, "Nani")

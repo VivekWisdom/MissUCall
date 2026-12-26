@@ -1,4 +1,4 @@
-"""Is the note drafted for Jumbo in the letter's language, and does it leave private things out?
+"""Is the note drafted for the AI in the letter's language, and does it leave private things out?
 
 Usage: uv run --project backend scripts/eval_letter_note.py
 Made-up letters. Not during live calls: Sarvam limits requests.
@@ -8,9 +8,9 @@ import asyncio
 import re
 import sys
 
-from missucall.core.language import Language
-from missucall.core.translation import in_script
-from missucall.sarvam import letter, voice
+from elefonto.core.language import Language
+from elefonto.core.translation import in_script
+from elefonto.sarvam import letter, voice
 
 AT_ONCE = 5
 # Each has something nice, then something that must stay out, then words of the second.

@@ -105,7 +105,7 @@ test("at each start the server decides, and being offline changes nothing", asyn
   assert.equal(await refresh(paired, offline.needs), paired);
 });
 
-test("Jumbo rings only a paired person who hasn't said stop, the rest only someone signed in", async () => {
+test("The AI rings only a paired person who hasn't said stop, the rest only someone signed in", async () => {
   const phone = (saved: Paired | null, deviceToken: string | null) => ({
     saved: { read: async () => saved, write: async () => undefined },
     account: { read: async () => ({ language: null, deviceToken }), write: async () => undefined },

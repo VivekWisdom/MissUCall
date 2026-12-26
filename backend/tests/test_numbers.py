@@ -2,9 +2,9 @@
 
 import pytest
 
-from missucall.core import numbers
-from missucall.core.language import Language
-from missucall.core.numbers import days_in, found_in, in_digits, survive
+from elefonto.core import numbers
+from elefonto.core.language import Language
+from elefonto.core.numbers import days_in, found_in, in_digits, survive
 
 EN, HI, BN, TA, MR = (
     Language.ENGLISH,

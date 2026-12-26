@@ -46,7 +46,7 @@ const worker = `function () {
       self.registration.showNotification(title, {
         body: says[kind] ?? "",
         lang,
-        icon: "/icon-192.png",
+        icon: "/icon-192.png?v=2",
         badge: "/badge-96.png",
         tag,
         renotify: Boolean(tag),

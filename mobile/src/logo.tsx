@@ -1,14 +1,14 @@
 import { View } from "react-native";
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
-import { AMBER, CREAM, EAR, GREEN, HEAD } from "../../web/components/logo/shapes";
+import { AMBER, CREAM, EAR, EAR_COLOUR, EAR_GAP, EYE, GREEN, HEAD, RECEIVER } from "../../web/components/logo/shapes";
 import { type LogoState, still } from "../../web/lib/logo-motion";
 
-function Handset({ fill }: { fill: string }) {
+function Receiver({ colour }: { colour: string }) {
   return (
     <>
-      <Rect x={-11} y={-12} width={22} height={16} rx={5.5} fill={fill} />
-      {[-5.4, 0, 5.4].map((x) => (
-        <Circle key={x} cx={x} cy={-4} r={1.9} fill={GREEN} />
+      <Path d={RECEIVER.handle} fill="none" stroke={colour} strokeWidth={RECEIVER.width} strokeLinecap="round" />
+      {RECEIVER.ends.map((end) => (
+        <Rect key={end.x} {...end} fill={colour} />
       ))}
     </>
   );
@@ -20,8 +20,8 @@ function Handset({ fill }: { fill: string }) {
  */
 export function Logo({ state, size = 144 }: { state: LogoState; size?: number }) {
   const at = still(state);
-  const arm = { d: String(at.trunk.d), fill: "none", strokeLinecap: "round" } as const;
-  const move = (part: "all" | "elephant" | "ear" | "phone" | "phone2") => String(at[part].transform);
+  const here = Number(at.elephant.opacity) > 0;
+  const move = (part: "all" | "ear" | "phone" | "phone2") => String(at[part].transform);
   return (
     <View
       accessible={false}
@@ -32,21 +32,22 @@ export function Logo({ state, size = 144 }: { state: LogoState; size?: number })
       <Svg width={size} height={size} viewBox="0 0 100 100">
         <Rect width={100} height={100} fill={GREEN} />
         <G transform={move("all")}>
-          <G transform={move("elephant")}>
-            <Path d={HEAD} fill={AMBER} />
-            <G transform={move("ear")}>
-              <Path d={EAR} fill={CREAM} stroke={GREEN} strokeWidth={4.2} />
-            </G>
-            <Ellipse cx={56} cy={38} rx={3} ry={3} fill={GREEN} />
-          </G>
-          <Path {...arm} stroke={GREEN} strokeWidth={19} />
-          <Path {...arm} stroke={CREAM} strokeWidth={12.5} />
+          {here && <Circle {...HEAD} fill={AMBER} />}
+          <Path d={String(at.trunk.d)} fill={String(at.trunk.fill)} />
+          {here && (
+            <>
+              <G transform={move("ear")}>
+                <Path d={EAR} fill={EAR_COLOUR} stroke={GREEN} strokeWidth={EAR_GAP} />
+              </G>
+              <Ellipse cx={EYE.cx} cy={EYE.cy} rx={EYE.r} ry={EYE.r} fill={GREEN} />
+            </>
+          )}
           <G transform={move("phone")}>
-            <Handset fill={CREAM} />
+            <Receiver colour={CREAM} />
           </G>
-          {state === "together" && (
+          {!here && (
             <G transform={move("phone2")}>
-              <Handset fill={AMBER} />
+              <Receiver colour={AMBER} />
             </G>
           )}
         </G>

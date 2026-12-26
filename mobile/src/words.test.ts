@@ -10,7 +10,7 @@ const KEYS = Object.keys(wordsFor("en")) as (keyof Words)[];
 const NAME = "Rohan";
 const say = (language: Language, key: keyof Words) => {
   const words = wordsFor(language)[key];
-  return typeof words === "function" ? words(NAME) : words;
+  return typeof words === "function" ? words(NAME, app.name) : words;
 };
 
 const SCRIPT: Partial<Record<Language, RegExp>> = {
@@ -70,11 +70,17 @@ test("the first voice is always said to be an AI", () => {
   for (const language of ALL_LANGUAGES) assert.match(say(language, "aiFirst"), /AI/, language);
 });
 
+test("the page before their yes says that an AI may chat with them, and its name", () => {
+  for (const language of ALL_LANGUAGES) assert.match(say(language, "aiChats"), /AI/, language);
+  assert.ok(say("en", "aiChats").includes(`an AI called ${app.name}`));
+});
+
 test("the product name is typed nowhere in the app", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" })
-    .filter((file) => /\.tsx?$/.test(file))
+    .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".test.ts"))
     .map((file) => `src/${file}`);
   for (const file of [...files, "app.config.ts", "package.json"]) {
-    assert.ok(!readFileSync(file, "utf8").toLowerCase().includes(app.name.toLowerCase()), file);
+    const text = readFileSync(file, "utf8").toLowerCase();
+    for (const name of [app.name, app.id, app.phoneId]) assert.ok(!text.includes(name.toLowerCase()), `${name} in ${file}`);
   }
 });

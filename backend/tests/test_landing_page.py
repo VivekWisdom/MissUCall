@@ -4,9 +4,9 @@ import re
 import subprocess
 from pathlib import Path
 
-from missucall.config import VISITOR_NAMES
-from missucall.core import lines
-from missucall.core.language import MADE_UP_NAMES, OFFERED, Language
+from elefonto.config import VISITOR_NAMES
+from elefonto.core import lines
+from elefonto.core.language import MADE_UP_NAMES, OFFERED, Language
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = "web/public/example-opening.mp3"

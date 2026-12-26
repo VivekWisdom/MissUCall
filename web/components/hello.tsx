@@ -9,7 +9,7 @@ import { Petals } from "./petals";
 import { useMe, useWords } from "./screens";
 
 /**
- * Whose space this is, at the top of Today. Jumbo waves when the app is opened, and petals fall
+ * Whose space this is, at the top of Today. The elephant waves when the app is opened, and petals fall
  * after a sign-in. A page that says someone may need help hides it (`data-urgent`).
  */
 export function Hello() {

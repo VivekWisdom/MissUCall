@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7 to M12, M16 to M19 and M21 to M23 are online at https://missucall.vercel.app, 26 December 2026. M6, M13 to M15, M20 and M24 to M27 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12, M16 to M19 and M21 to M23 are online at https://www.elefonto.com, 26 December 2026. M6, M13 to M15, M20 and M24 to M27 are planned for after the hackathon. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -42,10 +42,10 @@ Most of the delay is Saaras deciding that someone has finished. It waits 1000 ms
 3. After it has left the room, 105B writes short notes and names what was asked to be kept private.
 4. Prism checks each note: is it private, did they really say it, what feeling does it show. If someone asked for privacy and we can't tell about what, nothing is shared.
 5. The mood reason is made of shared notes, never written by a model. The suggested question is written from shared notes only, and Prism checks that it doesn't invent anything.
-6. A note that only repeats an earlier one is dropped. Jumbo brings up earlier chats, so old news can otherwise look as if it was said again.
+6. A note that only repeats an earlier one is dropped. The AI brings up earlier chats, so old news can otherwise look as if it was said again.
 7. The next call starts from the saved notes, with how long ago each was said.
 
-This departs from the brief in one way: private items are not stored with a flag. They are not stored at all, so nothing can leak later. The cost is that Jumbo forgets them too.
+This departs from the brief in one way: private items are not stored with a flag. They are not stored at all, so nothing can leak later. The cost is that the AI forgets them too.
 
 ## The app around the call (M4)
 
@@ -63,7 +63,7 @@ The clone copies the mood of its recording, and cloning has no emotion setting w
 - **The owner** is whoever runs it locally (`LOCAL_OWNER=1`, set by `scripts/dev.sh`), or whoever opens the public site with `OWNER_CODE`.
 - **Spaces last three days.** They are cleared when a new visitor arrives and by a daily timer, with cloned voices deleted at Sarvam first.
 - **Limits** are in `core/limits.py`: 10 calls a day each and 100 for everyone, 5-minute chats, 4 calls at once. A call counts when it is answered, because that is when the AI starts. The owner has no daily limit.
-- **Sample chats** are made up and labelled. Jumbo can use them, so even a first call shows its memory.
+- **Sample chats** are made up and labelled. The AI can use them, so even a first call shows its memory.
 
 ## Hosting
 
@@ -118,7 +118,7 @@ Shown the first time someone opens their space. It uses the private space from M
 
 | Step | What happens | Asked for or added |
 |---|---|---|
-| 1. How it works | Three short screens: you send them a call link, you join, or Jumbo keeps them company and you get a recap | Asked for |
+| 1. How it works | Three short screens: you send them a call link, you join, or the AI keeps them company and you get a recap | Asked for |
 | 2. What is kept | One screen before anything is typed: what is saved, for how long, how to delete it, adults only | **Added** |
 | 3. Your name | Typed, then played back as the call will say it | Asked for; hearing it is **added** |
 | 4. Microphone and sound | Says a few words and hears a sound, with help if the browser blocked the microphone | **Added** |
@@ -148,7 +148,7 @@ Why the added steps:
 What someone sees at `/` before they have a space. Anyone with a space still goes straight to Today, and can reach this page from a link.
 
 1. **What it is,** in one line, with "Try it".
-2. **How a call goes,** with both endings: you join and the AI leaves, or Jumbo chats and sends a recap.
+2. **How a call goes,** with both endings: you join and the AI leaves, or the AI chats and sends a recap.
 3. **What the other person needs:** no app and no account. They open a link you send them. This is the first thing people ask.
 4. **See and hear it:** an example recap and an opening in an AI voice, both labelled as made up.
 5. **The promises:** it always says it's an AI, it asks for consent, "stop calling me" works, private things stay private, and a mood note uses only their words.
@@ -201,7 +201,7 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 | **Spanish** | Yes | **No.** Saaras, Bulbul, cloning and 105B don't list it. Only Sarvam's dubbing does, and it can't hold a live call |
 
 - **Two settings:** the user's language for the screens, and each person's language for the call. They can differ.
-- **Bengali is the regional language,** chosen by the user, who understands some of it. Jumbo keeps the same voice speaker in Hindi, English and Bengali. Kannada was dropped because nobody could check it.
+- **Bengali is the regional language,** chosen by the user, who understands some of it. The AI keeps the same voice speaker in Hindi, English and Bengali. Kannada was dropped because nobody could check it.
 - **Every fixed line needs a check by a fluent speaker.** Bengali has none yet, so an independent back-translation stands in, and the app says Bengali is new: the AI disclosure, consent, stop, the 112 line and the goodbye. A model never translates these during a call.
 - **Prism is tested in each language** before that language is switched on. A missed "stop calling me" or emergency blocks it.
 - English comes first. Judges who don't speak Hindi can then try a call.
@@ -210,19 +210,19 @@ Asked for: English, two more Indian languages and Spanish, on top of Hindi.
 
 Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia, for calls and for screens. Hindi screens too. That makes 11 languages everywhere.
 
-**Why 11 and not 23.** Saaras hears 23 languages, but Bulbul speaks only these 11, and 105B and Prism list the same ones. In the other 12, Jumbo could listen and not answer.
+**Why 11 and not 23.** Saaras hears 23 languages, but Bulbul speaks only these 11, and 105B and Prism list the same ones. In the other 12, the AI could listen and not answer.
 
 **Tried on 25 December, eight languages, six made-up replies each:** Prism caught every stop request (0.96 or more) and every emergency (0.97 or more), and stayed under 0.1 on the harmless ones. That is a first look, not the test that switches a language on.
 
 | Part | Work |
 |---|---|
-| Calls | Openings in five styles, every fixed line, Jumbo's instructions, recap prompts, stop examples, and the page for the person called |
+| Calls | Openings in five styles, every fixed line, the AI's instructions, recap prompts, stop examples, and the page for the person called |
 | Safety | A Prism set for each language, as for Bengali. A language stays off while it misses any stop request or emergency, including ones said in Hindi |
 | Screens | Every text in `web/lib/words`, in 9 new languages. Each file loads only when chosen |
 | Choosing | A list in setup and on a new Settings page, with each language in its own script. It replaces the two buttons. The landing page's "Try it" keeps it too |
 | Checks | Independent back-translation of every safety line, one live call in each language, and every screen at phone width, because Tamil and Malayalam words are long |
 
-- **Jumbo's voice changes.** The speaker used now exists only in Hindi, English and Bengali. The user should listen to the others.
+- **The AI's voice changes.** The speaker used now exists only in Hindi, English and Bengali. The user should listen to the others.
 - **Odia** is `od-IN` in most Sarvam APIs and `or-IN` in live listening.
 - **Marked as new** until a fluent speaker has checked them. Nobody has yet.
 - **Stay in English:** the landing and privacy pages.
@@ -244,7 +244,7 @@ Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia, for call
 - **9 AM to 8 PM, consent and "stop calling me" still hold** on top of this, and confirming can't get past them.
 - **Outside their times** Today doesn't suggest them, except after an emergency or two low calls. Making a call link needs the user to confirm, and the API checks that.
 - **A date to avoid wins** over any other time. One-off times that have passed count for nothing.
-- **A better time given on a call** is offered on the person's page. The user adds it with one tap, as one hour. After a chat with Jumbo it may only be a guess, and the page says so.
+- **A better time given on a call** is offered on the person's page. The user adds it with one tap, as one hour. After a chat with the AI it may only be a guess, and the page says so.
 - The logic is in `core/availability.py`. `people.good_time` is no longer used. Drop the column once nothing live reads it.
 
 ## M12: age groups (built)
@@ -252,11 +252,11 @@ Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia, for call
 It used to be only "18 or over" or "under 18", and only decided whether mood was noted.
 
 - **Groups, not birthdays:** under 13, 13 to 17, 18 to 39, 40 to 59, 60 to 74, 75 and over. This keeps less about a person.
-- **What changes with the group:** how relaxed or formal Jumbo is, sentence length, and what it asks about when there is nothing of theirs to go back to. It never mentions or guesses their age.
+- **What changes with the group:** how relaxed or formal the AI is, sentence length, and what it asks about when there is nothing of theirs to go back to. It never mentions or guesses their age.
 - **Two switches for each person:** "speak slower" (0.85 of the usual pace, in every voice) and "wait longer" (0.9 s of silence ends a turn instead of 0.5 s, and 2.5 s more in the middle of a sentence instead of 1.2 s). They start switched on at 75 and over, because plenty of people need neither.
-- **The voice stays the same.** Jumbo is one character, so its Bulbul voice doesn't change with age. This departs from the first plan.
+- **The voice stays the same.** The AI is one character, so its Bulbul voice doesn't change with age. This departs from the first plan.
 - **The cloned voice stays the user's own.** Only its pace may change.
-- **Under 18:** no mood and no chat with Jumbo. If the user can't join, the AI says so and ends the call. The user is asked to get a parent's yes too. India's data protection law (section 9) asks for a parent's consent and bans monitoring children's behaviour. We only ask the user to confirm it; we don't verify it.
+- **Under 18:** no mood and no chat with the AI. If the user can't join, the AI says so and ends the call. The user is asked to get a parent's yes too. India's data protection law (section 9) asks for a parent's consent and bans monitoring children's behaviour. We only ask the user to confirm it; we don't verify it.
 - **Crossing 18** in an edit clears the person's consent, because what they agreed to has changed.
 - People already saved keep "18 or over" or "Under 18" until the user picks a group.
 
@@ -288,7 +288,7 @@ The Sarvam models are largely the same in both. LiveKit carries the sound and ho
 **What Sarvam's assistant, Genie, says about the platform.** The user passed this on. We haven't tested it.
 
 - **Voice:** library voices only, with pace and pitch. No cloning. (The docs offer cloning to enterprise customers.)
-- **Transfer is one-way.** The AI leaves the call and can't come back. If nobody answers, the caller hears ringing until voicemail or the call ends. So "ring me for 20 seconds, else Jumbo carries on" can't be built there. This breaks our second ending.
+- **Transfer is one-way.** The AI leaves the call and can't come back. If nobody answers, the caller hears ringing until voicemail or the call ends. So "ring me for 20 seconds, else the AI carries on" can't be built there. This breaks our second ending.
 - **The safe pattern:** the agent talks for the whole call and transfers only when the caller clearly asks. It first says what to do if nobody picks up: "hang up and call me back on this number".
 - **Later hardening:** a status endpoint, so that it offers a transfer only when someone can answer, and voicemail on the agent's line. The platform handles language detection, so the agent shouldn't try to.
 - **Build order:** define the conversation, set languages and voice, write the flow (opening, chat, transfer offer with the retry line, goodbye), set voicemail and silence prompts, then test in the playground before using a real number.
@@ -298,7 +298,7 @@ This suits M15, a line they can call, better than M14.
 **New direction, 26 December.** The user wants the app to move onto Sarvam's own platform over time: one supplier, one bill, one place for phone numbers, languages and call logs. This is a goal for after the hackathon, not a start. Nothing is built before a go-ahead.
 
 - **First step: M15, a number they can call.** It needs nothing that Voice Agents lacks. Someone calls, hears a fixed line that it is an AI, leaves a message, and says when a call would suit them. It reads out no earlier notes.
-- **Second: M14, ringing their real phone.** Voice Agents can dial out, but can't do "you're busy, so Jumbo carries on". It would need another ending.
+- **Second: M14, ringing their real phone.** Voice Agents can dial out, but can't do "you're busy, so the AI carries on". It would need another ending.
 - **Stays on LiveKit until Sarvam offers it:** the browser call with two people, the cloned opening, Prism on every turn, live translation, and keeping nothing.
 - **Kept apart:** settings and code go in `voice-agents/`, with setup steps and no keys. The main app doesn't depend on it.
 - **What has to change at Sarvam first:** calls are recorded by default, and the shortest time they are kept is one day. Until recording can be switched off, only made-up people and the user's own phone, and the README says so.
@@ -318,9 +318,9 @@ This suits M15, a line they can call, better than M14.
 
 The current design and the comparison with LiveKit are in [phone-line.md](phone-line.md). Where the points below differ, that file is right.
 
-- They dial one number from any phone and Jumbo answers. This suits older relatives, who then need no link.
+- They dial one number from any phone and the AI answers. This suits older relatives, who then need no link.
 - The app knows them by their number (M6). An unknown caller hears that it's an AI, and nothing about the user.
-- Caller numbers can be faked, so Jumbo never reads out earlier notes on an incoming call.
+- Caller numbers can be faked, so the AI never reads out earlier notes on an incoming call.
 - The user is asked to join, as on outgoing calls. A "stop calling me" said here counts too.
 
 ## M16: two languages, one family (built 26 December)
@@ -333,9 +333,9 @@ They speak Bengali, and the user reads and hears Hindi or English.
 
 **Part 2: the live call (built).** When the user joins, the AI stays as an interpreter instead of leaving.
 
-- Each side hears the other's real voice, lower, then the translation in Jumbo's voice. Both also see it as text.
+- Each side hears the other's real voice, lower, then the translation in the AI's voice. Both also see it as text.
 - **The cloned voice is never used for this.** It speaks only the opening and approved messages.
-- **It changes a promise.** Today the AI leaves when the user joins and hears nothing more. With translation on it has to listen. Both people are told in a fixed line, the page shows Jumbo for the whole call, and nothing said is saved, summed up or scored for mood. Either of them can send the interpreter away.
+- **It changes a promise.** Today the AI leaves when the user joins and hears nothing more. With translation on it has to listen. Both people are told in a fixed line, the page shows the elephant for the whole call, and nothing said is saved, summed up or scored for mood. Either of them can send the interpreter away.
 - "Stop calling me" and emergencies still count. In an emergency it says the 112 line and leaves the two people connected.
 - With the same language on both sides, nothing changes: the AI leaves.
 - Off for under 18.
@@ -380,7 +380,7 @@ Asked for on 26 December. Today picks one person for now. The calendar shows the
 
 **One thing to remember.** After a call, the user can say one thing they want to keep, for 30 seconds at most. Sarvam Dictate writes it down, with the names of their people as its `vocabulary`. They can edit it, and nothing is saved until they press Save. The recording isn't kept. If `degraded` isn't null, the text is only the raw transcript, and the screen says so.
 
-**The page.** "This month" shows, for each person, the days they talked and up to three moments: lines the user saved, and notes from Jumbo's chats that they may already see. Fewer than two moments: no page.
+**The page.** "This month" shows, for each person, the days they talked and up to three moments: lines the user saved, and notes from the AI's chats that they may already see. Fewer than two moments: no page.
 
 **A job for Token Factory.** An open model on Sarvam's Token Factory (DeepSeek V4.1 Flash) chooses the moments and writes the title.
 
@@ -412,12 +412,12 @@ The user photographs a handwritten letter, a note or a family recipe. It becomes
 
 - One page at a time, behind `allow()` with a daily limit. Parse costs ₹0.50 a page.
 - The screen says before the photo: no medical, bank or identity papers. Prism checks the text, and the app refuses to keep one that looks like it.
-- A letter is somebody else's words. It is shown only to the user, and Jumbo never brings it up on a call in this version.
+- A letter is somebody else's words. It is shown only to the user, and the AI never brings it up on a call in this version.
 - Deleting the person or the space deletes the text.
 
 **What Sarvam keeps.** Its page on data retention says that everything is kept with no end date until the owner of the workspace sets a period, and that Document AI has no setting of its own yet, only the one for the whole workspace. So that has to be set first, and `/privacy` has to say what is true.
 
-**As built:** the text comes from `get_results`, so there is no ZIP to open. Jobs take about 1.5 s. A letter is a longer row in `moments` (4,000 characters), and "This month" shows it as one line that opens. Since 26 December the user can let Jumbo bring up one kept thing at a time: for a letter, only a short note they approve. One of Sarvam's pages says 45 days for Document AI, so the app only says "for a time". Real handwriting still has to be tried.
+**As built:** the text comes from `get_results`, so there is no ZIP to open. Jobs take about 1.5 s. A letter is a longer row in `moments` (4,000 characters), and "This month" shows it as one line that opens. Since 26 December the user can let the AI bring up one kept thing at a time: for a letter, only a short note they approve. One of Sarvam's pages says 45 days for Document AI, so the app only says "for a time". Real handwriting still has to be tried.
 
 **Check first:** ten made-up handwritten pages in Hindi, Bengali, Tamil and English, and how long a job takes. If handwriting comes out badly, the feature says "printed or clearly written" or stays off.
 
@@ -466,15 +466,15 @@ After a real talk, one press makes it weekly, at a time that suits them, with a 
 
 ## M23: the thread, and one question (built)
 
-- **The thread:** one bead for each day the user and that person really talked. Chats with Jumbo never add one, and no bead is ever taken away for a missed day. A tap shows the date and what the user kept that day. Small charms at 5, 10 and 25.
+- **The thread:** one bead for each day the user and that person really talked. Chats with the AI never add one, and no bead is ever taken away for a missed day. A tap shows the date and what the user kept that day. Small charms at 5, 10 and 25.
 - **The question:** before a call, one light question from a fixed list, with separate ones for family and friends. The user can guess or skip. After the call: "I got it" or "They surprised me", and the answer can be kept.
 - Nothing about health, money or people who have died. No points, ranks, streaks or guilt.
 
 ## M24: check how numbers sound (merged into M33)
 
-`scripts/eval_spoken_numbers.py`: in each of the 11 languages, Jumbo's own voice and pace speak 5 made-up sentences with a time, date or amount. Saaras writes them down, `core/numbers.py` compares, and the mismatches are saved to listen to. About 110 short Sarvam requests, so ask first, and never during live calls.
+`scripts/eval_spoken_numbers.py`: in each of the 11 languages, the AI's own voice and pace speak 5 made-up sentences with a time, date or amount. Saaras writes them down, `core/numbers.py` compares, and the mismatches are saved to listen to. About 110 short Sarvam requests, so ask first, and never during live calls.
 
-## M25: the "Miss U" page (merged into M31, maybe not needed)
+## M25: the "Miss you" page (merged into M31, maybe not needed)
 
 A simple page the other person can keep. One large button opens WhatsApp with a short message in their language and the app's link. They choose who gets it and press send. No login, nothing stored, and no names in the web address.
 
@@ -504,7 +504,7 @@ Asked for on 26 December, as part of this milestone.
 1. The user types or speaks a short message to one person, or later to a circle.
 2. If the other person's language is different, the app translates it and shows it back in the user's language too.
 3. The user hears it in their cloned voice and presses **Send**. Changing one word means hearing it again.
-4. It arrives in the app or by a link. A fixed line comes first, in Jumbo's voice: this is a message from the user, spoken by an AI copy of their voice.
+4. It arrives in the app or by a link. A fixed line comes first, in the AI's voice: this is a message from the user, spoken by an AI copy of their voice.
 5. They answer by talking. The user reads the answer in their own language. The answer's sound is not kept.
 
 **Rules, each with a test**
@@ -513,7 +513,7 @@ Asked for on 26 December, as part of this milestone.
 - The fixed line can't be skipped or reworded.
 - Only to people who agreed to calls. A stop blocks messages too. Their quiet hours hold.
 - Only the user's own voice, with the consent that is already needed. Deleting the voice also deletes every message made with it.
-- An answer is checked for a stop and an emergency, like anything said to Jumbo.
+- An answer is checked for a stop and an emergency, like anything said to the AI.
 - A daily limit, because each message costs speech.
 
 ### Circles and the week plan
@@ -557,7 +557,7 @@ Asked for on 26 December, then checked against Sarvam's pages and our code.
 - **Code makes the plan first, the agent improves it.** The rules are exact, so code can always follow them. Sarvam itself advises a plain model call when one reply is enough. The agent earns its place by understanding changes in the user's own words, and by calling one function of ours, `try_changes`, to correct itself before it answers. It has no other tool.
 - **Each caller needs a time zone.** Without it, "free after 7" means nothing for someone in Dubai.
 - **Good times can be unknown.** Empty means the user hasn't said, never "any time". Such a call gets a day and "ask them what time suits", not an invented time.
-- **Kept lines stay out of the first version.** They are only for the user, and the switch they have is for Jumbo, not for sending to the family. Questions come from our fixed list.
+- **Kept lines stay out of the first version.** They are only for the user, and the switch they have is for the AI, not for sending to the family. Questions come from our fixed list.
 - **"Ask about her tulsi" can't be a question.** It isn't on the list, and it shows someone's gender. Club needs a new list, checked in 11 languages.
 - **Changes by buttons first, and they stay.** In free text a name can be misspelt, or belong to someone we don't know. Names in the circle are found by their sound, in any script, and become labels. If a word could be two people, the user is asked and nothing is sent. A name that isn't in the circle can't be known, so it does reach the agent: the box and `/privacy` say so.
 - **"My people" has no limit of 8,** because a space holds 20 people. It is the whole list. Other circles hold up to 8.
@@ -580,11 +580,11 @@ Asked for on 26 December, then checked against Sarvam's pages and our code.
 
 Sources: Sarvam's pages on [structured outputs](https://docs.sarvam.ai/managed-agents/features/structured-outputs.md), [sessions](https://docs.sarvam.ai/managed-agents/features/sessions-and-history.md), [end users](https://docs.sarvam.ai/managed-agents/features/end-users.md), [built-in tools](https://docs.sarvam.ai/managed-agents/features/built-in-tools.md), [models](https://docs.sarvam.ai/managed-agents/features/models.md) and [data kept](https://docs.sarvam.ai/api/platform/data-retention.md).
 
-## M28: only my people reach Jumbo (merged into M32)
+## M28: only my people reach the AI (merged into M32)
 
 Asked for on 26 December. Step 2 is built in M32, switched off.
 
-**Why.** The user may get 100 calls a day. With forwarding on, every one they miss goes to Jumbo. Only family and others saved in the app should.
+**Why.** The user may get 100 calls a day. With forwarding on, every one they miss goes to the AI. Only family and others saved in the app should.
 
 **What it costs without a filter.** Sarvam bills each answered call in whole minutes: ₹3.50, plus ₹0.20 for each 30 seconds on its phone line. So a stranger who hangs up after 5 seconds costs ₹3.70 before GST. A hundred a day is ₹370, about ₹11,000 a month.
 
@@ -595,17 +595,17 @@ Asked for on 26 December. Step 2 is built in M32, switched off.
 
 **Four steps, each useful alone**
 
-1. **Phone settings, no code.** Forward only "when busy". Switch off "when unanswered" and "when unreachable". Then a call reaches Jumbo when the user declines it, and a stranger's call just rings out. **Test** that the user's operator treats a declined call as busy. Strangers then cost nothing, as long as the user lets their calls ring out or silences them, and doesn't decline. Keep call waiting on, so that a second call rings and isn't sent on as busy. With the phone off nobody reaches Jumbo. The user has set this; the test is still to come.
-   **Blocked calls may still get through.** The user's phone blocks many spam calls by itself. Pages from operators in the US say that a blocked call goes on to voicemail, which is the same path as "when busy". So each one could reach Jumbo and cost ₹3.70. Not tested on the user's phone. Today shows how many came. If there are many, turn forwarding off and give family Jumbo's number to ring directly: it costs nothing for strangers, who don't know the number. Blocking spam at the operator, before it reaches the phone, may also help.
-2. **"Only my people", a switch in Settings.** Our server already looks up the number. For one that isn't saved it answers with a new mode: one fixed sentence that this line is for saved contacts and that 112 is the number for an emergency, then Jumbo hangs up. Nothing is written down, saved, shown on Today or notified. It stops the clutter, not the ₹3.70.
+1. **Phone settings, no code.** Forward only "when busy". Switch off "when unanswered" and "when unreachable". Then a call reaches the AI when the user declines it, and a stranger's call just rings out. **Test** that the user's operator treats a declined call as busy. Strangers then cost nothing, as long as the user lets their calls ring out or silences them, and doesn't decline. Keep call waiting on, so that a second call rings and isn't sent on as busy. With the phone off nobody reaches the AI. The user has set this; the test is still to come.
+   **Blocked calls may still get through.** The user's phone blocks many spam calls by itself. Pages from operators in the US say that a blocked call goes on to voicemail, which is the same path as "when busy". So each one could reach the AI and cost ₹3.70. Not tested on the user's phone. Today shows how many came. If there are many, turn forwarding off and give family the AI's number to ring directly: it costs nothing for strangers, who don't know the number. Blocking spam at the operator, before it reaches the phone, may also help.
+2. **"Only my people", a switch in Settings.** Our server already looks up the number. For one that isn't saved it answers with a new mode: one fixed sentence that this line is for saved contacts and that 112 is the number for an emergency, then the AI hangs up. Nothing is written down, saved, shown on Today or notified. It stops the clutter, not the ₹3.70.
 3. **Refuse before answering, so that strangers cost nothing.** Needs our own phone provider in front of Sarvam. Plivo's pages say that a rejected call isn't billed. That means a new number, identity papers and a new monthly cost, so only if step 1 isn't enough. **Test** that the call can then be handed to Sarvam with the caller's number.
-4. **The Android app on the user's own phone.** Android lets one chosen app screen calls. In a "busy" mode it could decline saved people at once, so that they reach Jumbo, and leave other calls alone. **Test** whether a call that an app declines is forwarded at all: Android's pages don't say.
+4. **The Android app on the user's own phone.** Android lets one chosen app screen calls. In a "busy" mode it could decline saved people at once, so that they reach the AI, and leave other calls alone. **Test** whether a call that an app declines is forwarded at all: Android's pages don't say.
 
 **Recommended:** step 1 now, then step 2. Steps 3 and 4 only if the bill shows a need.
 
 **Rules, each with a test**
 - "Saved" means someone in the app with a phone number. Someone who said "stop calling me" can still ring and leave a message.
-- Jumbo still says first that it is an AI and that the call is recorded. Sarvam keeps the recording for a day even when we save nothing.
+- The AI still says first that it is an AI and that the call is recorded. Sarvam keeps the recording for a day even when we save nothing.
 - If the lookup fails or is too slow, the caller can leave a message, as now. Family must never be turned away by our mistake.
 - A hidden number, or family on someone else's phone, counts as a stranger. The switch says so. It is off until the user turns it on.
 - We keep only a count of refused calls for the day, no numbers.
@@ -650,9 +650,9 @@ Asked for on 26 December. Built for all six screens. The film still shows the ol
 
 Asked for on 26 December, to come before other work. Steps 1 and 2 are built and not online. Step 3 comes with M31.
 
-**As built.** During a phone call the agent says "call 112" and then calls `POST /api/line/help`, which alerts once for each call. The check after the call sends the alert only if none reached the user. The agent at Sarvam still has to be given this tool: `voice-agents/README.md` has the steps. The notification opens `/help`. On a link call Jumbo says the 112 line to its end and leaves, and the line stays open for 5 minutes. Only then does the button appear. If they have gone, or rang from an ordinary phone, the screen says to ring them, that a busy line may mean they are talking to 112, and when to call 112 oneself. It never rings anyone by itself, not even their app: that would get in the way of their own call to 112.
+**As built.** During a phone call the agent says "call 112" and then calls `POST /api/line/help`, which alerts once for each call. The check after the call sends the alert only if none reached the user. The agent at Sarvam still has to be given this tool: `voice-agents/README.md` has the steps. The notification opens `/help`. On a link call the AI says the 112 line to its end and leaves, and the line stays open for 5 minutes. Only then does the button appear. If they have gone, or rang from an ordinary phone, the screen says to ring them, that a busy line may mean they are talking to 112, and when to call 112 oneself. It never rings anyone by itself, not even their app: that would get in the way of their own call to 112.
 
-**Before this.** Jumbo says to call 112 and ends the chat. The user gets a notification at once if they switched it on. Three gaps:
+**Before this.** The AI says to call 112 and ends the chat. The user gets a notification at once if they switched it on. Three gaps:
 
 - When someone rings the phone number, the alert goes out only after that call has ended.
 - A notification makes one sound. It is easy to miss.
@@ -660,7 +660,7 @@ Asked for on 26 December, to come before other work. Steps 1 and 2 are built and
 
 **The plan, in this order**
 
-1. **Alert during a phone call.** Sarvam's agents can call an HTTPS address in the middle of a call. Jumbo says "call 112" first, then tells our server, which sends the alert. Our own check after the call stays, in case Jumbo missed it, and doesn't alert twice.
+1. **Alert during a phone call.** Sarvam's agents can call an HTTPS address in the middle of a call. The AI says "call 112" first, then tells our server, which sends the alert. Our own check after the call stays, in case the AI missed it, and doesn't alert twice.
 2. **One press to be together.** The notification opens a screen with one button. After a link or app call, the room stays open for a few minutes, and the button joins it if they are still there. If not, it rings their app. For someone who rang from an ordinary phone, it says to ring them back from the user's own contacts, because we keep only the last four digits.
 3. **The user's own Android phone rings,** like a call, also when locked. Needs the user signed in there (M31, step 1).
 
@@ -672,7 +672,7 @@ Asked for on 26 December, to come before other work. Steps 1 and 2 are built and
 - It rings through the user's own quiet hours, unless they switched that off.
 - Not a medical or rescue service. The app says so where this is switched on.
 
-**To test:** whether the agent calls the address every time, in several languages, and how long it takes. A few text chats at Sarvam. **Watch out:** handing the call over to the user's phone is possible at Sarvam, but their phone forwards calls to Jumbo when busy, so the call could come straight back.
+**To test:** whether the agent calls the address every time, in several languages, and how long it takes. A few text chats at Sarvam. **Watch out:** handing the call over to the user's phone is possible at Sarvam, but their phone forwards calls to the AI when busy, so the call could come straight back.
 
 ## M31: one app, both ways (planned; the Android app's part is built, not online)
 
@@ -683,23 +683,23 @@ Asked for on 26 December. In `mobile/`: the website's screens inside the app, si
 **A call, from then on**
 
 1. Press Call in the app. Their phone rings. They answer, and the two talk. No AI is in it.
-2. If they don't answer, are busy or have quiet hours, Jumbo offers to take a message or to chat. It says first that it is an AI.
+2. If they don't answer, are busy or have quiet hours, the AI offers to take a message or to chat. It says first that it is an AI.
 3. The one who was rung gets the recap. Each person's recaps, notes, moods and kept things stay their own: the other never sees them.
 
-Jumbo opening the call in the user's cloned voice stays, for relatives who have no account.
+The AI opening the call in the user's cloned voice stays, for relatives who have no account.
 
-**Built, not online (26 December), on the server and the website:** steps 1 to 5: sign-in for the app, own hours, connecting two accounts, ringing each other, Jumbo's message when nobody answers, and the user's own phones ringing for a call or for help. Accounts are for people of 18 or over. The iPhone app isn't built.
+**Built, not online (26 December), on the server and the website:** steps 1 to 5: sign-in for the app, own hours, connecting two accounts, ringing each other, the AI's message when nobody answers, and the user's own phones ringing for a call or for help. Accounts are for people of 18 or over. The iPhone app isn't built.
 
 **In this order, each useful alone**
 
 1. **Sign up and sign in on Android, with all the screens.** The Android app shows our website inside it, and keeps its own code for what a website can't do: ringing, contacts, notifications. So both are always the same, in all 11 languages, and nothing is written twice. Needs one new package, `react-native-webview`. Google refuses its sign-in page inside such a view, so sign-in opens in the phone's browser and comes back with a code that works once.
-2. **Their own hours instead of 9 to 8.** At setup everyone chooses when their phone may ring, any hours, for each day. 9 AM to 8 PM is only what the form suggests. Outside them the phone stays silent and Jumbo takes the message. People without an account can't tell us, so 9 to 8 stays for ringing them.
+2. **Their own hours instead of 9 to 8.** At setup everyone chooses when their phone may ring, any hours, for each day. 9 AM to 8 PM is only what the form suggests. Outside them the phone stays silent and the AI takes the message. People without an account can't tell us, so 9 to 8 stays for ringing them.
 3. **Connect two accounts.** An invite, opened and accepted, connects both ways. Accepting is the consent, and either can end it at any time, for good. This is the largest change: people are now rows inside one user's space, and consent, stops, times, recaps and moods all hang on that.
 4. **Ring each other directly,** as above.
 5. **Invite from contacts.** The user ticks people in the phone's own picker, and the app receives only those. The invite goes out from their own WhatsApp or SMS: we send nothing. Android 17 has such a picker. Google asks new apps to use it for inviting people, and not to read all contacts. Older phones: one person at a time, or the picker in Chrome (M6).
 6. **The iPhone app.** Needs Apple's paid account. Until then the website on the Home Screen.
 
-**Rules that stay:** consent before any ring, "stop calling me" for good, the spoken AI disclosure whenever Jumbo speaks, no mood or chat for anyone under 18, a cloned voice only of oneself. **New tests:** nobody sees the other's notes, an ended connection ends both ways, quiet hours hold on the server, an invite works once.
+**Rules that stay:** consent before any ring, "stop calling me" for good, the spoken AI disclosure whenever the AI speaks, no mood or chat for anyone under 18, a cloned voice only of oneself. **New tests:** nobody sees the other's notes, an ended connection ends both ways, quiet hours hold on the server, an invite works once.
 
 **Changes a rule in `CLAUDE.md`** (9 AM to 8 PM). It stays as it is until step 2 is built, and the landing and privacy pages then need the same change.
 
@@ -709,14 +709,14 @@ Jumbo opening the call in the user's cloned voice stays, for relatives who have 
 
 **Built on 26 December, on our server and the screens.** The agent at Sarvam doesn't have it, and no call was made. All of it is off without its own settings. Setup: [shared-line.md](../voice-agents/shared-line.md) and [ring-out.md](../voice-agents/ring-out.md).
 
-- One shared number, "Only my people" (M28, step 2) and Jumbo ringing an ordinary phone on a press (M14, route B).
+- One shared number, "Only my people" (M28, step 2) and the AI ringing an ordinary phone on a press (M14, route B).
 - Not built: a number for each user, M28's steps 3 and 4, and forwarding a call to the user.
 
 Asked for on 26 December: every new user gets the same as the owner has. What it costs them is decided later, with a paid plan.
 
 | Way | How it works | Cost |
 |---|---|---|
-| **One shared number** (first) | Jumbo sees who is calling and finds whose list they are on. On two lists, it asks who the call is for | Calls only |
+| **One shared number** (first) | The AI sees who is calling and finds whose list they are on. On two lists, it asks who the call is for | Calls only |
 | A number each (later, with a paid plan) | As the owner's works today. Strangers can leave a message too | ₹59 for 30 days each, and calls |
 
 Calls cost ₹3.50 for each started minute and ₹0.20 for each 30 seconds on Sarvam's line, before GST.
@@ -726,7 +726,7 @@ Calls cost ₹3.50 for each started minute and ₹0.20 for each 30 seconds on Sa
 - The greeting names who gets the message before anyone speaks, so nobody leaves one with the wrong person.
 - A caller who is on no list is told so, and nothing is kept. That call is still billed.
 - Forwarding works for saved people only.
-- A daily limit for each account and for all together, from the first day. After it, Jumbo says to try tomorrow.
+- A daily limit for each account and for all together, from the first day. After it, the AI says to try tomorrow.
 
 **First to settle:** Sarvam keeps recordings of phone calls for at least a day, and we can't switch that off. Until it can be, only made-up callers and the owner's phones may use the number, so it can't open to everyone. Ask Sarvam.
 
@@ -741,13 +741,13 @@ New on 26 December. It gathers what no other milestone covers. Built on 26 Decem
 | Measure | Result | Range |
 |---|---|---|
 | Calls from the app in which the two really talked | 4 of 14 | 12 to 55% |
-| Calls from the app that ended in a chat with Jumbo | 8 of 14 | 33 to 79% |
+| Calls from the app that ended in a chat with the AI | 8 of 14 | 33 to 79% |
 | Spaces that finished setup | 7 of 11 | 35 to 85% |
 | Prism reads a made-up reply correctly | 96 to 98%, 11 languages | 93 to 99% |
 | Recaps with nothing wrong | 48 to 51 of 57 | 73 to 95% |
 | Harmless news held back beside a secret, eight newest languages | 8 of 32 | 13 to 42% |
 
-So understanding a reply is good, and the recap is the weakest part we measure. The aim is real talks, and most calls so far ended with Jumbo.
+So understanding a reply is good, and the recap is the weakest part we measure. The aim is real talks, and most calls so far ended with the AI.
 
 **The work, in this order**
 
@@ -785,7 +785,7 @@ So understanding a reply is good, and the recap is the weakest part we measure. 
 2. M9, Google sign-in. **Built.**
 3. M17 and M18 together: the calendar with reminders by voice, and "This month", on one page. **Built.**
 4. M19, a letter from home, with Document AI. **Built.**
-5. If there is time: try `sarvam-105b-conversations` for Jumbo's side of the chat, and switch only if it scores at least as well.
+5. If there is time: try `sarvam-105b-conversations` for the AI's side of the chat, and switch only if it scores at least as well.
 
 Whatever isn't finished and checked by the end of 27 December stays off for the submission.
 
@@ -819,9 +819,9 @@ M33 can run beside the others. The iPhone app comes last in M31, and ringing ord
 | Invites from contacts | M31 | 40 | 2 | 6 to 12 |
 | Circles and the week plan | M27 | 36 | 4 | 7 to 13 |
 | The iPhone app | M31 | 28 | 4 | 10 to 14 |
-| Jumbo rings ordinary phones | M32 | 24 | 5 | 11 to 15 |
-| Only my people reach Jumbo | M32 | 20 | 2 | 12 to 15 |
-| Memory card, "Miss U" page | M27, M31 | 18 | 1 | 12 to 15 |
+| The AI rings ordinary phones | M32 | 24 | 5 | 11 to 15 |
+| Only my people reach the AI | M32 | 20 | 2 | 12 to 15 |
+| Memory card, "Miss you" page | M27, M31 | 18 | 1 | 12 to 15 |
 
 Only the first two places are clear. Places 3 to 8 are too close to call.
 
@@ -847,7 +847,7 @@ Only with a go-ahead, in this order:
 ```
 app.config.json      the product name, in one place
 web/                 Next.js app: my screens and the relative's call page
-backend/src/missucall/
+backend/src/elefonto/
   core/              rules, state machine, templates (no network)
   sarvam/            cloning, Prism, recap
   api/               FastAPI

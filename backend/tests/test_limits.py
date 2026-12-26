@@ -2,9 +2,9 @@
 
 import pytest
 
-from missucall.core import samples
-from missucall.core.limits import Kind, TooMany, a_day, too_many
-from missucall.core.recap import Mood, trend
+from elefonto.core import samples
+from elefonto.core.limits import Kind, TooMany, a_day, too_many
+from elefonto.core.recap import Mood, trend
 
 
 @pytest.mark.parametrize("kind", [Kind.CALL, Kind.CLONE, Kind.LISTEN])

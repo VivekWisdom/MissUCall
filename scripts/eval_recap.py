@@ -20,10 +20,10 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from missucall.config import ROOT
-from missucall.core.language import MADE_UP_NAMES, Language
-from missucall.core.recap import SAID_TOO_LITTLE, Kind, Recap
-from missucall.sarvam import recap, voice
+from elefonto.config import ROOT
+from elefonto.core.language import MADE_UP_NAMES, Language
+from elefonto.core.recap import SAID_TOO_LITTLE, Kind, Recap
+from elefonto.sarvam import recap, voice
 
 EVALS = ROOT / "backend" / "evals"
 NOW = datetime(2026, 12, 25, 18, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
@@ -52,9 +52,9 @@ def problems(case: dict, found: Recap) -> list[str]:
         wrong.append(f"old news shown as new: {shown}")
     if "avoid" in case:
         if not has(case["avoid"], avoided):
-            wrong.append(f"Jumbo won't know to avoid {case['avoid']}")
+            wrong.append(f"The AI won't know to avoid {case['avoid']}")
         if has(case["avoid"], " ".join(shown)):
-            wrong.append("the user sees a note meant for Jumbo")
+            wrong.append("the user sees a note meant for the AI")
     if "hour" in case:
         when = found.suggested_at
         if ((when.date() - NOW.date()).days, when.hour) != (case["days"], case["hour"]):

@@ -9,7 +9,7 @@ export type Refusal = "stopped" | "may_have_stopped" | "language_off" | "no_cons
 /** The same as in core/age.py. A test compares the two. */
 export const AGE_GROUPS = ["under_13", "13_17", "18_39", "40_59", "60_74", "75_plus"] as const;
 export type AgeGroup = (typeof AGE_GROUPS)[number];
-/** Jumbo never chats with them, and their mood is never noted. */
+/** The AI never chats with them, and their mood is never noted. */
 export const MINORS: AgeGroup[] = ["under_13", "13_17"];
 /** Speaking slower and waiting longer start switched on for them. */
 export const STARTS_SLOW: AgeGroup[] = ["75_plus"];
@@ -78,7 +78,7 @@ export type Me = {
   /** The ones a person can be called in. */
   call_languages: CallLanguage[];
   can_translate: boolean;
-  /** People can ring them on a number that Jumbo answers. */
+  /** People can ring them on a number that the AI answers. */
   has_line: boolean;
   /** Whether the phone app is ready, so that people can be invited to it. */
   can_ring_phones: boolean;

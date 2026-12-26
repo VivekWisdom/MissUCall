@@ -87,7 +87,7 @@ function describe(
       case "connected":
         return [t.youTalked(person)];
       case "companion":
-        return [t.talkedToJumbo(person)];
+        return [t.talkedToAi(person)];
       default:
         return [t.ended];
     }
@@ -96,7 +96,7 @@ function describe(
     waiting: [t.waiting(person)],
     opening: [t.answered(person), introducing],
     checking_them: [t.answered(person), t.askingIfFree],
-    companion: [t.withJumbo(person), t.stillJoin],
+    companion: [t.withAi(person), t.stillJoin],
     sharing: [t.goodbye(person), t.askingWhatToTell],
     wrap_up: [t.busy(person), t.askingForTime],
     connected: [t.talking(person)],
@@ -305,7 +305,7 @@ export function RingScreen({
     setBusy(true);
     setError(null);
     try {
-      // After Jumbo has told them to call 112, only while they are still on the line.
+      // After the AI has told them to call 112, only while they are still on the line.
       const path =
         status.state === "help"
           ? `/api/help/${call.id}/join`
@@ -602,7 +602,7 @@ export function RingScreen({
         )}
         {translating && (
           <button type="button" onClick={sendAway} disabled={busy} className={secondary}>
-            {t.withoutJumbo}
+            {t.withoutAi}
           </button>
         )}
         {talking && (

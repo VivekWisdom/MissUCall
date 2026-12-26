@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import app from "../../../app.config.json";
 import { Held } from "./string-phone";
 import { HELLOS } from "./words";
 
 /**
- * The top of the page. Jumbo says hello once in every language, ends where it began, and says
+ * The top of the page. The elephant says hello once in every language, ends where it began, and says
  * another whenever it's pressed.
  */
 export function Hello({ children, ...held }: React.ComponentProps<typeof Held>) {
@@ -33,12 +34,12 @@ export function Hello({ children, ...held }: React.ComponentProps<typeof Held>) 
         </span>
         <button
           type="button"
-          aria-label="Say hello to Jumbo"
+          aria-label={`Say hello to ${app.name}`}
           onClick={() => {
             setPressed(pressed + 1);
             setSaid(said + 1);
           }}
-          className="absolute bottom-0 left-[calc(50%-0.2*var(--jumbo))] h-(--jumbo) w-[calc(1.1*var(--jumbo))] cursor-pointer rounded-3xl focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-foreground"
+          className="absolute bottom-0 left-[calc(50%-0.2*var(--elephant))] h-(--elephant) w-[calc(1.1*var(--elephant))] cursor-pointer rounded-3xl focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-foreground"
         />
       </Held>
     </div>

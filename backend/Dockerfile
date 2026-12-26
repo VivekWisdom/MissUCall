@@ -10,4 +10,4 @@ COPY app.config.json ./
 COPY src ./src
 RUN uv sync --locked --no-dev --group worker && adduser --disabled-password --gecos "" --uid 10001 appuser
 USER appuser
-CMD ["/app/.venv/bin/python", "-m", "missucall.worker", "start"]
+CMD ["/app/.venv/bin/python", "-m", "elefonto.worker", "start"]

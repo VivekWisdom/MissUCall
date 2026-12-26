@@ -6,9 +6,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from missucall.core import reminders
-from missucall.core.reminders import Kind, Reminder, Repeat
-from missucall.core.today import PastCall
+from elefonto.core import reminders
+from elefonto.core.reminders import Kind, Reminder, Repeat
+from elefonto.core.today import PastCall
 
 from .test_rules import person
 

@@ -1,4 +1,4 @@
-"""Jumbo rings an ordinary phone: never without the setting, the press and their yes. All made up."""
+"""The AI rings an ordinary phone: never without the setting, the press and their yes. All made up."""
 
 import asyncio
 import json
@@ -9,16 +9,16 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from missucall import phone_line, store
-from missucall.api import ring_out as api
-from missucall.config import ROOT
-from missucall.core import incoming, limits, rules
-from missucall.core.flow import Event
-from missucall.core.language import Language
-from missucall.core.ring_out import OPENING, NoRing, opening, why_not_ring
-from missucall.core.rules import Refusal
-from missucall.sarvam import ring_out
-from missucall.stores import ring_out as rings
+from elefonto import phone_line, store
+from elefonto.api import ring_out as api
+from elefonto.config import ROOT
+from elefonto.core import incoming, limits, rules
+from elefonto.core.flow import Event
+from elefonto.core.language import Language
+from elefonto.core.ring_out import OPENING, NoRing, opening, why_not_ring
+from elefonto.core.rules import Refusal
+from elefonto.sarvam import ring_out
+from elefonto.stores import ring_out as rings
 
 from .test_api import client, database  # noqa: F401
 from .test_phone_line import NUMBER, after, line  # noqa: F401
@@ -114,7 +114,7 @@ def test_without_every_setting_no_phone_rings(out, client, monkeypatch, name):  
 
 def test_only_a_press_can_place_a_call():
     """One place in the code asks for a call, and it is the user's own request."""
-    source = ROOT / "backend" / "src" / "missucall"
+    source = ROOT / "backend" / "src" / "elefonto"
     users = [path for path in source.rglob("*.py") if "ring_out.place(" in path.read_text()]
     assert [path.relative_to(source).as_posix() for path in users] == ["api/ring_out.py"]
     assert users[0].read_text().count("ring_out.place(") == 1

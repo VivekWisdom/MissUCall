@@ -11,7 +11,7 @@ type Period = {
   days: number;
   real: Counts;
   practice: Counts;
-  /** Calls that Jumbo answered on a phone number. */
+  /** Calls that the AI answered on a phone number. */
   rang: number;
   faults: Record<string, number>;
 };

@@ -259,7 +259,7 @@ def test_one_row_alone_already_stops_both(two, ender):
 def test_stop_calling_me_ends_it_for_both(world, two):
     import asyncio
 
-    from missucall import store
+    from elefonto import store
 
     asyncio.run(store.stop_calls(two[2]["id"]))
     assert two[2]["stopped_at"]
@@ -292,7 +292,7 @@ def test_deleting_someone_ends_it_too(two):
 
 
 def test_deleting_an_account_leaves_no_trace_of_it(world, two, monkeypatch):
-    from missucall import sign_in
+    from elefonto import sign_in
 
     async def gone(account):
         pass
@@ -353,7 +353,7 @@ def test_signing_in_comes_back_only_to_pages_we_know(world, to, lands):
 def test_old_invites_go(world):
     import asyncio
 
-    from missucall.stores import accounts
+    from elefonto.stores import accounts
 
     one = world.account("Meera")
     invite(one, world.person(one, "Didi"))

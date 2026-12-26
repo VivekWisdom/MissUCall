@@ -8,7 +8,7 @@ import { dayAndMonth } from "@/lib/times";
 import { card, hint, quiet } from "@/lib/ui";
 import { Chevron } from "./chevron";
 import { Envelope } from "./envelope";
-import { ForJumbo } from "./for-jumbo";
+import { ForAi } from "./for-ai";
 import { KeepMoment } from "./keep-moment";
 import { LetterFromHome } from "./letter-from-home";
 import { MemoryCard } from "./memory-card";
@@ -80,8 +80,8 @@ export function Moments({ person, onChange }: Props) {
                   <p lang={langOf(text)} className="text-xl whitespace-pre-line">
                     {text}
                   </p>
-                  {person.is_adult && ( // Jumbo never chats with anyone under 18
-                    <ForJumbo
+                  {person.is_adult && ( // The AI never chats with anyone under 18
+                    <ForAi
                       path={`${path}/${id}`}
                       text={text}
                       isLetter={is_letter}

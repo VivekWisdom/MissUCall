@@ -45,7 +45,7 @@ type Needs = {
   join: Join;
   server: Pick<Server, "answer" | "withoutAi" | "answerDirect" | "declineDirect" | "directState">;
   /**
-   * The phone rings only for someone who agreed: a paired person for Jumbo's call, a signed-in
+   * The phone rings only for someone who agreed: a paired person for the AI's call, a signed-in
    * account for the rest. Not known at once: it is read from storage.
    */
   mayRing: (kind: Kind) => Promise<boolean>;

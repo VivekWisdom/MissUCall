@@ -14,7 +14,7 @@ export type CallStatus = {
     | "sharing"
     | "wrap_up"
     | "ended"
-    /** They were told to call 112. Jumbo has gone, and the line stays open for the user. */
+    /** They were told to call 112. The AI has gone, and the line stays open for the user. */
     | "help";
   outcome?: string | null;
   note?: string | null;

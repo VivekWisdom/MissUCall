@@ -1,5 +1,5 @@
 [project]
-name = "missucall"
+name = "elefonto"
 version = "0.1.0"
 description = "Call rules, API and voice worker"
 readme = "README.md"

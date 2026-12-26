@@ -24,7 +24,7 @@ Mock mode pretends everything: no server, no push, no sound, no microphone, and 
 
 - Only the site in `extra.site` is shown. Other addresses open in the phone's browser, phone or messages. Messages from another origin, and unknown or malformed ones, are dropped.
 - **Signing in:** Google refuses its page inside an app. The web view's WebCrypto makes a random `verifier`, the phone's browser opens `/api/sign-in?app=<SHA-256 of it>`, and comes back to `<scheme>://signed-in?code=`. The verifier is in the Keychain or Keystore, and is used once. The app has no hashing or random numbers of its own.
-- Rings say who is calling: `kind` is `call` (Jumbo's, for a paired phone), `direct` or `help` (for a signed-in account, answered through `/api/direct`). While one of the last two rings, the app asks every 3 seconds whether it still does.
+- Rings say who is calling: `kind` is `call` (the AI's, for a paired phone), `direct` or `help` (for a signed-in account, answered through `/api/direct`). While one of the last two rings, the app asks every 3 seconds whether it still does.
 - **Contacts:** the phone's own picker, one person at a time. Android then needs `READ_CONTACTS` to read the number, so it asks when the button is first pressed. Only the picked name and one number leave the phone. Writing contacts is blocked.
 
 ## Checks

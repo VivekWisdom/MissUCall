@@ -1,4 +1,4 @@
-/** When Jumbo waves on Today: once each time the app is opened, and with petals after a sign-in. */
+/** When the elephant waves on Today: once each time the app is opened, and with petals after a sign-in. */
 
 const KEY = "greeted";
 
@@ -26,7 +26,7 @@ export function forgetGreeting() {
   put(null);
 }
 
-// A browser may keep nothing for this site. Then Jumbo waves each time, which does no harm.
+// A browser may keep nothing for this site. Then it waves each time, which does no harm.
 function get() {
   try {
     return sessionStorage.getItem(KEY);

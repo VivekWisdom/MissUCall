@@ -16,6 +16,9 @@ import { callLanguages, NOT_YET, PROMISES, SARVAM } from "./words";
 const wide = "mx-auto w-full max-w-6xl px-6 md:px-12";
 const tan = "text-[#e0ab74]"; // the same cup on green, where the brown would sink in
 
+/** Off until the film is made again: it still shows the app's old name and logo. */
+const SHOW_FILM = false;
+
 /** Sarvam's own file, unchanged, as sarvam.ai/brand-guidelines asks: black on light, linked. */
 function PoweredBy() {
   return (
@@ -79,14 +82,14 @@ function Lines({ items }: { items: [string, string][] }) {
 export function Landing({ inside }: { inside?: boolean }) {
   return (
     <main className="overflow-x-clip">
+      <header className="mx-auto max-w-7xl px-6 py-4 md:px-10 md:py-5">
+        <OpeningWordmark className="h-15 md:mx-auto md:h-21" />
+      </header>
       <div className="pull">
-        <div className="on-green">
-          <div className="flex justify-center pt-7 pb-6 md:pt-8 md:pb-4">
-            <OpeningWordmark className="h-9 md:h-12" />
-          </div>
+        <div className="on-green pt-6 md:pt-8">
           <div className="mx-auto max-w-7xl px-3 md:px-10">
             <Hello
-              size="[--cup:3.25rem] [--hang:17rem] [--jumbo:8.5rem] md:[--cup:7rem] md:[--hang:22.5rem] md:[--jumbo:12rem]"
+              size="[--cup:3.25rem] [--hang:17rem] [--elephant:8.5rem] md:[--cup:7rem] md:[--hang:22.5rem] md:[--elephant:12rem]"
               you="text-foreground"
               them={tan}
             >
@@ -99,7 +102,7 @@ export function Landing({ inside }: { inside?: boolean }) {
         <section className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-8 pb-16 text-center md:pt-10 md:pb-24">
           <p className="text-xl text-balance md:text-2xl">
             Send someone you love a call link. When they open it, an AI says hello for you. If you’re
-            both free, it connects you and leaves. If you’re busy, an AI called Jumbo keeps them
+            both free, it connects you and leaves. If you’re busy, an AI called {app.name} keeps them
             company and tells you how they are.
           </p>
           <div className="mt-7 flex w-full max-w-md flex-col gap-4">
@@ -121,16 +124,18 @@ export function Landing({ inside }: { inside?: boolean }) {
 
       <TryACall />
 
-      <section className={`${wide} flex flex-col gap-6 pt-16 md:gap-8 md:pt-24`}>
-        <h2 className="text-4xl leading-tight font-semibold tracking-tight md:text-5xl">
-          See it for real
-        </h2>
-        <Watch />
-        <p className="text-lg text-muted">
-          Setup, then two practice calls in Hindi, filmed in the app and cut short. The names are
-          made up, and every voice is a stock AI voice.
-        </p>
-      </section>
+      {SHOW_FILM && (
+        <section className={`${wide} flex flex-col gap-6 pt-16 md:gap-8 md:pt-24`}>
+          <h2 className="text-4xl leading-tight font-semibold tracking-tight md:text-5xl">
+            See it for real
+          </h2>
+          <Watch />
+          <p className="text-lg text-muted">
+            Setup, then two practice calls in Hindi, filmed in the app and cut short. The names are
+            made up, and every voice is a stock AI voice.
+          </p>
+        </section>
+      )}
 
       <Joys />
 
@@ -171,12 +176,12 @@ export function Landing({ inside }: { inside?: boolean }) {
       <section className="on-green pt-14 md:pt-20">
         <div className="tighten mx-auto max-w-7xl px-3 md:px-10">
           <Held
-            size="[--cup:3.25rem] [--hang:11rem] [--jumbo:7rem] md:[--cup:7rem] md:[--hang:13rem] md:[--jumbo:8.5rem]"
+            size="[--cup:3.25rem] [--hang:11rem] [--elephant:7rem] md:[--cup:7rem] md:[--hang:13rem] md:[--elephant:8.5rem]"
             you="text-foreground"
             them={tan}
           >
-            <h2 className="absolute inset-x-0 top-14 text-center text-[3.4rem] leading-none font-semibold tracking-tight md:top-22 md:text-[5.5rem] lg:text-[7rem]">
-              Miss U? <span className="max-md:block">Call.</span>
+            <h2 className="absolute inset-x-0 top-16 text-center text-[min(3.1rem,13vw)] leading-none font-semibold tracking-tight text-balance md:top-24 md:text-[5.5rem]">
+              {app.tagline}
             </h2>
           </Held>
         </div>

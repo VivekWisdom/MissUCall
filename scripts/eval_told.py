@@ -1,4 +1,4 @@
-"""Does Prism know which kept things Jumbo brought up in a call? Made-up lines, 11 languages.
+"""Does Prism know which kept things the AI brought up in a call? Made-up lines, 11 languages.
 
 Usage: uv run --project backend scripts/eval_told.py
 Not during live calls: Sarvam limits requests.
@@ -7,8 +7,8 @@ Not during live calls: Sarvam limits requests.
 import asyncio
 import sys
 
-from missucall.core.language import Language
-from missucall.sarvam import prism, voice
+from elefonto.core.language import Language
+from elefonto.sarvam import prism, voice
 
 AT_ONCE = 4
 NOTES = [

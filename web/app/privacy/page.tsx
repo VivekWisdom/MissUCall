@@ -26,12 +26,12 @@ const KEPT: [string, string][] = [
     "When it was and how it ended. If they were busy, the better time they gave, in their own words.",
   ],
   [
-    "After a chat with Jumbo",
-    "Short notes, a mood with its reason, a question to ask next and a time to call. Some notes are only for Jumbo, such as a subject they’d rather avoid, and you don’t see those.",
+    "After a chat with the AI",
+    "Short notes, a mood with its reason, a question to ask next and a time to call. Some notes are only for the AI, such as a subject they’d rather avoid, and you don’t see those.",
   ],
   [
     "What you plan and what you keep",
-    "Your reminders, with their day, time, time zone and note. The lines you choose to remember about someone, the text of a letter you photograph, and the days you two talked. For This month, which lines were picked and their title. The app shows these only to you. If you let Jumbo bring up something you kept, Jumbo may say it to them on a call. That is off until you allow it for that one thing, and for a letter Jumbo gets only a short note that you approve. We keep the date Jumbo brought it up, so that it isn’t repeated.",
+    "Your reminders, with their day, time, time zone and note. The lines you choose to remember about someone, the text of a letter you photograph, and the days you two talked. For This month, which lines were picked and their title. The app shows these only to you. If you let the AI bring up something you kept, it may say it to them on a call. That is off until you allow it for that one thing, and for a letter it gets only a short note that you approve. We keep the date it was brought up, so that it isn’t repeated.",
   ],
   [
     "Your voice, if you record it",
@@ -55,7 +55,7 @@ const KEPT: [string, string][] = [
   ],
   [
     "When two accounts ring each other",
-    "Both of you keep who it was, when, and whether you talked. No AI is in that call. If nobody answers and the caller chooses to talk to Jumbo, the notes go only to the one who was rung. Jumbo says so first.",
+    `Both of you keep who it was, when, and whether you talked. No AI is in that call. If nobody answers and the caller chooses to talk to ${app.name}, the AI in this app, the notes go only to the one who was rung. The AI says so first.`,
   ],
   [
     "If you choose when your phone may ring",
@@ -66,11 +66,11 @@ const KEPT: [string, string][] = [
     "Its kind, the address that Google or Apple gives it for ringing, and its key in a scrambled form. They go when you sign out there. If you pick people from your contacts, the app gets only the ones you pick, and we keep only the names you then add. Picking someone never lets the app call them.",
   ],
   [
-    "If people can ring a phone number that Jumbo answers",
+    "If people can ring a phone number that the AI answers",
     "So far only the maker of this app has such a number. If one number is opened for everyone, it answers for you only once you switch it on in Settings, and then says your first name to anyone who rings from a number you have saved, or who fakes it. For someone you add, a scrambled form of their number and its last four digits, never the number itself. For each call, when it was, whether it sounded like an emergency, and the same short notes, without a mood. A call from a number you haven’t saved is kept with its last four digits, and deleted after 30 days. With “Only my people” switched on, or on a number for everyone, nothing is kept of a call from a number that nobody has saved, except how many were turned away. If a caller seems to need help, also when you were alerted and those four digits, for 30 days.",
   ],
   [
-    "If Jumbo rings someone’s ordinary phone for you",
+    "If the AI rings someone’s ordinary phone for you",
     "This is switched off for now. The app would keep when it rang and whether anyone picked up, and the same short notes. You type the number for each call. It goes to Sarvam, which places the call, and the app doesn’t keep it.",
   ],
   [
@@ -96,10 +96,10 @@ const KEPT: [string, string][] = [
 ];
 
 const NEVER: string[] = [
-  "Recordings of calls. The app switches recording off. The one exception is a call to a phone number that Jumbo answers: Sarvam records it and keeps it for a day, and says so at the start. The app never fetches that recording.",
+  "Recordings of calls. The app switches recording off. The one exception is a call to a phone number that the AI answers: Sarvam records it and keeps it for a day, and says so at the start. The app never fetches that recording.",
   "Transcripts. The words stay in memory during the call, and are dropped once the recap is written. After a call to a phone number, Sarvam sends the app the words, and they are dropped in the same way.",
   "What you say to each other. The AI leaves when you join. If you asked it to translate, it hears you both, but it writes no notes and no recap from that.",
-  "Anything they ask Jumbo to keep private. AI models check for this, and if they can’t tell, the note is left out.",
+  "Anything they ask the AI to keep private. AI models check for this, and if they can’t tell, the note is left out.",
   "Your voice recordings. They go to Sarvam to make the copy, or to write down what you said, and the app doesn’t save them.",
   "Memory cards. The picture is made in your browser, and only you can send it.",
   "Photos of letters. They go to Sarvam to be read, and the app saves only the text you approve. It refuses a page that looks medical, or like a bank or identity paper.",
@@ -108,7 +108,7 @@ const NEVER: string[] = [
 const HANDLERS: [string, string, string][] = [
   [
     "Sarvam",
-    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them with no end date, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice, and speaks a message in it if you approve one. The week plan is made without it. If it has a box where you say a change in your own words, an agent at Sarvam reads what you send there. We put labels such as P1 in place of the names in the group, and take out phone numbers and links first. A name we don’t know stays in, so leave out anything private. The agent also gets the days, who calls whom, and the changes so far, all with labels. We don’t keep the sentence, and we ask Sarvam to delete that conversation when you use or drop the plan, or in the daily clean-up once it’s a day old. If people can ring a phone number that Jumbo answers, Sarvam carries and holds those calls, so it knows the caller’s number too.",
+    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them with no end date, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice, and speaks a message in it if you approve one. The week plan is made without it. If it has a box where you say a change in your own words, an agent at Sarvam reads what you send there. We put labels such as P1 in place of the names in the group, and take out phone numbers and links first. A name we don’t know stays in, so leave out anything private. The agent also gets the days, who calls whom, and the changes so far, all with labels. We don’t keep the sentence, and we ask Sarvam to delete that conversation when you use or drop the plan, or in the daily clean-up once it’s a day old. If people can ring a phone number that the AI answers, Sarvam carries and holds those calls, so it knows the caller’s number too.",
     "https://www.sarvam.ai/privacy-policy",
   ],
   [
@@ -240,7 +240,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           If this app called you, the person who added you can delete you. On a call, you can say
-          “stop calling me”, ask Jumbo to keep something private, or say you don’t want your mood
+          “stop calling me”, ask the AI to keep something private, or say you don’t want your mood
           passed on.
         </p>
       </Section>

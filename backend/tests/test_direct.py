@@ -1,4 +1,4 @@
-"""Ringing another account: who may, what each may see, and Jumbo when nobody answers."""
+"""Ringing another account: who may, what each may see, and the AI when nobody answers."""
 
 import asyncio
 from datetime import UTC, datetime, timedelta
@@ -8,11 +8,11 @@ from uuid import uuid4
 import pytest
 from livekit import api as livekit
 
-from missucall import store
-from missucall.core import limits
-from missucall.core.flow import Event, Flow, Line, Outcome, State
-from missucall.core.recap import Kind, Note, Recap
-from missucall.stores import direct
+from elefonto import store
+from elefonto.core import limits
+from elefonto.core.flow import Event, Flow, Line, Outcome, State
+from elefonto.core.recap import Kind, Note, Recap
+from elefonto.stores import direct
 
 from .test_accounts import see
 from .world import NEVER
@@ -168,7 +168,7 @@ def test_ending_it_while_it_rings_leaves_nobody_to_answer(two):
     assert one.post(f"{path}/jumbo").status_code == 409
 
 
-def test_outside_their_hours_nothing_rings_and_jumbo_is_offered(world, two):
+def test_outside_their_hours_nothing_rings_and_the_ai_is_offered(world, two):
     one, other, mine, _ = two
     world.phone(other)
     world.user(other)["ring_hours"] = NEVER
@@ -211,7 +211,7 @@ def test_a_phone_that_signed_out_neither_rings_nor_answers(world, two):
     assert world.browser().post(f"{path}/answer", headers=phone).status_code == 401
 
 
-def test_jumbo_comes_only_after_no_answer_and_not_forever(world, two):
+def test_the_ai_comes_only_after_no_answer_and_not_forever(world, two):
     one, other, mine, _ = two
     path = rung(one, mine)
     assert one.post(f"{path}/jumbo").status_code == 409  # it still rings
@@ -231,7 +231,7 @@ def test_jumbo_comes_only_after_no_answer_and_not_forever(world, two):
     assert one.post(f"{path}/jumbo").status_code == 409
 
 
-def test_after_an_answered_call_there_is_no_jumbo(two):
+def test_after_an_answered_call_there_is_no_ai(two):
     one, other, mine, _ = two
     path = rung(one, mine)
     other.post(f"{path}/answer")
@@ -267,7 +267,7 @@ def test_ringing_has_a_limit(world, two, monkeypatch):
 # --- the worker
 
 
-def test_jumbo_starts_at_once_and_still_hears_a_stop_and_an_emergency():
+def test_the_ai_starts_at_once_and_still_hears_a_stop_and_an_emergency():
     flow = Flow(for_message=True)
     move = flow.handle(Event.OPENING_DONE)
     assert (move.state, move.line) == (State.COMPANION, None)
@@ -289,7 +289,7 @@ def test_nobody_under_18_chats_here_either():
 @pytest.fixture
 def message(world, two):
     """The worker's side of a call that nobody answered."""
-    from missucall.worker.message import MessageCall, on_the_line
+    from elefonto.worker.message import MessageCall, on_the_line
 
     one, other, mine, theirs = two
     theirs |= {"name": "My secret nickname", "relation": "nosy cousin", "speak_slower": False}
@@ -308,7 +308,7 @@ def message(world, two):
     return asyncio.run(make())
 
 
-def test_jumbo_gives_the_caller_nothing_away(message):
+def test_the_ai_gives_the_caller_nothing_away(message):
     said = message.instructions() + str(message.lines_to_speak()._makers)
     assert "Meera" in said  # what the caller calls themselves
     assert "Tara" in said
@@ -317,8 +317,8 @@ def test_jumbo_gives_the_caller_nothing_away(message):
     assert (message.memories, message.kept, message.mood_wanted) == ([], [], False)
 
 
-def test_jumbo_speaks_the_callers_language_and_never_the_cloned_voice(message, monkeypatch):
-    from missucall.sarvam import voice
+def test_the_ai_speaks_the_callers_language_and_never_the_cloned_voice(message, monkeypatch):
+    from elefonto.sarvam import voice
 
     async def cloned(*_args, **_more):
         raise AssertionError("no cloned voice here")
@@ -342,7 +342,7 @@ def test_jumbo_speaks_the_callers_language_and_never_the_cloned_voice(message, m
 
 
 def test_the_one_who_was_rung_reads_about_them_by_their_own_name(message, monkeypatch, world):
-    from missucall.sarvam import recap
+    from elefonto.sarvam import recap
 
     found = Recap(notes=(Note(Kind.MESSAGE, "call me on Sunday"),))
     seen = []
@@ -367,7 +367,7 @@ def test_the_one_who_was_rung_reads_about_them_by_their_own_name(message, monkey
     assert message.talk == []
 
 
-def test_a_stop_said_to_jumbo_ends_it_for_both(message, two):
+def test_a_stop_said_to_the_ai_ends_it_for_both(message, two):
     async def scenario():
         async def perform(_move):
             pass
@@ -383,8 +383,8 @@ def test_a_stop_said_to_jumbo_ends_it_for_both(message, two):
 
 
 @pytest.mark.parametrize("stopped", [False, True])
-def test_a_stop_that_came_meanwhile_keeps_jumbo_out(world, two, stopped):
-    from missucall.worker import agent
+def test_a_stop_that_came_meanwhile_keeps_the_ai_out(world, two, stopped):
+    from elefonto.worker import agent
 
     one, other, mine, theirs = two
     path = rung(one, mine)

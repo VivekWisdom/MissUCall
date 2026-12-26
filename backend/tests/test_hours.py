@@ -5,8 +5,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from missucall.core import hours, reminders
-from missucall.core.rules import Refusal, TheirSide, may_ring, why_not_call
+from elefonto.core import hours, reminders
+from elefonto.core.rules import Refusal, TheirSide, may_ring, why_not_call
 
 from .test_rules import INDIA, person
 

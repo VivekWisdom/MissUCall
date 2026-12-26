@@ -134,7 +134,7 @@ class Edit:
         ends = self.narrate("end", 0.3)
         end = {
             "scene": "end",
-            "text": "Miss U? Call.",
+            "text": "Call the ones you miss.",
             "textAt": 2.3,
             "small": "A real practice call. The names are made up, and every voice is a stock AI voice.",
         }

@@ -31,14 +31,14 @@ from fastapi import Header
 from livekit import api, rtc
 from livekit.agents.utils.audio import audio_frames_from_file
 
-from missucall import store
-from missucall.api.app import app, user_key
-from missucall.core import lines
-from missucall.core.flow import Line
-from missucall.core.language import MADE_UP_NAMES, Language, code
-from missucall.core.translation import in_script
-from missucall.rooms import CAPTION_TOPIC, room_name
-from missucall.sarvam import voice
+from elefonto import store
+from elefonto.api.app import app, user_key
+from elefonto.core import lines
+from elefonto.core.flow import Line
+from elefonto.core.language import MADE_UP_NAMES, Language, code
+from elefonto.core.translation import in_script
+from elefonto.rooms import CAPTION_TOPIC, room_name
+from elefonto.sarvam import voice
 
 RATE = 24000
 FRAME = RATE // 50  # 20 ms
@@ -664,7 +664,7 @@ class Scenario:
         self.notes.append(f"she began with: {asked}")
 
     async def keep_two(self) -> None:
-        """The user kept two things, and lets Jumbo bring up one."""
+        """The user kept two things, and lets the AI bring up one."""
         me = {"X-Test-User": self.user_key}
         found = await self.http.get("/api/people", headers=me)
         path = f"/api/people/{found.raise_for_status().json()[0]['id']}/moments"

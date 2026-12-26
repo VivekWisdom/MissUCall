@@ -4,8 +4,8 @@ from datetime import timedelta
 
 import pytest
 
-from missucall.core.recap import Mood
-from missucall.core.today import (
+from elefonto.core.recap import Mood
+from elefonto.core.today import (
     PastCall,
     Reason,
     better_time,

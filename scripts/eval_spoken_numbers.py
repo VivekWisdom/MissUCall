@@ -1,6 +1,6 @@
-"""Can people hear the numbers Jumbo says? Five made-up lines in each language.
+"""Can people hear the numbers the AI says? Five made-up lines in each language.
 
-Jumbo's own voice and pace speak a time, a date and amounts. Saaras writes down what it hears, and
+The AI's own voice and pace speak a time, a date and amounts. Saaras writes down what it hears, and
 plain code compares. What doesn't match is saved to listen to: Saaras may be the one that is wrong.
 
 Usage: uv run --project backend scripts/eval_spoken_numbers.py [--language ta] [--show] [--pretend]
@@ -16,10 +16,10 @@ from pathlib import Path
 
 from eval_numbers import ENGLISH, EXPECTED, OTHERS
 
-from missucall.config import PRIVATE
-from missucall.core.language import Language, code
-from missucall.core.numbers import days_in, found_in, in_digits
-from missucall.sarvam import voice
+from elefonto.config import PRIVATE
+from elefonto.core.language import Language, code
+from elefonto.core.numbers import days_in, found_in, in_digits
+from elefonto.sarvam import voice
 
 APART = 0.6  # seconds between lines
 CHOSEN = (0, 2, 3, 6, 8)  # 8:45, Monday at 10:30, the 14th, ₹1200 on the 21st, 72 on Sunday

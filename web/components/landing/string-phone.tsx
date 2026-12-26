@@ -1,11 +1,10 @@
 /**
  * The drawing behind the landing page: two cups on a string, which only work when it is tight.
- * While someone is missing, Jumbo holds the string up in the middle. `--drop` in globals.css moves
- * both, so Jumbo is always gone once the string is tight, and `--hop` makes both jump.
+ * While someone is missing, the elephant holds the string up in the middle. `--drop` in globals.css moves
+ * both, so the elephant is always gone once the string is tight, and `--hop` makes both jump.
  */
 
 import { Elephant } from "@/components/logo/elephant";
-import { AMBER } from "@/components/logo/shapes";
 import { HOLDING } from "@/lib/logo-motion";
 
 /** Hangs from both ends, and is held up at 78 in the middle. */
@@ -37,8 +36,8 @@ export function Cup({ flip, className = "" }: { flip?: boolean; className?: stri
 }
 
 /**
- * Two cups with the string held up between them. `size` sets --cup, --hang and --jumbo, and the
- * floor that Jumbo ducks behind is the bottom edge. What goes inside sits in the hanging string.
+ * Two cups with the string held up between them. `size` sets --cup, --hang and --elephant, and the
+ * floor that the elephant ducks behind is the bottom edge. What goes inside sits in the hanging string.
  */
 export function Held({
   size,
@@ -66,15 +65,8 @@ export function Held({
         </span>
         <Cup flip className={`w-(--cup) ${them}`} />
       </div>
-      <svg viewBox="0 0 100 82" aria-hidden className="jumbo absolute bottom-0 overflow-visible">
-        {/* The logo floats, but here the leg has to reach the floor, like the trunk. */}
-        <rect x="74" y="66" width="20" height="16" rx="5" fill={AMBER} />
-        <Elephant
-          at={HOLDING}
-          line="var(--foreground)"
-          ground="var(--background)"
-          ear="var(--logo-ear, var(--background))"
-        />
+      <svg viewBox="0 0 100 91.5" aria-hidden className="elephant absolute bottom-0 overflow-visible">
+        <Elephant at={HOLDING} receiver="var(--foreground)" ground="var(--background)" />
       </svg>
       {children}
     </div>

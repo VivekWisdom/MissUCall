@@ -8,8 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 from livekit import api as livekit
 
-from missucall import notify, push, sign_in, store
-from missucall.api import app as module
+from elefonto import notify, push, sign_in, store
+from elefonto.api import app as module
 
 from .fake_db import FakeDb
 

@@ -15,7 +15,7 @@ beforeEach(() => {
   Object.assign(globalThis, { sessionStorage: storage });
 });
 
-test("Jumbo waves once each time the app is opened", () => {
+test("the elephant waves once each time the app is opened", () => {
   assert.equal(greeting(false), "opened");
   greeted();
   assert.equal(greeting(false), "still");
@@ -53,7 +53,7 @@ test("a browser that keeps nothing still greets", () => {
   Object.defineProperty(globalThis, "sessionStorage", { configurable: true, writable: true, value: storage });
 });
 
-test("the wave starts with Jumbo out of sight, and ends as the logo at rest", () => {
+test("the wave starts with the elephant out of sight, and ends as the logo at rest", () => {
   const start = pose("welcome", "welcome", 0);
   assert.equal(start.elephant.transform, "translate(0 90)");
   assert.notEqual(pose("welcome", "welcome", 1.2).phone.transform, still("calm").phone.transform);

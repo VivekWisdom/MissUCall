@@ -2,7 +2,7 @@
 
 import logging
 
-from missucall.logs import protect_logs
+from elefonto.logs import protect_logs
 
 
 def test_transcript_fields_are_removed(caplog):

@@ -80,9 +80,10 @@ const odia = Noto_Sans_Oriya({
 
 const fonts = [mukta, baloo, bengali, tamil, telugu, kannada, malayalam, gujarati, gurmukhi, odia];
 
-// Links in shared previews need the full address, which only the deployment knows.
-const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const site = domain ? `https://${domain}` : `http://localhost:${process.env.PORT ?? 3000}`;
+// Shared previews and search engines need the full address: the main one, wherever the page is seen.
+// Links that people send are made in the browser, and keep the address they are on.
+const online = process.env.VERCEL_PROJECT_PRODUCTION_URL !== undefined;
+const site = online ? app.site : `http://localhost:${process.env.PORT ?? 3000}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),

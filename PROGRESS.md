@@ -1,13 +1,16 @@
 # Progress
 
-**Now:** M0 to M5, M7 to M12, M16 to M19, M21 to M23, M29, and the web and server parts of M27, M30, M31 and M33 are online at https://missucall.vercel.app and https://www.elefonto.com, with the film on the landing page. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
+**Now:** M0 to M5, M7 to M12, M16 to M19, M21 to M23, M29, and the web and server parts of M27, M30, M31 and M33 are online at https://www.elefonto.com. Building stops at the end of 27 December. 28 December is for the demo video, final checks and submission text.
 
-**Working, for the user's own phone only:** M15, a number that Jumbo answers, and M20 on Android.
+**Working, for the user's own phone only:** M15, a number that the AI answers, and M20 on Android.
 
 **Built but not in use:** messages in your own voice, and the phone line for everyone (M32) are switched off. The new Android app (0.2.0) is built and can be installed. The user tried it on 26 December and was satisfied; which steps of the list in `mobile/README.md` were covered isn't written down.
 
 ## 27 December
-- **https://www.elefonto.com shows the same app.** `elefonto.com` leads there, and Supabase accepts both for signing in with Google. A space is kept per address, unless the user signs in. Not proven: a real sign-in there. The phone line, notifications and the Android app still use missucall.vercel.app.
+- **New name and logo: online since 27 December, on the website, the call worker and the phone line.** The app and the AI in it are both called Elefonto. The name has a red thread from the first o to the last. The elephant is new too: its amber trunk is part of it and holds a phone receiver. The code, the repo and the projects at LiveKit, Supabase and Google have the new name as well. Google sign-in is open to everyone, no longer for test users only. Not proven: a real call and a real Google sign-in since then, and the new Android app (0.3.0) on a phone. A machine check heard the name well in 10 languages, and Marathi got another spelling. Nobody has listened to it.
+  - **The film is off the landing page and waits for a new recording.** It stays in git, and `SHOW_FILM` in `web/components/landing/landing.tsx` brings it back. It still shows the old elephant and the app's old name, and closes with the old line. The AI in it is heard, and named in the captions, as Jumbo. The closing text is changed in `scripts/video/edit.py`, but the film hasn't been made again. Before that, move the name up in `scripts/video/stage.js`: it is taller now and would touch the line under it.
+  - `https://www.elefonto.com` is the main address, kept as `site` in `app.config.json`. Links people send keep the address they are on. The Android app from 0.3.0 opens the main address: a phone paired before goes on ringing, but its owner has to sign in again, and a space that was never kept with Google stays behind at the old address. Not built yet, and never tried on a phone.
+- **https://www.elefonto.com shows the same app.** `elefonto.com` leads there, and Supabase accepts both for signing in with Google. A space is kept per address, unless the user signs in. Not proven: a real sign-in there. The first address, on vercel.app, stays as a second one of the same site, for links already sent and the Android app that is installed (0.2.0).
 - **Week plan, second version: online since 27 December, and its agent is on.** No change to the database. Tried once in the live version as a new visitor with a made-up family: a plan, "Kavya is travelling till Thursday, and Papa prefers evenings", using it, and the calendar. Both changes were right, the agent took 7.8 seconds, its session at Sarvam was gone afterwards, and the server's logs didn't have the sentence.
   - A day's limit for changes in one's own words: 5 for each visitor and 20 for all of them together. An answer to the agent's question counts as one more. After that the buttons still work.
   - To switch the agent off for one version, deploy it with `vercel deploy --prod -e PLAN_AGENT_ID=`. To keep it off, remove `PLAN_AGENT_ID` from Vercel's settings and deploy again.
@@ -90,7 +93,7 @@
 - LiveKit approved as the call transport. The repo stays private for now.
 - **M0 done.** Voice cloning is enabled on the account. Sarvam's latest TTS model is enabled too.
 - **M1 done.** A browser call opens in the cloned voice, then the companion chats in Hindi. Tried by the user and approved.
-- Supabase project `missucall` created in Mumbai and linked.
+- Supabase project created in Mumbai and linked.
 - **M2 built.** `/ring` starts a call and shows a 25-second join prompt. If the user joins, the AI says one line and leaves the room. If not, the companion takes over, and the user can still join late.
 - Prism reads every turn for stop requests and emergencies, including words spoken over the AI, during its goodbye, or just before hanging up.
 - **After trying M2:** the companion handles interruptions, listening sounds and pauses better. It remembers everything said in the call and stays out of recipes and advice. The handover line is shorter.
@@ -151,20 +154,20 @@
 - Not tried yet with real people, noisy rooms or strong accents. Neither the 10-minute limit nor the visitors' 5-minute one has been run live.
 - A roundabout request such as "why tell anyone how I seem?" does not turn off the mood note. A direct one does. The user can also turn it off on the person's page.
 - If someone says fewer than 12 words, the recap keeps only direct messages, because the model makes up news from less.
-- A private thing is not saved, so Jumbo forgets it too.
+- A private thing is not saved, so the AI forgets it too.
 - Recaps and secrets, 26 December (online). Harmless news said beside a secret went missing in 7 of 18 made-up chats in Hindi, English and Bengali, and now in 0 of 27. Harder chats also found a leak in the version before it: after "don't tell him any of this", 105B's list missed something and the recap showed it, in 2 of 49 recaps. With the new question to Prism, nothing private came out in 178 recaps. Local calls: `remembers` passed 6 of 6 times.
 - In the other eight call languages the recap still sometimes holds back harmless news beside a secret, about as often as before (8 of 32 tries, 7 of 32 before).
-- Jumbo sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
-- Told a painful secret, Jumbo keeps it but sometimes asks a caring question about it before moving on.
+- The AI sometimes asks about a relative nobody mentioned (15 to 17 of 18 made-up chats were clean).
+- Told a painful secret, the AI keeps it but sometimes asks a caring question about it before moving on.
 - An emergency shows on `/ring` and on Today, and as a notification if the user switched those on. Otherwise nobody is alerted. From the phone number, the alert goes out during the call since 26 December, seen on one real call.
-- The shared phone number, "Only my people" and Jumbo ringing ordinary phones (M32) are built but switched off, and not on the agent at Sarvam. Nothing about them was tried on a real call. Not known: whether the greeting reads its sentence from a variable well, whether the caller's choice arrives as a digit, and whether India's rules cover calls to one's own family.
+- The shared phone number, "Only my people" and the AI ringing ordinary phones (M32) are built but switched off, and not on the agent at Sarvam. Nothing about them was tried on a real call. Not known: whether the greeting reads its sentence from a variable well, whether the caller's choice arrives as a digit, and whether India's rules cover calls to one's own family.
 - Without signing in, a space belongs to one browser's cookie, so clearing cookies loses it.
 - One person can open several spaces. The limits shared by all visitors still hold, but one person could use them up for the day.
 - The daily clean-up works when called, but hasn't been seen running on its schedule yet.
 - A real person's phone doesn't ring. The user has to send them the call link, which works for an hour, and keep the page open to join.
 - No fluent speaker has checked the calls in any language but Hindi and English, or the screens in any but English.
 - A story such as "I told him not to keep phoning" is sometimes taken for "stop calling me", mostly in Bengali and the newest languages. On our own calls that blocks later calls. On the phone line it only pauses them.
-- Jumbo's memory and scope have their own test set only in Hindi, English and Bengali. The recaps now have one in all 11, but it hasn't been run in the other eight.
+- The AI's memory and scope have their own test set only in Hindi, English and Bengali. The recaps now have one in all 11, but it hasn't been run in the other eight.
 - Deleting a real person and adding them again clears their "stop calling me", unless their phone number was saved both times.
 - Nothing checks that a new recording is the user's own voice. They only tick a box and say so.
 - Sarvam limits requests per minute. Several calls at once can slow the checks down.

@@ -35,7 +35,10 @@ export function LogoMark({
   const shown = useRef(left);
   useLayoutEffect(() => {
     goal.current = left;
-  }, [left]);
+    // With less motion nothing glides, so the ear is set to it.
+    const less = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (less && root.current) apply(root.current, still(now, left));
+  }, [left, now]);
 
   const frame = useCallback(
     (svg: SVGSVGElement, seconds: number) => {
@@ -59,7 +62,7 @@ export function LogoMark({
       </clipPath>
       <g clipPath={`url(#${id}-tile)`}>
         <rect width="100" height="100" fill={GREEN} />
-        <Elephant at={first} line={CREAM} ground={GREEN} ear={CREAM} id={id} />
+        <Elephant at={first} receiver={CREAM} ground={GREEN} id={id} />
       </g>
     </svg>
   );

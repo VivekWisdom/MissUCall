@@ -48,7 +48,7 @@ export function AppScreen({ code }: { code: string }) {
       {invite && (
         <div className="flex w-full flex-col gap-5">
           <a
-            href={`${app.name.toLowerCase()}://pair?code=${encodeURIComponent(code)}`}
+            href={`${app.phoneId}://pair?code=${encodeURIComponent(code)}`}
             className={primary}
           >
             {t.open}

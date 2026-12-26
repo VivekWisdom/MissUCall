@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from pydantic import ValidationError
 
-from missucall.core.availability import (
+from elefonto.core.availability import (
     Availability,
     an_hour_from,
     current,

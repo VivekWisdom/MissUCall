@@ -9,13 +9,13 @@ from uuid import uuid4
 import pytest
 from sarvamai.core.api_error import ApiError
 
-from missucall import store
-from missucall.core import lines
-from missucall.core.flow import Event, Line, Move, Outcome, State
-from missucall.core.language import Language
-from missucall.rooms import RELATIVE
-from missucall.sarvam import voice
-from missucall.worker import agent, clips
+from elefonto import store
+from elefonto.core import lines
+from elefonto.core.flow import Event, Line, Move, Outcome, State
+from elefonto.core.language import Language
+from elefonto.rooms import RELATIVE
+from elefonto.sarvam import voice
+from elefonto.worker import agent, clips
 
 from .test_rules import person
 from .test_worker import saved  # noqa: F401

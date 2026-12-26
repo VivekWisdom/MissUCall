@@ -13,10 +13,10 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
-from missucall import notify, phone_line, store
-from missucall.api import app as api
-from missucall.core.flow import Event
-from missucall.notify import Kind, Note
+from elefonto import notify, phone_line, store
+from elefonto.api import app as api
+from elefonto.core.flow import Event
+from elefonto.notify import Kind, Note
 
 from .test_rules import person
 

@@ -6,8 +6,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from missucall import store
-from missucall.core.thread import Bead, beads
+from elefonto import store
+from elefonto.core.thread import Bead, beads
 
 from .test_api import client, database  # noqa: F401
 from .test_rules import person

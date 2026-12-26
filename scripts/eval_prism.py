@@ -13,12 +13,12 @@ import sys
 import time
 from collections import Counter
 
-from missucall.config import ROOT
-from missucall.core import decisions, lines
-from missucall.core.flow import Line, State
-from missucall.core.language import MADE_UP_NAMES, Language
-from missucall.core.openings import Style
-from missucall.sarvam import prism, voice
+from elefonto.config import ROOT
+from elefonto.core import decisions, lines
+from elefonto.core.flow import Line, State
+from elefonto.core.language import MADE_UP_NAMES, Language
+from elefonto.core.openings import Style
+from elefonto.sarvam import prism, voice
 
 EVALS = ROOT / "backend" / "evals"
 # "companion_in_hindi" is Hindi said on a call in another language, as Saaras writes it.

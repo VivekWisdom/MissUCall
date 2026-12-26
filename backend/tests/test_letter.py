@@ -5,12 +5,12 @@ from types import SimpleNamespace as Made
 
 import pytest
 
-from missucall import store
-from missucall.core import letter, limits, month
-from missucall.core.language import Language
-from missucall.core.letter import Problem, Refused
-from missucall.sarvam import letter as reader
-from missucall.sarvam import prism
+from elefonto import store
+from elefonto.core import letter, limits, month
+from elefonto.core.language import Language
+from elefonto.core.letter import Problem, Refused
+from elefonto.sarvam import letter as reader
+from elefonto.sarvam import prism
 
 from .test_api import client, database  # noqa: F401
 
@@ -184,14 +184,14 @@ def test_the_open_model_gets_only_the_start_of_a_letter():
     assert len(asked["content"]) < month.MOMENT_LENGTH + 10
 
 
-# --- what Jumbo may bring up
+# --- what the AI may bring up
 
 
-def test_jumbo_gets_only_what_the_user_allowed(monkeypatch):
+def test_the_ai_gets_only_what_the_user_allowed(monkeypatch):
     """The call asks for the approved words and nothing else that was kept."""
     from pathlib import Path
 
-    import missucall
+    import elefonto
 
     sent = []
 
@@ -207,12 +207,12 @@ def test_jumbo_gets_only_what_the_user_allowed(monkeypatch):
     assert params["told_at"] == "is.null"  # and never the same thing twice
     assert params["person_id"] == "eq.4"
 
-    root = Path(missucall.__file__).parent
+    root = Path(elefonto.__file__).parent
     files = [*(root / "worker").glob("*.py"), root / "core" / "companion.py"]
     assert files and not any("moments_of" in file.read_text() for file in files)
 
 
-def test_nothing_kept_is_for_jumbo_until_the_user_says_so(monkeypatch):
+def test_nothing_kept_is_for_the_ai_until_the_user_says_so(monkeypatch):
     sent = []
 
     async def send(_method, _table, **request):
@@ -227,10 +227,10 @@ def test_nothing_kept_is_for_jumbo_until_the_user_says_so(monkeypatch):
 def test_the_user_allows_one_thing_and_takes_it_back(client, monkeypatch):  # noqa: F811
     allowed = []
 
-    async def let_jumbo(*given):
+    async def let_ai(*given):
         allowed.append(given)
 
-    monkeypatch.setattr(store, "let_jumbo", let_jumbo)
+    monkeypatch.setattr(store, "let_ai", let_ai)
     path = "/api/people/1/moments/7/jumbo"
     assert client.put(path, json={"text": " A  goat "}).status_code == 204
     assert client.put(path, json={"text": None}).status_code == 204
@@ -249,7 +249,7 @@ def test_allowing_touches_only_that_persons_thing(monkeypatch):
         sent.append((method, table, request))
 
     monkeypatch.setattr(store, "_send", send)
-    asyncio.run(store.let_jumbo(4, 7, None))
+    asyncio.run(store.let_ai(4, 7, None))
     where = {"id": "eq.7", "person_id": "eq.4"}
     assert sent == [
         ("PATCH", "moments", {"params": where, "json": {"for_jumbo": None, "told_at": None}})
@@ -266,11 +266,11 @@ def test_a_draft_about_a_letter_is_only_a_draft(client, page, monkeypatch):  # n
         asked.append(text)
         return "The marigolds bloomed."
 
-    async def let_jumbo(*given):
+    async def let_ai(*given):
         allowed.append(given)
 
     monkeypatch.setattr(store, "moments_of", moments_of)
-    monkeypatch.setattr(store, "let_jumbo", let_jumbo)
+    monkeypatch.setattr(store, "let_ai", let_ai)
     monkeypatch.setattr(reader, "short_note", short_note)
     path = "/api/people/1/moments/7/draft"
     assert client.post(path).json() == {"text": "The marigolds bloomed."}

@@ -7,13 +7,13 @@ from uuid import UUID
 
 import pytest
 
-from missucall import phone_line, store
-from missucall.core import incoming, limits
-from missucall.core.flow import Event
-from missucall.core.incoming import Mode
-from missucall.core.language import Language
-from missucall.stores import line as lines
-from missucall.stores.line import Reached, Switches
+from elefonto import phone_line, store
+from elefonto.core import incoming, limits
+from elefonto.core.flow import Event
+from elefonto.core.incoming import Mode
+from elefonto.core.language import Language
+from elefonto.stores import line as lines
+from elefonto.stores.line import Reached, Switches
 
 from .test_api import client, database  # noqa: F401
 from .test_phone_line import HOOK, NUMBER, after, ask, call, deliver, finished, line  # noqa: F401
@@ -130,7 +130,7 @@ def test_one_match_is_greeted_with_the_name_of_who_gets_the_message(shared, clie
     assert shared["taken"][0][:2] == (2, 2)
 
 
-def test_with_several_jumbo_asks_and_offers_only_first_names(shared, client):  # noqa: F811
+def test_with_several_the_ai_asks_and_offers_only_first_names(shared, client):  # noqa: F811
     answer = told(client)
     assert answer["mode"] == "choose" and answer["user_name"] == ""
     assert answer["choices"] == "1: रोहन, 2: Meera"
@@ -221,7 +221,7 @@ def test_there_is_a_limit_for_each_account_and_for_all():
     assert 0 < each < everyone
 
 
-def test_after_the_days_limit_jumbo_says_to_try_tomorrow(shared, client):  # noqa: F811
+def test_after_the_days_limit_the_ai_says_to_try_tomorrow(shared, client):  # noqa: F811
     shared["full"] = {2}
     answer = told(client)
     assert answer["mode"] == "full" and "tomorrow" in answer["says_en"]
@@ -367,7 +367,7 @@ def test_every_fixed_line_exists_and_who_is_turned_away_hears_112(language):
 
 
 def test_nothing_about_a_call_is_logged(shared, client, caplog):  # noqa: F811
-    with caplog.at_level(logging.DEBUG, logger="missucall"):
+    with caplog.at_level(logging.DEBUG, logger="elefonto"):
         done(client, told(client) | {"for_whom": "1"})
     assert NUMBER not in caplog.text and "कल" not in caplog.text
 

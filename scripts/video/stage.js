@@ -71,8 +71,8 @@
     $(`#${scene} .string`).append(one);
     return one;
   };
-  const story = string("story", "--cup:230px;--hang:440px;--jumbo:310px");
-  const call = string("call", "--cup:0px;--hang:300px;--jumbo:260px");
+  const story = string("story", "--cup:230px;--hang:440px;--elephant:310px");
+  const call = string("call", "--cup:0px;--hang:300px;--elephant:260px");
   // Red and brown cups on off-white, as further down the landing page.
   const [mine, theirs] = story.querySelectorAll(".flex > svg");
   mine.style.color = "#1f6b4f";

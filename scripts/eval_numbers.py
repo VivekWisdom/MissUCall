@@ -13,9 +13,9 @@ import logging
 import statistics
 import time
 
-from missucall.core.language import Language
-from missucall.core.numbers import days_in, found_in, in_digits, names_part_of_day
-from missucall.sarvam import translate, voice
+from elefonto.core.language import Language
+from elefonto.core.numbers import days_in, found_in, in_digits, names_part_of_day
+from elefonto.sarvam import translate, voice
 
 APART = 0.45  # seconds between requests: faster than this, 105B stops answering
 ENGLISH = [
@@ -160,7 +160,7 @@ class Steps(logging.Handler):
 
 async def main(languages: list[Language], show: bool) -> None:
     sarvam, steps = voice.client(), Steps()
-    logger = logging.getLogger("missucall.translate")
+    logger = logging.getLogger("elefonto.translate")
     logger.setLevel(logging.INFO)
     logger.propagate = False
     logger.addHandler(steps)

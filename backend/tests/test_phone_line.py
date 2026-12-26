@@ -9,15 +9,15 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from missucall import phone_line, store
-from missucall.config import ROOT
-from missucall.core import incoming
-from missucall.core.flow import Event
-from missucall.core.incoming import Mode
-from missucall.core.language import Language
-from missucall.core.recap import Kind, Note, Recap
-from missucall.sarvam import recap as writer
-from missucall.stores import trust
+from elefonto import phone_line, store
+from elefonto.config import ROOT
+from elefonto.core import incoming
+from elefonto.core.flow import Event
+from elefonto.core.incoming import Mode
+from elefonto.core.language import Language
+from elefonto.core.recap import Kind, Note, Recap
+from elefonto.sarvam import recap as writer
+from elefonto.stores import trust
 
 from .test_api import client, database, room_state  # noqa: F401
 from .test_rules import person
@@ -111,7 +111,7 @@ def test_what_is_not_a_number_is_refused(text):
         incoming.clean_phone(text)
 
 
-def test_jumbo_chats_only_with_adults_on_the_list(line, client, database):  # noqa: F811
+def test_the_ai_chats_only_with_adults_on_the_list(line, client, database):  # noqa: F811
     assert ask(client, NUMBER).json() == {"mode": "chat", "user_name": "रोहन"}
     assert ask(client, "+915550009999").json()["mode"] == "message"
     assert ask(client, "").json()["mode"] == "message"  # a hidden number
@@ -402,7 +402,7 @@ def test_the_greeting_says_first_that_it_is_an_ai_and_then_that_it_records():
 @pytest.mark.parametrize(
     "rule",
     [
-        "it is Jumbo, an AI",
+        "it is Elefonto, an AI",
         "call 112 right now",
         "will not call them again",
         "Health, legal and money questions: say that an AI cannot advise",

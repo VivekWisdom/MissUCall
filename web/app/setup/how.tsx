@@ -13,13 +13,13 @@ export function How({ next }: StepProps) {
   const parts = [
     { title: t.link, text: t.linkText },
     { title: t.talk, text: t.talkText },
-    { title: t.jumbo, text: t.jumboText },
+    { title: t.ai, text: t.aiText },
   ];
   const part = parts[at];
   return (
     <>
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
-        {at === 0 && <Wordmark className="mb-6 h-12 self-start" />}
+        {at === 0 && <Wordmark className="mb-6 h-16 self-start" />}
         <p className={hint}>{t.part(at + 1, parts.length)}</p>
         <h1 className={title}>{part.title}</h1>
         <p className="text-2xl">{part.text}</p>

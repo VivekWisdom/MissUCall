@@ -8,13 +8,13 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
-from missucall import store
-from missucall.api import app as module
-from missucall.core import limits, month
-from missucall.core.month import Choice
-from missucall.sarvam import dictate
-from missucall.sarvam import month as chooser
-from missucall.stores import circles as kept
+from elefonto import store
+from elefonto.api import app as module
+from elefonto.core import limits, month
+from elefonto.core.month import Choice
+from elefonto.sarvam import dictate
+from elefonto.sarvam import month as chooser
+from elefonto.stores import circles as kept
 
 from .test_api import client, database  # noqa: F401
 from .test_reminders import reminder

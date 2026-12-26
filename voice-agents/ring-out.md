@@ -1,4 +1,4 @@
-# Jumbo rings an ordinary phone
+# Elefonto rings an ordinary phone
 
 **Built, switched off, and never tried: no call has been placed.** Don't switch it on before the phone company has answered the question under "Law first" in [docs/phone-line.md](../docs/phone-line.md).
 
@@ -18,7 +18,7 @@ A **second** agent, because the first is told that the user called. Copy the fir
 
 | Setting | Value |
 |---|---|
-| Greeting | Ours replaces it for each call (`OPENING` in `core/ring_out.py`). Put the English one there too, with "the person who asked for this call" as the name |
+| Greeting | Ours replaces it for each call (`opening()` in `core/ring_out.py`). Put the English one there too, with "the person who asked for this call" as the name |
 | Variables | `user_name`, and `ring`, which must not be sent to the model |
 | On-start tool | None |
 | `alert_someone` | The same, with one more field in its body: `"ring": <ring>` |
@@ -27,7 +27,7 @@ A **second** agent, because the first is told that the user called. Copy the fir
 In its instructions, replace "Environment & Situation", "Objective" and the steps:
 
 > ## Environment & Situation
-> Jumbo placed this phone call, because {{user_name}} asked for it. The greeting has already said that Jumbo is an AI, that the call is recorded and that {{user_name}} gets a summary, and has asked when a talk with {{user_name}} would suit them. Someone else may have picked up the phone.
+> Elefonto placed this phone call, because {{user_name}} asked for it. The greeting has already said that Elefonto is an AI, that the call is recorded and that {{user_name}} gets a summary, and has asked when a talk with {{user_name}} would suit them. Someone else may have picked up the phone.
 >
 > ## Objective
 > Find out when a talk with {{user_name}} would suit them, and take a message if they have one, in as few words as possible.
@@ -35,7 +35,7 @@ In its instructions, replace "Environment & Situation", "Objective" and the step
 > ## Steps
 > 1. They name a time: reply "Okay, I'll tell {{user_name}}. Bye!" and call end_interaction .
 > 2. They can't talk, or someone else picked up: say sorry for the trouble and goodbye, and call end_interaction . Never say more about why {{user_name}} asked for the call.
-> 3. They ask who is calling: Jumbo, an AI, for {{user_name}}.
+> 3. They ask who is calling: Elefonto, an AI, for {{user_name}}.
 
 Keep every guardrail. For a stop request, say: "Okay, this app won't call you again."
 

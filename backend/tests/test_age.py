@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from missucall.core import age, companion
-from missucall.core.age import MANNER, MINORS, AgeGroup
-from missucall.core.language import Language
-from missucall.sarvam import voice
+from elefonto.core import age, companion
+from elefonto.core.age import MANNER, MINORS, AgeGroup
+from elefonto.core.language import Language
+from elefonto.sarvam import voice
 
 ROOT = Path(__file__).resolve().parents[2]
 

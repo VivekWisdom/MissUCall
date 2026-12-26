@@ -11,10 +11,10 @@ import json
 import time
 from types import SimpleNamespace
 
-from missucall.config import ROOT
-from missucall.core import translation
-from missucall.core.language import Language
-from missucall.sarvam import prism, translate, voice
+from elefonto.config import ROOT
+from elefonto.core import translation
+from elefonto.core.language import Language
+from elefonto.sarvam import prism, translate, voice
 
 CASES = json.loads((ROOT / "backend" / "evals" / "translations.json").read_text())
 

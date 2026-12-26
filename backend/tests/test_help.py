@@ -9,14 +9,14 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from missucall import notify, phone_line, push, store
-from missucall.api import help as helping
-from missucall.core import incoming
-from missucall.core.flow import Event, Outcome, State
-from missucall.notify import Kind, Note
-from missucall.rooms import CallStatus
-from missucall.stores import help as alerts
-from missucall.worker import agent
+from elefonto import notify, phone_line, push, store
+from elefonto.api import help as helping
+from elefonto.core import incoming
+from elefonto.core.flow import Event, Outcome, State
+from elefonto.notify import Kind, Note
+from elefonto.rooms import CallStatus
+from elefonto.stores import help as alerts
+from elefonto.worker import agent
 
 from .test_api import claims, client, database  # noqa: F401
 from .test_phone_line import HOOK, NUMBER, after, line  # noqa: F401
@@ -194,7 +194,7 @@ def room(monkeypatch):
             raise now["here"]
         return now["here"]
 
-    from missucall.api import app as module
+    from elefonto.api import app as module
 
     monkeypatch.setattr(module, "read_status", read_status)
     monkeypatch.setattr(helping, "who_is_here", who_is_here)
@@ -332,7 +332,7 @@ def run_emergency(call):  # noqa: F811
     asyncio.run(scenario())
 
 
-def test_jumbo_says_112_first_then_goes_and_leaves_the_line_open(call, on_the_line):  # noqa: F811
+def test_the_ai_says_112_first_then_goes_and_leaves_the_line_open(call, on_the_line):  # noqa: F811
     run_emergency(call)
     assert on_the_line == [
         ("publish", (State.ENDED, Outcome.EMERGENCY)),

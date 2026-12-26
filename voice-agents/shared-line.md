@@ -15,7 +15,7 @@
 | The caller's number is saved | What happens |
 |---|---|
 | By one user who switched it on | The greeting says who gets the message |
-| By two to four | Jumbo asks who the call is for. It offers only first names. Without a clear answer nobody gets a message, but a stop or an emergency counts for each of them |
+| By two to four | Elefonto asks who the call is for. It offers only first names. Without a clear answer nobody gets a message, but a stop or an emergency counts for each of them |
 | By more, or two of the names sound alike | A fixed sentence. Someone could save your mother's number and call themselves by your name, so a message is lost rather than given to them |
 | By nobody, or it is hidden | A fixed sentence with 112, and nothing is kept |
 
@@ -37,11 +37,11 @@ The on-start tool saves every field of the answer into the variable of the same 
 
 **Hindi**
 
-नमस्ते! मैं जंबो हूँ, एक AI। यह कॉल रिकॉर्ड होगी। {{says_hi}}
+नमस्ते! मैं एलेफ़ोंटो हूँ, एक AI। यह कॉल रिकॉर्ड होगी। {{says_hi}}
 
 **English**
 
-Hello! I'm Jumbo, an AI. This call is recorded. {{says_en}}
+Hello! I'm Elefonto, an AI. This call is recorded. {{says_en}}
 
 The sentences are in `SAYS` in `core/incoming.py`.
 

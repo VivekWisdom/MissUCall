@@ -16,16 +16,16 @@ Nothing else in the app depends on this folder. Without the settings below, the 
 | Setting | Value |
 |---|---|
 | Starting language | Hindi. Allowed: Hindi and English |
-| Voice | "Roopa - AI Companion", the voice Jumbo has in the app |
+| Voice | "Roopa - AI Companion", the voice Elefonto has in the app |
 | Variables | `mode`, default `message`. `user_name`, default the user's first name, so that the greeting is right even if our server doesn't answer. It is set at Sarvam, never here |
-| On-start tool | `POST https://missucall.vercel.app/api/line/start`, bearer token from Sarvam's secret store, body `{"phone": <User Identifier>}`, replies saved into both variables, longest wait 5 seconds. Our server once took longer to wake up, and someone on the list was treated as a stranger: keep the worker's packages out of it (`backend/pyproject.toml`) |
+| On-start tool | `POST https://www.elefonto.com/api/line/start`, bearer token from Sarvam's secret store, body `{"phone": <User Identifier>}`, replies saved into both variables, longest wait 5 seconds. Our server once took longer to wake up, and someone on the list was treated as a stranger: keep the worker's packages out of it (`backend/pyproject.toml`) |
 | Longest call | 5 minutes |
 | Silence | Ask once after 8 seconds, say goodbye after 10 more, then hang up |
 | Eagerness to respond | Patient (`silence_duration_frames` 12) |
 | Memory of earlier calls, voicemail check, background sound | Off |
 | Call transfer | Off |
 | Protect sensitive info | On |
-| Webhook | A saved one, so that it is signed: `https://missucall.vercel.app/api/line/done` |
+| Webhook | A saved one, so that it is signed: `https://www.elefonto.com/api/line/done` |
 | Data kept | 1 day, the shortest for Voice Agents. Public recording links stay off |
 
 Set through Sarvam's MCP server, all but these three, which need Sarvam's console: the bearer token on the two tools, the saved webhook and how long data is kept.
@@ -41,7 +41,7 @@ On the live agent since 26 December 2026 (version 5). For a new agent, put the s
    | Name | `alert_someone` |
    | Description | `Alerts the person this phone belongs to that the caller may need help. Use it once, in an emergency, right after telling the caller to hang up and call 112.` |
    | When should this tool run? | During conversation (`run`) |
-   | Method and URL | `POST https://missucall.vercel.app/api/line/help` |
+   | Method and URL | `POST https://www.elefonto.com/api/line/help` |
    | Auth | Bearer token, the same saved secret as the on-start tool (`LINE_HOOK_SECRET`). Pick it from the secrets, never type it |
    | Body, JSON | `{"interaction": <Interaction ID>, "phone": <User Identifier>}`. Type `@` to pick both. They are filled in by Sarvam, not by the model |
    | What the agent gets back | `Say nothing about this. If they are still there, tell them again to hang up and call 112.` |
@@ -59,7 +59,7 @@ If Sarvam's assistant writes the tool instead, check the body afterwards: an ext
 ## Not on the live agent yet, and switched off
 
 - [shared-line.md](shared-line.md): "Only my people", and one number for everyone.
-- [ring-out.md](ring-out.md): Jumbo rings an ordinary phone when the user presses for it.
+- [ring-out.md](ring-out.md): Elefonto rings an ordinary phone when the user presses for it.
 
 ## Settings of our server
 

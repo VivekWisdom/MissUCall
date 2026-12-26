@@ -15,10 +15,10 @@ type Line = {
   turned_away: number;
 };
 
-/** The user's switches for the number that Jumbo answers. Both are off until pressed. */
+/** The user's switches for the number that the AI answers. Both are off until pressed. */
 export function PhoneLine() {
   const words = useWords();
-  const t = words.jumboLine;
+  const t = words.aiLine;
   const { data: line, reload } = useLoad<Line>("/api/me/line");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
