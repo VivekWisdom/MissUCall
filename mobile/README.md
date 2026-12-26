@@ -97,9 +97,9 @@ On Android it has been built, and one call worked. The rest of these are open:
 
 ### To try on a real phone, for "Use the app"
 
-A new build is needed: `react-native-webview`, `expo-contacts` and the ring's `kind` are native code. None of these has run on a phone.
+It needs version 0.2.0 or later: `react-native-webview`, `expo-contacts` and the ring's `kind` are native code. None of these has run on a phone.
 
-1. The Android build compiles, with the changed `RingPush.kt`.
+1. The Android build compiles, with the changed `RingPush.kt`. (Done on 26 December.)
 2. "Use the app" shows the site. Close and reopen: still the same space, still signed in.
 3. Google sign-in opens the browser and comes back to the app, also after closing the app while the browser is open.
 4. A call from `/ring` inside the app: the microphone is asked for, and both sides hear.
