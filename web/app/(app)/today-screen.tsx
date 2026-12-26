@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
 import { GoodToday } from "@/components/good-today";
 import { Loading } from "@/components/loading";
+import { OtherCalls } from "@/components/other-calls";
 import { useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
 import { type Entry, whenText } from "@/lib/calendar";
@@ -101,6 +102,7 @@ export function TodayScreen() {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
         {unfinished}
+        <OtherCalls />
         {planned}
         <h1 className={title}>{t.caughtUp}</h1>
         {next_up && (
@@ -133,6 +135,7 @@ export function TodayScreen() {
   return (
     <>
       {!urgent && unfinished}
+      <OtherCalls />
       {!urgent && planned}
       <div className="flex flex-1 flex-col justify-center gap-4" aria-live="polite">
         <h1 className={`${title} ${urgent ? "text-danger" : ""}`}>

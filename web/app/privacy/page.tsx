@@ -42,6 +42,10 @@ const KEPT: [string, string][] = [
     "Whether it’s an iPhone or an Android phone, the address that Apple or Google gives it for ringing, when it was paired and when it last rang. Their key to the app, and the code in the link you send them, are held only in a scrambled form. The code goes when it’s used or replaced, or in the daily clean-up once it has ended.",
   ],
   [
+    "If people can ring a phone number that Jumbo answers",
+    "So far only the maker of this app has such a number. For someone you add, a scrambled form of their number and its last four digits, never the number itself. For each call, when it was, whether it sounded like an emergency, and the same short notes, without a mood. A call from a number you haven’t saved is kept with its last four digits, and deleted after 30 days.",
+  ],
+  [
     "One cookie",
     "A random key that opens your space. The database holds only a scrambled form of it. While you sign in, a second one ties the sign-in to your browser. There are no ads and no trackers.",
   ],
@@ -56,8 +60,8 @@ const KEPT: [string, string][] = [
 ];
 
 const NEVER: string[] = [
-  "Recordings of calls. The app switches recording off.",
-  "Transcripts. The words stay in memory during the call, and are dropped once the recap is written.",
+  "Recordings of calls. The app switches recording off. The one exception is a call to a phone number that Jumbo answers: Sarvam records it and keeps it for a day, and says so at the start. The app never fetches that recording.",
+  "Transcripts. The words stay in memory during the call, and are dropped once the recap is written. After a call to a phone number, Sarvam sends the app the words, and they are dropped in the same way.",
   "What you say to each other. The AI leaves when you join. If you asked it to translate, it hears you both, but it writes no notes and no recap from that.",
   "Anything they ask Jumbo to keep private. AI models check for this, and if they can’t tell, the note is left out.",
   "Your voice recordings. They go to Sarvam to make the copy, or to write down what you said, and the app doesn’t save them.",
@@ -67,7 +71,7 @@ const NEVER: string[] = [
 const HANDLERS: [string, string, string][] = [
   [
     "Sarvam",
-    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them with no end date, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice.",
+    "Its AI models hear the call, speak, chat, write the notes, translate, write down what you dictate and read the letters you photograph, so it receives the sound, the words, the photos, the names and earlier notes. It may keep them with no end date, and the app can’t delete them there. An open model that it runs, DeepSeek, picks the lines for This month. It gets only lines you can already see. It also makes and holds the copy of your voice. If people can ring a phone number that Jumbo answers, Sarvam carries and holds those calls, so it knows the caller’s number too.",
     "https://www.sarvam.ai/privacy-policy",
   ],
   [

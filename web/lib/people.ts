@@ -37,6 +37,8 @@ export type Person = {
   mood_enabled: boolean;
   /** Whether the AI stays on their calls to translate, when the two use different languages. */
   translate_calls: boolean;
+  /** The last four digits of the number they ring from, if the user saved it. */
+  phone_ending: string | null;
   mood_refused: boolean;
   consent_at: string | null;
   stopped: boolean;
@@ -69,6 +71,8 @@ export type Me = {
   /** The ones a person can be called in. */
   call_languages: CallLanguage[];
   can_translate: boolean;
+  /** People can ring them on a number that Jumbo answers. */
+  has_line: boolean;
   /** Whether the phone app is ready, so that people can be invited to it. */
   can_ring_phones: boolean;
 };

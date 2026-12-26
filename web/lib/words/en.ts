@@ -429,6 +429,29 @@ export const en = {
   },
 
   /** An invitation to the app for the person's phone. They agree in the app, not here. */
+  line: {
+    title: "When they ring you",
+    about:
+      "If you can’t pick up, they reach Jumbo. Save their number, and their calls appear on this page.",
+    chats: "They can then chat with Jumbo too, not only leave a message.",
+    number: "Their phone number",
+    kept:
+      "We keep only the last four digits and a scrambled form of the number. Outside India, start with + and the country code.",
+    ending: (digits: string) => `Number ending ${digits}`,
+    change: "Change the number",
+    forget: "Remove the number",
+    wrong: "That doesn’t look like a phone number.",
+    taken: "Someone else in your people has this number.",
+    rang: "They rang you",
+    others: "Calls from other numbers",
+    urgent: "Someone may need help",
+    emergency: "They described an emergency, and were told to call 112.",
+    writing: "Writing down what they said…",
+    failed: "They rang, but what they said couldn’t be written down.",
+    nothing: "There’s nothing to pass on from this call.",
+    hidden: "Hidden number",
+    remove: "Delete this call",
+  },
   phoneApp: {
     title: "Make their phone ring",
     about:

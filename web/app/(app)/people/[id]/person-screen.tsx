@@ -18,10 +18,11 @@ import { dayAndMonth } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../person-form";
 import { AppInvite } from "./app-invite";
+import { TheirNumber } from "./their-number";
 import { type BetterTime, TheirTimes } from "./their-times";
 
 type Detail = Person & {
-  recaps: (Recap & { id: string; created_at: string; is_sample: boolean })[];
+  recaps: (Recap & { id: string; created_at: string; is_sample: boolean; incoming: boolean })[];
   trend: Mood[];
   better_time: BetterTime | null;
 };
@@ -143,6 +144,8 @@ export function PersonScreen({ id }: { id: string }) {
         />
       )}
 
+      <TheirNumber person={person} onDone={reload} />
+
       {!person.stopped && <AppInvite person={person} />}
 
       {person.trend.length > 0 && (
@@ -183,6 +186,9 @@ export function PersonScreen({ id }: { id: string }) {
               <summary className="min-h-12 cursor-pointer text-xl font-semibold">
                 {day(recap.created_at)}
                 {recap.is_sample && <span className={`${hint} font-normal`}> · {t.sample}</span>}
+                {recap.incoming && (
+                  <span className={`${hint} font-normal`}> · {words.line.rang}</span>
+                )}
               </summary>
               <div className="pt-3 pb-2">
                 <RecapBody recap={recap} person={person.name} past />
