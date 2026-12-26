@@ -9,7 +9,8 @@ const slug = app.name.toLowerCase();
 const site = process.env.EXPO_PUBLIC_SITE ?? `https://${slug}.vercel.app`;
 /** Chosen once: neither store lets it change after the first upload. */
 const id = process.env.APP_ID ?? `app.${slug}`;
-const firebase = "./google-services.json";
+// Expo's build servers get it as a private file, because git ignores it.
+const firebase = process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json";
 
 /** What Android itself shows around a call, in the language of the phone. */
 const onAndroid = (language: (typeof ALL_LANGUAGES)[number]) => {
@@ -35,7 +36,8 @@ const config: ExpoConfig = {
   orientation: "portrait",
   icon: "../brand/icon-1024.png",
   userInterfaceStyle: "light",
-  extra: { site },
+  // Which project on expo.dev builds it. Not a secret.
+  extra: { site, eas: { projectId: "46ae5ecc-b072-479a-a558-1f9c37a928e2" } },
   ios: {
     bundleIdentifier: id,
     associatedDomains: [`applinks:${new URL(site).host}`],

@@ -35,6 +35,8 @@ CallKit and Telecom are native code, so real calls need a build of our own, not 
 | For links to open the app | `/.well-known/apple-app-site-association` on the site, with the team ID | `/.well-known/assetlinks.json`, with the fingerprint of the signing key |
 | Command | `npx expo run:ios --device` | `npx expo run:android --device` |
 
+Or let Expo's servers build it for Android, with nothing to install here: `npx eas-cli build --platform android --profile phone`. It gives a link to open on the phone. Once per project, `google-services.json` goes there as a private file: `npx eas-cli env:set --environment preview --name GOOGLE_SERVICES_JSON --type file --visibility secret --value ./google-services.json`.
+
 Both read these when the app is built:
 
 - `APP_ID`: the app ID in both stores. It can't change after the first upload.
