@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { quiet, secondary } from "@/lib/ui";
+import { danger, quiet, secondary } from "@/lib/ui";
 import { useWords } from "./screens";
 
 type Props = {
@@ -11,15 +11,17 @@ type Props = {
   confirm: string;
   onConfirm: () => Promise<void>;
   busy?: boolean;
+  /** Shows from the start that this is serious. */
+  red?: boolean;
 };
 
 /** A second step before anything that can't be undone. */
-export function Confirm({ ask, warning, confirm, onConfirm, busy }: Props) {
+export function Confirm({ ask, warning, confirm, onConfirm, busy, red }: Props) {
   const t = useWords();
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} disabled={busy} className={quiet}>
+      <button type="button" onClick={() => setOpen(true)} disabled={busy} className={red ? danger : quiet}>
         {ask}
       </button>
     );
@@ -30,7 +32,7 @@ export function Confirm({ ask, warning, confirm, onConfirm, busy }: Props) {
       <button
         type="button"
         disabled={busy}
-        className={`${secondary} text-danger`}
+        className={red ? danger : `${secondary} text-danger`}
         onClick={async () => {
           await onConfirm();
           setOpen(false);

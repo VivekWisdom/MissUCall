@@ -193,6 +193,7 @@ def after(monkeypatch):
 
     for name in [
         "stop_calls",
+        "may_have_stopped",
         "finish_call",
         "finish_other",
         "save_notes",
@@ -234,19 +235,20 @@ def test_from_a_child_only_the_message_is_kept(after):
     assert found.question is None and found.mood is None
 
 
-def test_stop_calling_me_blocks_later_calls(after):
+def test_stop_calling_me_pauses_our_calls_until_the_user_has_asked(after):
+    """It is read only after the call, so nobody could ask them whether they meant it."""
     after["events"] = {Event.STOP}
     asyncio.run(phone_line.take(call(), USER, person()))
-    assert after["saved"]["stop_calls"][0] == (1,)
-    assert after["saved"]["finish_call"][0][1] == "stopped"
-    assert "save_recap" not in after["saved"]
+    assert after["saved"]["may_have_stopped"][0] == (1, call().at)  # when it was said
+    assert "stop_calls" not in after["saved"]
+    assert "save_recap" in after["saved"]  # their message isn't lost
 
 
 def test_an_emergency_is_shown_and_a_stop_still_counts(after):
     after["events"] = {Event.STOP, Event.EMERGENCY}
     asyncio.run(phone_line.take(call(), USER, person()))
     assert after["saved"]["finish_call"][0][1] == "emergency"
-    assert "stop_calls" in after["saved"]
+    assert "may_have_stopped" in after["saved"]
 
 
 def test_a_strangers_emergency_is_marked(after):

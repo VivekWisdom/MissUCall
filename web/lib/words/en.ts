@@ -102,6 +102,7 @@ export const en = {
   /** Why someone can't be called. The keys come from the API. */
   whyNot: {
     stopped: "They asked for no more calls from this app, so you can’t call them here.",
+    may_have_stopped: "They may have asked us to stop calling. Ask them yourself first.",
     no_consent: "You can call them from here once they’ve said yes to it.",
     outside_hours: "Calls from here are only between 9 AM and 8 PM where they live.",
     language_off:
@@ -116,6 +117,7 @@ export const en = {
     talkedToday: "Talked today",
     talkedUnknown: "No last talk noted",
     stopped: "Asked the app to stop calling",
+    mayHaveStopped: "May have asked us to stop calling",
     youPlayThem: "You play this person yourself",
     notAsked: "Hasn’t said yes to calls yet",
   },
@@ -257,6 +259,12 @@ export const en = {
     sample: "Sample",
     details: "Their details",
     edit: "Edit their details",
+    didTheyStop: "Did they ask us to stop?",
+    didTheyStopText: "When they rang, Jumbo heard something like “stop calling me”. Calls from the app are paused until you’ve asked them.",
+    noMoreCalls: "They want no more calls",
+    noMoreCallsWarning: (name: string) =>
+      `The app will never call ${name} again, and you can’t undo this here.`,
+    noMoreCallsYes: "Stop our calls for good",
     noLongerAgrees: "They no longer agree to calls",
     noLongerAgreesWarning: (name: string) =>
       `You can’t call ${name} from this app until they say yes again.`,
@@ -277,6 +285,7 @@ export const en = {
       "They’re under 18, so ask a parent or guardian too. Tell them both that you’ll sometimes send a link for a call. When it’s opened, an AI speaks first, maybe in a copy of your voice, and always says it’s an AI. Then it connects you two. It doesn’t chat with them. If they’re busy, it asks for a better time and tells you. They can say “stop calling me” at any time.",
     message: "A message you can send them",
     copyMessage: "Copy the message",
+    stillYes: (name: string) => `I asked ${name}, and they’re still happy to get these calls.`,
     saidYes: (name: string) => `I told ${name} this, and they said yes.`,
     bothSaidYes: (name: string) =>
       `I told ${name} and their parent or guardian this, and both said yes.`,

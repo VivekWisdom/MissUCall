@@ -249,7 +249,7 @@ def test_the_oldest_browser_goes_when_there_are_too_many(monkeypatch):
         (set(), False, [Kind.RANG]),  # they rang, whatever became of the notes
         ({Event.EMERGENCY}, True, [Kind.EMERGENCY]),
         ({Event.EMERGENCY}, False, [Kind.EMERGENCY, Kind.RANG]),  # at once, before it is saved
-        ({Event.STOP}, True, []),  # only from people on the list. Today shows it
+        ({Event.STOP}, True, [Kind.RANG]),  # their page asks the user to check
     ],
 )
 def test_the_user_is_told_after_a_phone_call(monkeypatch, known, events, database, told):
@@ -275,7 +275,7 @@ def test_the_user_is_told_after_a_phone_call(monkeypatch, known, events, databas
     monkeypatch.setattr(phone_line.voice, "client", lambda: None)
     for name in (
         "remembered",
-        "stop_calls",
+        "may_have_stopped",
         "finish_call",
         "finish_other",
         "save_notes",
@@ -287,6 +287,4 @@ def test_the_user_is_told_after_a_phone_call(monkeypatch, known, events, databas
     now = datetime.now(UTC)
     call = phone_line.Finished(uuid.uuid4(), "+910000000000", now, [(True, "मैं ठीक हूँ")])
     asyncio.run(phone_line.take(call, USER, who))
-    if Event.STOP in events and not known:
-        told = [Kind.RANG]  # there is nobody to stop calling
     assert found == [(kind, who) for kind in told]

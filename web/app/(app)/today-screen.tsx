@@ -188,7 +188,8 @@ export function TodayScreen() {
             (person.cannot_ring ? (
               <p className={`${hint} py-2 text-center`}>
                 {words.whyNot[person.cannot_ring]}{" "}
-                {person.cannot_ring === "no_consent" && (
+                {(person.cannot_ring === "no_consent" ||
+                  person.cannot_ring === "may_have_stopped") && (
                   <Link href={`/people/${person.id}`} className="underline underline-offset-4">
                     {t.noteTheirYes}
                   </Link>

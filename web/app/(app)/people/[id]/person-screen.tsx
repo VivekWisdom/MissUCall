@@ -90,7 +90,22 @@ export function PersonScreen({ id }: { id: string }) {
         </p>
       )}
 
-      {!person.is_practice && !person.stopped && !person.consent_at && (
+      {person.may_have_stopped && (
+        <section className="flex flex-col gap-4 rounded-2xl border-2 border-danger px-5 py-4">
+          <h2 className={heading}>{t.didTheyStop}</h2>
+          <p className="text-xl">{t.didTheyStopText}</p>
+          <AskFirst person={person} again={person.consent_at !== null} onDone={reload} />
+          <Confirm
+            red
+            ask={t.noMoreCalls}
+            warning={t.noMoreCallsWarning(person.name)}
+            confirm={t.noMoreCallsYes}
+            busy={busy}
+            onConfirm={() => send(() => api(`${path}/stopped`, { method: "POST" }), reload)}
+          />
+        </section>
+      )}
+      {!person.is_practice && !person.stopped && !person.may_have_stopped && !person.consent_at && (
         <section className="flex flex-col gap-4">
           <h2 className={heading}>{t.askFirst}</h2>
           <AskFirst person={person} onDone={reload} />
@@ -99,7 +114,8 @@ export function PersonScreen({ id }: { id: string }) {
 
       <div className="flex flex-col gap-3">
         {person.cannot_ring ? (
-          person.cannot_ring !== "no_consent" && (
+          person.cannot_ring !== "no_consent" &&
+          person.cannot_ring !== "may_have_stopped" && (
             <p className="text-xl">{words.whyNot[person.cannot_ring]}</p>
           )
         ) : (
@@ -225,7 +241,7 @@ export function PersonScreen({ id }: { id: string }) {
             {t.edit}
           </button>
         )}
-        {!person.is_practice && person.consent_at && !person.stopped && (
+        {!person.is_practice && person.consent_at && !person.stopped && !person.may_have_stopped && (
           <Confirm
             ask={t.noLongerAgrees}
             warning={t.noLongerAgreesWarning(person.name)}

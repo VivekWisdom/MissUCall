@@ -37,6 +37,7 @@ class Person:
     created_at: str
     phone_ending: str | None = None  # the last four digits; the number itself is never kept
     translate_calls: bool = False  # the AI stays and translates; see core/interpreter.py
+    stop_heard_at: str | None = None  # they may have asked us to stop; the user must ask them
 
     @property
     def may_chat(self) -> bool:
@@ -50,6 +51,7 @@ class Person:
 
 class Refusal(StrEnum):
     STOPPED = "stopped"
+    MAY_HAVE_STOPPED = "may_have_stopped"
     LANGUAGE_OFF = "language_off"
     NO_CONSENT = "no_consent"
     OUTSIDE_HOURS = "outside_hours"
@@ -63,6 +65,8 @@ def why_not_call(person: Person, now: datetime) -> Refusal | None:
     """The reason this person must not be called now, or None. `now` needs a time zone."""
     if person.stopped_at:
         return Refusal.STOPPED
+    if person.stop_heard_at:
+        return Refusal.MAY_HAVE_STOPPED
     if person.language not in OFFERED:
         return Refusal.LANGUAGE_OFF
     if person.is_practice:

@@ -2,7 +2,7 @@
 
 import asyncio
 from dataclasses import fields
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -61,3 +61,46 @@ def test_samples_are_marked_and_use_made_up_names(sent, monkeypatch):
     calls = next(rows for table, rows in sent if table == "calls")
     assert len(calls) == 3 and all(call["is_sample"] for call in calls)
     assert "काकी" not in str(sent)
+
+
+def test_a_stop_from_an_old_call_does_not_undo_a_newer_yes(monkeypatch):
+    asked = []
+
+    async def send(method, table, *, params, json):
+        asked.append((method, table, params, json))
+        return []
+
+    monkeypatch.setattr(store, "_send", send)
+    at = datetime(2026, 12, 26, 8, 45, tzinfo=UTC)
+    asyncio.run(store.may_have_stopped(3, at))
+    [(_, table, params, saved)] = asked
+    assert (table, params["id"], saved) == ("people", "eq.3", {"stop_heard_at": at.isoformat()})
+    # In quotes, because the time holds a dot and colons.
+    assert params["or"] == f'(consent_at.is.null,consent_at.lt."{at.isoformat()}")'
+
+
+def test_a_new_yes_ends_the_pause_but_never_a_stop(monkeypatch):
+    asked = []
+
+    async def send(_method, _table, *, params, json):
+        asked.append((params, json))
+        return []
+
+    monkeypatch.setattr(store, "_send", send)
+    asyncio.run(store.record_consent(3))
+    [(params, saved)] = asked
+    assert params["stopped_at"] == "is.null"
+    assert saved["consent_at"] and saved["stop_heard_at"] is None
+
+
+def test_no_phone_rings_while_a_stop_is_open(monkeypatch):
+    def row(**people):
+        return {"id": 1, "platform": "android", "push_token": "t"} | {
+            "people": {"stopped_at": None, "stop_heard_at": None} | people
+        }
+
+    async def send(*_, **__):
+        return [row(), row(stopped_at="x"), row(stop_heard_at="x")]
+
+    monkeypatch.setattr(store, "_send", send)
+    assert len(asyncio.run(store.phones_to_ring(3, datetime.now(UTC)))) == 1

@@ -49,6 +49,15 @@ def test_nobody_is_called_without_consent():
 
 
 @pytest.mark.parametrize("practice", [True, False])
+def test_a_stop_they_may_have_said_pauses_our_calls(practice):
+    heard = person(stop_heard_at="2026-12-02T10:00:00+00:00", is_practice=practice)
+    assert why_not_call(heard, NOON) is Refusal.MAY_HAVE_STOPPED
+    both = person(stop_heard_at="2026-12-02T10:00:00+00:00", stopped_at="2026-12-03T10:00:00+00:00")
+    assert why_not_call(both, NOON) is Refusal.STOPPED  # theirs to undo, not the user's
+    assert not may_ring(heard, NOON)
+
+
+@pytest.mark.parametrize("practice", [True, False])
 def test_stop_always_blocks(practice):
     stopped = person(stopped_at="2026-12-02T10:00:00+00:00", is_practice=practice)
     assert why_not_call(stopped, NOON) is Refusal.STOPPED

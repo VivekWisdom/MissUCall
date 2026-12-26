@@ -397,6 +397,14 @@ async def stop_calls(person_id: int) -> None:
     await _set_person(person_id, {"stopped_at": "is.null"}, stopped_at=_now())
 
 
+async def may_have_stopped(person_id: int, said_at: datetime) -> None:
+    """Heard on a call that is already over, so our calls pause until the user has asked them. A yes
+    they gave after that call counts for more: a call can reach us hours late."""
+    at = said_at.isoformat()
+    older_yes = f'(consent_at.is.null,consent_at.lt."{at}")'
+    await _set_person(person_id, {"or": older_yes}, stop_heard_at=at)
+
+
 async def told_about_mood(person_id: int) -> None:
     await _set_person(person_id, {"mood_told_at": "is.null"}, mood_told_at=_now())
 
@@ -427,7 +435,8 @@ async def change_person(person_id: int, **values) -> None:
 
 async def record_consent(person_id: int) -> None:
     """Never for someone who has asked us to stop, even if that arrives at the same moment."""
-    await _set_person(person_id, {"stopped_at": "is.null"}, consent_at=_now())
+    again = {"consent_at": _now(), "stop_heard_at": None}
+    await _set_person(person_id, {"stopped_at": "is.null"}, **again)
 
 
 async def withdraw_consent(person_id: int) -> None:
@@ -938,10 +947,10 @@ async def phones_to_ring(person_id: int, not_since: datetime) -> list[Phone]:
     params = {
         "person_id": f"eq.{person_id}",
         "rung_at": f"lt.{not_since.isoformat()}",
-        "select": "id,platform,push_token,people(stopped_at)",
+        "select": "id,platform,push_token,people(stopped_at,stop_heard_at)",
     }
     rows = await _send("PATCH", "app_devices", params=params, json={"rung_at": _now()})
-    return [_pick(Phone, row) for row in rows if not row["people"]["stopped_at"]]
+    return [_pick(Phone, row) for row in rows if not any(row["people"].values())]
 
 
 # --- the user's browsers that asked for notifications

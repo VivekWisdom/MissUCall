@@ -19,6 +19,7 @@ type OtherCall = {
   /** Only for someone on the user's list. */
   person_id: number | null;
   name: string | null;
+  may_have_stopped: boolean;
 };
 
 const REFRESH_MS = 30_000; // an emergency shows up here too
@@ -110,6 +111,9 @@ function List() {
             </>
           ) : (
             said(call)
+          )}
+          {call.may_have_stopped && (
+            <p className="text-xl text-danger">{words.whyNot.may_have_stopped}</p>
           )}
           {call.name ? (
             <Link href={`/people/${call.person_id}`} className={`${quiet} flex items-center`}>

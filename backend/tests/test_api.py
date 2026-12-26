@@ -274,6 +274,25 @@ def test_someone_new_cannot_be_rung_until_they_agree(client, database, writes):
     assert [name for name, *_ in writes] == ["record_consent"]
 
 
+def test_only_a_stop_we_heard_can_be_made_final_by_the_user(client, database, monkeypatch):
+    stopped = []
+
+    async def stop(person_id):
+        stopped.append(person_id)
+
+    async def nothing(_person_id):
+        return []
+
+    monkeypatch.setattr(store, "stop_calls", stop)
+    monkeypatch.setattr(store, "past_recaps", nothing)
+    monkeypatch.setattr(store, "latest_calls", nothing)
+    assert client.post("/api/people/1/stopped").status_code == 409
+    database["person"] = person(stop_heard_at="2026-12-02T10:00:00+00:00")
+    assert client.get("/api/people/1").json()["may_have_stopped"] is True
+    assert client.post("/api/people/1/stopped").status_code == 204
+    assert stopped == [1]
+
+
 def test_consent_cannot_undo_stop_calling_me(client, database, writes):
     database["person"] = person(stopped_at="2026-12-02T10:00:00+00:00")
     response = client.post("/api/people/1/consent", json={"agreed": True})
@@ -281,7 +300,8 @@ def test_consent_cannot_undo_stop_calling_me(client, database, writes):
 
 
 @pytest.mark.parametrize(
-    "field", ["consent_at", "stopped_at", "mood_refused_at", "is_practice", "is_adult"]
+    "field",
+    ["consent_at", "stopped_at", "stop_heard_at", "mood_refused_at", "is_practice", "is_adult"],
 )
 def test_the_user_cannot_set_what_only_the_person_decides(client, writes, field):
     assert client.patch("/api/people/1", json={field: None}).status_code == 422

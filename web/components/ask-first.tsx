@@ -8,8 +8,15 @@ import { messageAsking } from "@/lib/to-them";
 import { hint, primary, secondary } from "@/lib/ui";
 import { useWords } from "./screens";
 
+type Props = {
+  person: Person;
+  /** They agreed before, so they know what it is about. */
+  again?: boolean;
+  onDone: () => void;
+};
+
 /** Consent comes from the person. The user only notes it here. */
-export function AskFirst({ person, onDone }: { person: Person; onDone: () => void }) {
+export function AskFirst({ person, again, onDone }: Props) {
   const words = useWords();
   const t = words.askFirst;
   const [saidYes, setSaidYes] = useState(false);
@@ -33,20 +40,22 @@ export function AskFirst({ person, onDone }: { person: Person; onDone: () => voi
 
   return (
     <>
-      <p className="text-xl">{person.is_adult ? t.adult : t.minor}</p>
-      <details className="flex flex-col gap-3">
-        <summary className="cursor-pointer text-xl font-semibold">{t.message}</summary>
-        <p lang={htmlLang(person.language)} className="border-l-4 border-accent py-1 pl-4 text-xl">
-          {text}
-        </p>
-        <button
-          type="button"
-          className={`${secondary} mt-3`}
-          onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
-        >
-          {copied ? words.copied : t.copyMessage}
-        </button>
-      </details>
+      {!again && <p className="text-xl">{person.is_adult ? t.adult : t.minor}</p>}
+      {!again && (
+        <details className="flex flex-col gap-3">
+          <summary className="cursor-pointer text-xl font-semibold">{t.message}</summary>
+          <p lang={htmlLang(person.language)} className="border-l-4 border-accent py-1 pl-4 text-xl">
+            {text}
+          </p>
+          <button
+            type="button"
+            className={`${secondary} mt-3`}
+            onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}
+          >
+            {copied ? words.copied : t.copyMessage}
+          </button>
+        </details>
+      )}
       <label className="flex items-start gap-4 text-xl">
         <input
           type="checkbox"
@@ -54,7 +63,11 @@ export function AskFirst({ person, onDone }: { person: Person; onDone: () => voi
           onChange={(event) => setSaidYes(event.target.checked)}
           className="mt-1 size-6 shrink-0 accent-accent"
         />
-        {person.is_adult ? t.saidYes(person.name) : t.bothSaidYes(person.name)}
+        {!person.is_adult
+          ? t.bothSaidYes(person.name)
+          : again
+            ? t.stillYes(person.name)
+            : t.saidYes(person.name)}
       </label>
       {failed && (
         <p role="alert" className="text-xl text-danger">
@@ -64,7 +77,7 @@ export function AskFirst({ person, onDone }: { person: Person; onDone: () => voi
       <button type="button" disabled={busy || !saidYes} className={primary} onClick={save}>
         {t.save}
       </button>
-      <p className={hint}>{t.untilThen}</p>
+      {!again && <p className={hint}>{t.untilThen}</p>}
     </>
   );
 }

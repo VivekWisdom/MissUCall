@@ -108,7 +108,9 @@ async def _write(call: Finished, user: store.User, person: Person | None) -> not
     events = await _said(sarvam, talk)
     # Both count when they said both.
     if Event.STOP in events and person:
-        await store.stop_calls(person.id)
+        # Nobody can ask them now whether they meant it, so it only pauses our calls. What they said
+        # is still written down: they rang to say it.
+        await store.may_have_stopped(person.id, call.at)
     if Event.EMERGENCY in events:
         # Before it is saved, so that nothing can hold it up.
         await notify.tell(user, notify.Note(notify.Kind.EMERGENCY, person, str(call.id)))
@@ -116,9 +118,6 @@ async def _write(call: Finished, user: store.User, person: Person | None) -> not
             await store.finish_call(call.id, Outcome.EMERGENCY, recap="none")
         else:
             await store.finish_other(call.id, (), urgent=True)
-        return None
-    if Event.STOP in events and person:
-        await store.finish_call(call.id, Outcome.STOPPED, recap="none")
         return None
     if person:
         talk = replace(talk, known=await _known(person))

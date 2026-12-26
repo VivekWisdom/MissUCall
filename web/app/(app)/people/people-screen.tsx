@@ -11,6 +11,7 @@ import type { Words } from "@/lib/words";
 
 function standing(person: Person, t: Words["people"]) {
   if (person.stopped) return t.stopped;
+  if (person.may_have_stopped) return t.mayHaveStopped;
   if (person.is_practice) return t.youPlayThem;
   return person.consent_at ? null : t.notAsked;
 }

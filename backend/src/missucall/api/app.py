@@ -205,6 +205,7 @@ class PersonView(BaseModel):
     mood_refused: bool
     consent_at: datetime | None
     stopped: bool
+    may_have_stopped: bool  # our calls are paused until the user has asked them
     days_since: int | None
     cannot_ring: Refusal | None
 
@@ -672,6 +673,7 @@ def view(person: Person) -> dict:
         **{key: getattr(person, key) for key in PersonView.model_fields if hasattr(person, key)},
         "mood_refused": person.mood_refused_at is not None,
         "stopped": person.stopped_at is not None,
+        "may_have_stopped": person.stop_heard_at is not None and person.stopped_at is None,
         "days_since": today.days_since(person, now),
         "cannot_ring": why_not_call(person, now),
         "availability": availability.current(person, now),
@@ -792,6 +794,14 @@ async def record_consent(person: MyPerson, _said_yes: Agreed) -> None:
     if person.stopped_at:
         raise HTTPException(409, Refusal.STOPPED)
     await store.record_consent(person.id)
+
+
+@app.post("/api/people/{person_id}/stopped", status_code=204)
+async def they_did_mean_stop(person: MyPerson) -> None:
+    """The user has asked them. Only then, so that nothing else can block someone for good."""
+    if not person.stop_heard_at:
+        raise HTTPException(409, "They haven't asked us to stop")
+    await store.stop_calls(person.id)
 
 
 @app.delete("/api/people/{person_id}/consent", status_code=204)
@@ -1226,6 +1236,7 @@ class OtherCall(BaseModel):
     notes: list[str]
     person_id: int | None = None  # someone on the user's list
     name: str | None = None
+    may_have_stopped: bool = False
 
 
 async def owner_of(line: phone_line.Settings) -> store.User:
@@ -1350,6 +1361,7 @@ async def other_calls(user: MyUser) -> list[OtherCall]:
                 notes=[note["text"] for note in row["memories"]],
                 person_id=person.id,
                 name=person.name,
+                may_have_stopped=person.stop_heard_at is not None and person.stopped_at is None,
             )
         )
     return shown + [OtherCall(state=row["recap"], **row) for row in others]
