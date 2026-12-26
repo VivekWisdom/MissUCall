@@ -1,0 +1,352 @@
+diff --git a/android/src/main/java/expo/modules/callkittelecom/AnswerFromNotification.kt b/android/src/main/java/expo/modules/callkittelecom/AnswerFromNotification.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..0adb96085ac3ed595e8439559df20f853daece6a
+--- /dev/null
++++ b/android/src/main/java/expo/modules/callkittelecom/AnswerFromNotification.kt
+@@ -0,0 +1,47 @@
++package expo.modules.callkittelecom
++
++import android.content.Context
++import android.content.Intent
++import expo.modules.callkittelecom.managers.CallManager
++import expo.modules.callkittelecom.services.CallNotificationReceiver
++import expo.modules.callkittelecom.store.CallStore
++import expo.modules.callkittelecom.utils.CallKitTelecomLog
++import java.util.UUID
++
++/**
++ * Answers a call when Answer is tapped on the incoming-call notification.
++ *
++ * That button opens MainActivity with [CallNotificationReceiver.ACTION_ANSWER]. This is called from
++ * the activity's own lifecycle ([AnswerIntentListener]), not from the Expo module: when an FCM push
++ * started the process, the module can exist before the activity does, or not exist yet at all, so
++ * a check there can miss the intent and the call rings on until it is filed as missed. Answering
++ * needs only the native call state, so React does not have to be running.
++ */
++internal object AnswerFromNotification {
++    private const val TAG = "AnswerFromNotification"
++
++    fun handle(context: Context, intent: Intent?, from: String) {
++        if (intent?.action != CallNotificationReceiver.ACTION_ANSWER) return
++        val callId = intent.getStringExtra(CallNotificationReceiver.EXTRA_CALL_ID)?.toUuidOrNull() ?: return
++
++        // Clear the action so a configuration change or a later resume does not answer again.
++        intent.action = null
++
++        // Recents can re-deliver an old launch intent. Answer only a call this process holds:
++        // answerCall cancels the call notification first, which could be another call's ring.
++        if (CallStore.session(callId) == null) {
++            CallKitTelecomLog.d(TAG) { "Ignoring answer intent for unknown call - id: $callId ($from)" }
++            return
++        }
++        CallKitTelecomLog.d(TAG) { "Answering from notification - id: $callId ($from)" }
++        CallManager.shared.initialize(context)
++        CallManager.shared.answerCall(callId)
++    }
++
++    private fun String.toUuidOrNull(): UUID? =
++        try {
++            UUID.fromString(this)
++        } catch (_: IllegalArgumentException) {
++            null
++        }
++}
+diff --git a/android/src/main/java/expo/modules/callkittelecom/AnswerIntentListener.kt b/android/src/main/java/expo/modules/callkittelecom/AnswerIntentListener.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..69b3cc9173214116e4ee14869c9e7af16327e018
+--- /dev/null
++++ b/android/src/main/java/expo/modules/callkittelecom/AnswerIntentListener.kt
+@@ -0,0 +1,29 @@
++package expo.modules.callkittelecom
++
++import android.app.Activity
++import android.content.Context
++import android.content.Intent
++import android.os.Bundle
++import expo.modules.core.interfaces.ReactActivityLifecycleListener
++
++/**
++ * Sees every intent that opens MainActivity, before React has started.
++ *
++ * Cold start: the Answer intent is the launch intent and arrives in [onCreate].
++ * App already open: it arrives in [onNewIntent].
++ */
++internal class AnswerIntentListener : ReactActivityLifecycleListener {
++    /** The application context, taken in [onCreate]: the activity has none when this is built. */
++    private var context: Context? = null
++
++    override fun onCreate(activity: Activity?, savedInstanceState: Bundle?) {
++        val app = activity?.applicationContext ?: return
++        context = app
++        AnswerFromNotification.handle(app, activity.intent, "create")
++    }
++
++    override fun onNewIntent(intent: Intent?): Boolean {
++        context?.let { AnswerFromNotification.handle(it, intent, "newIntent") }
++        return false
++    }
++}
+diff --git a/android/src/main/java/expo/modules/callkittelecom/ExpoCallKitTelecomModule.kt b/android/src/main/java/expo/modules/callkittelecom/ExpoCallKitTelecomModule.kt
+index 6d066d42848e1fb21142ff4caeb9797fd26ac378..b8695996dd311ad0e41b8ca10dfd226f1cee1467 100644
+--- a/android/src/main/java/expo/modules/callkittelecom/ExpoCallKitTelecomModule.kt
++++ b/android/src/main/java/expo/modules/callkittelecom/ExpoCallKitTelecomModule.kt
+@@ -10,43 +10,12 @@ import expo.modules.callkittelecom.models.CallEndedReason
+ import expo.modules.callkittelecom.models.CallOptions
+ import expo.modules.callkittelecom.models.CallParticipant
+ import expo.modules.callkittelecom.models.IncomingCallEvent
+-import expo.modules.callkittelecom.services.CallNotificationReceiver
+ import expo.modules.callkittelecom.store.CallStore
+ import expo.modules.kotlin.modules.Module
+ import expo.modules.kotlin.modules.ModuleDefinition
+ import java.util.UUID
+ 
+ class ExpoCallKitTelecomModule : Module() {
+-    /**
+-     * Checks the current activity's launch intent for ACTION_ANSWER.
+-     *
+-     * On cold start from a notification answer action, the intent is delivered to onCreate() — not
+-     * onNewIntent() — so OnNewIntent never fires. This method handles that case by checking the
+-     * launch intent directly.
+-     */
+-    private fun handleLaunchIntent() {
+-        val intent = appContext.currentActivity?.intent ?: return
+-        handleAnswerIntent(intent)
+-    }
+-
+-    /** Extracts the call ID from an ACTION_ANSWER intent and answers the call. */
+-    private fun handleAnswerIntent(intent: android.content.Intent) {
+-        if (intent.action != CallNotificationReceiver.ACTION_ANSWER) return
+-
+-        val callIdStr = intent.getStringExtra(CallNotificationReceiver.EXTRA_CALL_ID) ?: return
+-        val callId =
+-            try {
+-                UUID.fromString(callIdStr)
+-            } catch (_: IllegalArgumentException) {
+-                return
+-            }
+-
+-        // Clear the action so it isn't re-processed on configuration changes
+-        intent.action = null
+-
+-        CallManager.shared.answerCall(callId)
+-    }
+-
+     override fun definition() = ModuleDefinition {
+         Name("ExpoCallKitTelecom")
+ 
+@@ -85,17 +54,12 @@ class ExpoCallKitTelecomModule : Module() {
+ 
+             VoIPPushManager.register()
+ 
+-            // Handle the launch intent for cold-start answer actions.
+-            // OnNewIntent only fires when the activity is already running.
+-            // On cold start the ACTION_ANSWER intent is the launch intent,
+-            // so we must check it here.
+-            handleLaunchIntent()
++            // The notification's Answer intent is handled by AnswerIntentListener, from the
++            // activity's own lifecycle, so it works before this module or React exists.
+         }
+ 
+         OnDestroy { CallEventEmitter.setSender(null) }
+ 
+-        OnNewIntent { intent -> handleAnswerIntent(intent) }
+-
+         // Register per-event observers
+         OnStartObserving(CallEvents.CALL_SESSION_ADDED) {
+             CallEventEmitter.startObserving(CallEvents.CALL_SESSION_ADDED)
+diff --git a/android/src/main/java/expo/modules/callkittelecom/ExpoCallKitTelecomPackage.kt b/android/src/main/java/expo/modules/callkittelecom/ExpoCallKitTelecomPackage.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..b41fff39c19e63c3a815e53ee16ffb4a5953ed4a
+--- /dev/null
++++ b/android/src/main/java/expo/modules/callkittelecom/ExpoCallKitTelecomPackage.kt
+@@ -0,0 +1,17 @@
++package expo.modules.callkittelecom
++
++import android.content.Context
++import expo.modules.core.interfaces.Package
++import expo.modules.core.interfaces.ReactActivityLifecycleListener
++
++/** Found by Expo autolinking (a `*Package.kt` that imports `Package`); hooks MainActivity's lifecycle. */
++class ExpoCallKitTelecomPackage : Package {
++    /**
++     * Called from MainActivity's CONSTRUCTOR, before the activity has a base context: touching
++     * [activityContext] here, even `applicationContext`, throws and the app cannot start.
++     * The listener takes its context from the activity in `onCreate` instead.
++     */
++    override fun createReactActivityLifecycleListeners(
++        activityContext: Context?
++    ): List<ReactActivityLifecycleListener> = listOf(AnswerIntentListener())
++}
+diff --git a/android/src/main/java/expo/modules/callkittelecom/managers/CallManager.kt b/android/src/main/java/expo/modules/callkittelecom/managers/CallManager.kt
+index 3a39a6381584933cb406c60c02ab89c485683726..7fead3c1da175570acdca2ccde022a9e4cfdd4b5 100644
+--- a/android/src/main/java/expo/modules/callkittelecom/managers/CallManager.kt
++++ b/android/src/main/java/expo/modules/callkittelecom/managers/CallManager.kt
+@@ -855,6 +855,11 @@ class CallManager private constructor() {
+             }
+         }
+ 
++        // One pending answer request per call. If the call is answered again (e.g. natively from the
++        // notification before JS was listening, then by JS once it starts), JS only receives and
++        // fulfills the newest requestId; an older request left pending would time out and end the
++        // already-connected call as FAILED.
++        FulfillRequestManager.cancelForCall(id)
+         val request =
+             FulfillRequestManager.createRequest(callId = id, timeoutMs = fulfillAnswerTimeoutMs) {
+                 reportCallEnded(it, CallEndedReason.FAILED)
+diff --git a/android/src/main/java/expo/modules/callkittelecom/services/ExpoCallKitTelecomMessagingService.kt b/android/src/main/java/expo/modules/callkittelecom/services/ExpoCallKitTelecomMessagingService.kt
+index 671d5185d0c84b241a1a9b50227987f21aea9604..427257047651e9897637da3c56192d64ed0837f2 100644
+--- a/android/src/main/java/expo/modules/callkittelecom/services/ExpoCallKitTelecomMessagingService.kt
++++ b/android/src/main/java/expo/modules/callkittelecom/services/ExpoCallKitTelecomMessagingService.kt
+@@ -52,20 +52,10 @@ class ExpoCallKitTelecomMessagingService : ExpoFirebaseMessagingService() {
+         private val recentEventIds = ConcurrentHashMap<String, Long>()
+     }
+ 
+-    /**
+-     * Routes call pushes to this module by `messageType`; everything else goes to
+-     * expo-notifications. A call push is always consumed here, even when malformed or a duplicate,
+-     * so it never surfaces as a notification.
+-     */
++    /** Only our server's `ring` push does anything (see [RingPush]). The rest is dropped. */
+     override fun onMessageReceived(remoteMessage: RemoteMessage) {
+-        val data = remoteMessage.data
+-        when (data[KEY_MESSAGE_TYPE]) {
+-            in MESSAGE_TYPE_INCOMING_CALL ->
+-                newCallPushPayload(data, KEYS_INCOMING_CALL)?.let(::handleIncomingCallPush)
+-            in MESSAGE_TYPE_CALL_ENDED ->
+-                newCallPushPayload(data, KEYS_CALL_ENDED)?.let(::handleCallEndedPush)
+-            else -> super.onMessageReceived(remoteMessage)
+-        }
++        val ring = RingPush.toIncomingCall(remoteMessage.data) ?: return
++        if (markEventAsNew(ring.getString("eventId"))) handleIncomingCallPush(ring)
+     }
+ 
+     override fun onNewToken(token: String) {
+diff --git a/android/src/main/java/expo/modules/callkittelecom/services/RingPush.kt b/android/src/main/java/expo/modules/callkittelecom/services/RingPush.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..264079b3e9d3bedcb9986b2ebaa48a86262cc826
+--- /dev/null
++++ b/android/src/main/java/expo/modules/callkittelecom/services/RingPush.kt
+@@ -0,0 +1,49 @@
++package expo.modules.callkittelecom.services
++
++import java.time.DateTimeException
++import java.time.Instant
++import java.time.OffsetDateTime
++import java.util.UUID
++import org.json.JSONObject
++
++/**
++ * Turns our server's push into the event this module parses, or null if the phone must not ring.
++ *
++ * The push is flat: `type`, `call_id`, `user_name`, `language`, `expires_at`. Only `type: "ring"`
++ * rings, and only until `expires_at`. An unreadable push counts as expired.
++ */
++internal object RingPush {
++    fun toIncomingCall(push: Map<String, String>, now: Instant = Instant.now()): JSONObject? {
++        fun text(key: String) = push[key]?.takeIf { it.isNotBlank() }
++
++        if (text("type") != "ring") return null
++        val callId = text("call_id")?.takeIf(::isUuid) ?: return null
++        val userName = text("user_name") ?: return null
++        val language = text("language") ?: return null
++        val expiresAt = text("expires_at") ?: return null
++        val expires =
++            try {
++                OffsetDateTime.parse(expiresAt).toInstant()
++            } catch (_: DateTimeException) {
++                return null
++            }
++        if (!expires.isAfter(now)) return null
++
++        return JSONObject()
++            .put("eventId", callId)
++            .put("serverCallId", callId)
++            .put("hasVideo", false)
++            .put("supportsHolding", false)
++            .put("supportsDTMF", false)
++            .put("caller", JSONObject().put("id", userName).put("displayName", userName))
++            .put("metadata", JSONObject().put("language", language).put("expiresAt", expiresAt))
++    }
++
++    private fun isUuid(value: String): Boolean =
++        try {
++            UUID.fromString(value)
++            true
++        } catch (_: IllegalArgumentException) {
++            false
++        }
++}
+diff --git a/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift b/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
+index d977df0842d86c69eb1f980c3f233ccf5d0f7ff5..be1fc0e4735c37579e1b7475e27688ac8ac529f5 100644
+--- a/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
++++ b/ios/Managers/VoIPPushManager+PKPushRegistryDelegate.swift
+@@ -39,8 +39,7 @@ extension VoIPPushManager: PKPushRegistryDelegate {
+   /// Called when a VoIP push notification is received.
+   ///
+   /// This method MUST report a call to CallKit before returning, per Apple's requirements.
+-  /// The payload is expected to wrap an `IncomingCallEvent` under the top-level
+-  /// key `"incomingCall"`, matching `IncomingCallEventParser`.
++  /// Only our server's `ring` push rings (see `RingPush`). Anything else is reported and ended at once.
+   ///
+   /// - Parameters:
+   ///   - registry: The push registry.
+@@ -62,8 +61,10 @@ extension VoIPPushManager: PKPushRegistryDelegate {
+ 
+     Log.voipPush.debug("Received VoIP push - payload keys: \(dictionaryPayload.keys)")
+ 
+-    guard let event = IncomingCallEventParser.parse(from: dictionaryPayload) else {
+-      Log.voipPush.error("Failed to parse VoIP push payload as IncomingCallEvent")
++    guard let ring = RingPush.toIncomingCall(from: dictionaryPayload),
++      let event = IncomingCallEventParser.parse(from: ring)
++    else {
++      Log.voipPush.error("Not a ring, or an expired one")
+       // We must still report a call to CallKit even on parse failure, or the
+       // app will be terminated.
+       CallManager.shared.reportAndEndInvalidCall(completion: completion)
+diff --git a/ios/Models/RingPush.swift b/ios/Models/RingPush.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ed48c81f4b3f498ea2953224585d353dc8dfc2f
+--- /dev/null
++++ b/ios/Models/RingPush.swift
+@@ -0,0 +1,41 @@
++import Foundation
++
++/// Turns our server's push into the envelope this module parses, or nil if the phone must not ring.
++/// The push is flat: `type`, `call_id`, `user_name`, `language`, `expires_at`.
++/// Only `type: "ring"` rings, and only until `expires_at`. An unreadable push counts as expired.
++enum RingPush {
++  static func toIncomingCall(from push: [AnyHashable: Any], now: Date = Date()) -> [AnyHashable:
++    Any]?
++  {
++    func text(_ key: String) -> String? {
++      guard let value = push[key] as? String, !value.isEmpty else { return nil }
++      return value
++    }
++    guard text("type") == "ring",
++      let callId = text("call_id"), UUID(uuidString: callId) != nil,
++      let userName = text("user_name"),
++      let language = text("language"),
++      let expiresAt = text("expires_at"),
++      let expires = date(from: expiresAt), expires > now
++    else { return nil }
++
++    return [
++      "incomingCall": [
++        "eventId": callId,
++        "serverCallId": callId,
++        "hasVideo": false,
++        "supportsHolding": false,
++        "supportsDTMF": false,
++        "caller": ["id": userName, "displayName": userName],
++        "metadata": ["language": language, "expiresAt": expiresAt],
++      ] as [String: Any]
++    ]
++  }
++
++  /// Python writes microseconds, which ISO8601DateFormatter may refuse, so the fraction is dropped.
++  static func date(from text: String) -> Date? {
++    let whole = text.replacingOccurrences(
++      of: "\\.[0-9]+", with: "", options: .regularExpression)
++    return ISO8601DateFormatter().date(from: whole)
++  }
++}

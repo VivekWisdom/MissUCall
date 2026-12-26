@@ -1,0 +1,9 @@
+.expo/
+dist/
+web-build/
+# Made by `expo prebuild` from app.config.ts
+/ios/
+/android/
+expo-env.d.ts
+# From the Firebase console: not a secret, but it names our project
+google-services.json
