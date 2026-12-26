@@ -1,6 +1,6 @@
 /** How the logo moves. Plain numbers in and SVG attributes out, so it needs no animation library. */
 
-import { EAR_AT, ICON, LETTERS, THREAD } from "../components/logo/shapes.ts";
+import { BEADS, EAR_AT, ICON, LETTERS, THREAD } from "../components/logo/shapes.ts";
 
 /**
  * What the logo shows. The elephant is the AI, so it is there only while the AI is.
@@ -23,7 +23,7 @@ export type LogoState =
   | "goodbye"
   | "welcome";
 
-const { PI, abs, exp, floor, max, min, sin } = Math;
+const { PI, abs, exp, floor, hypot, max, min, sin } = Math;
 const TURN = 2 * PI;
 
 const clamp = (x: number, low: number, high: number) => min(high, max(low, x));
@@ -227,29 +227,45 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
 export const WELCOME_SECONDS = 8.2;
 
 type Point = [x: number, y: number];
+/** A string as a curve: where it is tied, two points that pull it, and where it ends. */
+type Curve = [Point, Point, Point, Point];
 const between = (a: Point, b: Point, p: number): Point => [mix(a[0], b[0], p), mix(a[1], b[1], p)];
-const curve = (...points: Point[]) => {
-  const [from, one, two, to] = points.map((point) => point.map(round).join(" "));
+const path = (string: Curve) => {
+  const [from, one, two, to] = string.map((point) => point.map(round).join(" "));
   return `M${from}C${one} ${two} ${to}`;
 };
+const point = ([a, b, c, d]: Curve, p: number) => {
+  const [ab, bc, cd] = [between(a, b, p), between(b, c, p), between(c, d, p)];
+  return between(between(ab, bc, p), between(bc, cd, p), p);
+};
+/** The point `part` of the way along the string, measured on the string itself. */
+export function along(string: Curve, part: number): Point {
+  const points = Array.from({ length: 49 }, (_, i) => point(string, i / 48));
+  const steps = points.slice(1).map((to, i) => hypot(to[0] - points[i][0], to[1] - points[i][1]));
+  let left = part * steps.reduce((sum, step) => sum + step, 0);
+  const at = steps.findIndex((step) => (left -= step) <= 0);
+  // The string has no length before it drops.
+  return at < 0 || !steps[at] ? points[48] : between(points[at], points[at + 1], 1 + left / steps[at]);
+}
 
 const TIED: Point = [THREAD.from, THREAD.y];
 /** The thread between the two o's. `extra` lets it hang deeper, and `dip` lowers its right end. */
-export const hanging = (extra = 0, dip = 0) =>
-  curve(
-    TIED,
-    [THREAD.from + THREAD.lean, THREAD.y + THREAD.sag + extra],
-    [THREAD.to - THREAD.lean, THREAD.y + THREAD.sag + extra + dip],
-    [THREAD.to, THREAD.y + dip],
-  );
+const hanging = (extra = 0, dip = 0): Curve => [
+  TIED,
+  [THREAD.from + THREAD.lean, THREAD.y + THREAD.sag + extra],
+  [THREAD.to - THREAD.lean, THREAD.y + THREAD.sag + extra + dip],
+  [THREAD.to, THREAD.y + dip],
+];
 
-/** How long the wordmark takes to play, and when the thread starts to drop, swings and is caught. */
-export const INTRO_SECONDS = 2.8;
-const [DROPS, SWINGS, CAUGHT] = [1, 1.4, 1.95];
+/** How long the wordmark takes to play, and when the thread drops, swings, is caught and has beads. */
+export const INTRO_SECONDS = 2.9;
+const [DROPS, SWINGS] = [0.85, 1.15];
+export const CAUGHT = 1.6;
+const RUN = 1.65;
 const LENGTH = 42;
 
 /** The thread `t` seconds into the opening. `dip` is how far the last o has been pulled down. */
-function falling(t: number, dip: number) {
+function falling(t: number, dip: number): Curve {
   if (t >= CAUGHT) {
     const s = t - CAUGHT;
     return hanging(11 * exp(-5 * s) * sin(15 * s), dip);
@@ -257,35 +273,52 @@ function falling(t: number, dip: number) {
   const down = LENGTH * clamp((t - DROPS) / (SWINGS - DROPS), 0, 1) ** 2;
   const p = smooth((t - SWINGS) / (CAUGHT - SWINGS));
   const loose = (part: number): Point => [THREAD.from, THREAD.y + down * part];
-  const to: Point = [THREAD.to, THREAD.y];
+  const [, one, two, to] = hanging();
   // The free end swings through a low arc, and the rest of the thread follows it.
   const low: Point = [THREAD.to - 25, THREAD.y + LENGTH + 24];
-  return curve(
+  return [
     TIED,
-    between(loose(1 / 3), [THREAD.from + THREAD.lean, THREAD.y + THREAD.sag], p),
-    between(loose(2 / 3), [THREAD.to - THREAD.lean, THREAD.y + THREAD.sag], p),
+    between(loose(1 / 3), one, p),
+    between(loose(2 / 3), two, p),
     between(between(loose(1), low, p), between(low, to, p), p),
-  );
+  ];
 }
 
-/** The wordmark opening: the letters appear, a thread drops from the first o, the last catches it. */
+/**
+ * The wordmark opening: the letters appear, a thread drops from the first o and the last catches it.
+ * Then the beads run along it in one line, like news from one person to the other.
+ */
 export function intro(t: number) {
   const since = max(0, t - CAUGHT);
   const dip = 5 * exp(-6 * since) * sin(13 * since);
   const grown = spring(t);
   const middle = 50 * ICON.scale * (1 - grown);
+  const string = falling(t, dip);
+  // How far the line of beads still has to go. At 1 all of them are behind the first o.
+  const behind = (1 - clamp((t - RUN) / (INTRO_SECONDS - RUN), 0, 1)) ** 2.5;
   return {
     icon: {
       transform: `translate(${round(ICON.x + middle)} ${round(ICON.y + middle)}) scale(${ICON.scale * grown})`,
     } as Attributes,
     letters: LETTERS.map((_, nth): Attributes => {
-      const p = t - 0.1 - nth * 0.07;
+      const p = t - 0.1 - nth * 0.06;
       const pulled = nth === LETTERS.length - 1 ? dip : 0;
       return {
         transform: `translate(0 ${round(14 * (1 - spring(p)) + pulled)})`,
         opacity: round(smooth(p / 0.18)),
       };
     }),
-    thread: { d: falling(t, dip), opacity: round(smooth((t - DROPS) / 0.1)) } as Attributes,
+    thread: { d: path(string), opacity: round(smooth((t - DROPS) / 0.1)) } as Attributes,
+    beads: Array.from({ length: BEADS.count }, (_, nth): Attributes => {
+      const first = 0.5 / BEADS.count;
+      const place = (nth + 0.5) / BEADS.count - behind;
+      const [x, y] = along(string, max(first / 2, place)).map(round);
+      // Each grows as it comes out from under the o, so that none touches a letter.
+      const size = BEADS.scale * smooth((place - first / 2) / (first / 2));
+      return { transform: `translate(${x} ${y}) scale(${round(size)})` };
+    }),
   };
 }
+
+/** The finished wordmark, long after everything is still. */
+export const FINISHED = intro(60);

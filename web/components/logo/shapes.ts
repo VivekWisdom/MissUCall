@@ -16,13 +16,17 @@ export const EAR =
 export const EAR_AT = { x: 70.5, y: 39.5, scale: 0.9 };
 
 /** The name, with its letters standing on y = 0, and room below for the thread. */
-export const NAME = { x: 5, y: -70, width: 384, height: 112 };
+export const NAME = { x: 5, y: -70, width: 384, height: 120 };
 /** The same with the icon to the left of it. */
-export const WORDMARK = { x: -137, y: -82, width: 526, height: 124 };
+export const WORDMARK = { x: -137, y: -82, width: 526, height: 132 };
 /** The app icon beside the name: a square of 100, moved and scaled, with round corners. */
 export const ICON = { x: -135.7, y: -80.8, scale: 1.033, corner: 23 };
 /** The thread hangs from under the first o to under the last. `sag` and `lean` shape its curve. */
 export const THREAD = { from: 207.3, to: 361.7, y: 6.4, sag: 42, lean: 13, width: 6.5 };
+/** Its beads: how many, and how large next to one in the app. */
+export const BEADS = { count: 5, scale: 0.78 };
+/** One stripe of the other colour halfway between two beads. More would be noise when it is small. */
+export const TWIST = { length: 176.1, stripe: 5.5 };
 export const LETTERS = [
   { is: "E", d: "M15.2 0.2Q11.5 0.2 9.3 -2Q7.1 -4.2 7.1 -7.9V-52.5Q7.1 -56.3 9.3 -58.45Q11.5 -60.6 15.2 -60.6H48.2Q48.9 -59.7 49.35 -58.2Q49.8 -56.7 49.8 -54.9Q49.8 -51.7 48.4 -50.15Q47 -48.6 44.5 -48.6H21.9V-36.9H45.4Q46 -35.9 46.5 -34.4Q47 -32.9 47 -31.1Q47 -27.9 45.55 -26.4Q44.1 -24.9 41.7 -24.9H21.9V-11.9H48.7Q49.3 -11 49.8 -9.4Q50.3 -7.8 50.3 -6Q50.3 -2.8 48.85 -1.3Q47.4 0.2 45 0.2Z", mid: 28.7 },
   { is: "l", d: "M60.7 -26.4V-65.1Q61.7 -65.4 63.5 -65.7Q65.3 -66 67.4 -66Q71.7 -66 73.65 -64.5Q75.6 -63 75.6 -59V-0.1Q74.6 0.2 72.8 0.45Q71 0.7 68.9 0.7Q64.7 0.7 62.7 -0.8Q60.7 -2.3 60.7 -6.2Z", mid: 68.15 },
