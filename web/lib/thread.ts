@@ -1,6 +1,8 @@
 /** Where everything on the thread goes, in a drawing 342 wide. The string runs back and forth. */
 
 export const WIDTH = 342;
+/** The beads take these in turn, also the ones in the logo. */
+export const BEAD_COLOURS = ["#b8321f", "#e58a3c", "#f2b134", "#ffffff", "var(--green-bead)"];
 const ROW = 78;
 const TOP = 26;
 const PER_ROW = 5;

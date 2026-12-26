@@ -17,6 +17,8 @@
   --accent: #1f6b4f;
   --danger: #b3372b;
   --thread: #b8321f;
+  --twist: #f2b134;
+  --green-bead: #1f6b4f;
 }
 
 @theme inline {
@@ -86,7 +88,7 @@ main:has([data-urgent]) .hello {
   stroke-width: 5;
 }
 .thread-twist {
-  stroke: #f2b134;
+  stroke: var(--twist);
   stroke-width: 5;
   stroke-dasharray: 4 11;
 }
@@ -104,11 +106,10 @@ main:has([data-urgent]) .hello {
   --muted: #dbe8df;
   --logo-ear: #fdf8f1;
   --thread: #f2b134;
+  --twist: #b8321f;
+  --green-bead: #7fb79c;
   background: var(--background);
   color: var(--foreground);
-}
-.on-green .thread-twist {
-  stroke: #b8321f;
 }
 .cup-inside {
   fill: #1a1310;
