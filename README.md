@@ -105,7 +105,7 @@ The wording and thresholds were tuned on these same sets, so expect lower number
 - It hasn't been tested with many real people, noisy rooms or strong accents.
 - Nothing checks that a voice recording is really yours. You tick a box and say so.
 - Someone who is deleted and added again has lost their "stop calling me". Deleting removes everything about them, so nothing is left to know them by. The [plan](docs/plan.md) is to keep it with their phone number.
-- An emergency shows only while you have the app open. It is not a safety service.
+- An emergency reaches you while the app is open, or as a notification where you switched those on. If neither works, nobody is told. It is not a safety service.
 - About one recap in seven has a mistake, usually a missed note. When someone keeps one worry private, a harmless one may be held back too.
 - What someone asks to keep private is forgotten by Jumbo too.
 - It can't check anyone's age, or that a parent said yes. It trusts the user.
