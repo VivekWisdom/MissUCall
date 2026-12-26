@@ -41,7 +41,7 @@ export const en = {
     /** Empty in English, which needs no warning. */
     isNew: "",
   },
-  nav: { today: "Today", people: "People", voice: "My voice", settings: "Settings" },
+  nav: { today: "Today", calendar: "Calendar", people: "People", settings: "Settings" },
   loadFailed: "This page couldn’t load. Try again in a moment.",
 
   welcome: {
@@ -295,6 +295,7 @@ export const en = {
   },
 
   voice: {
+    title: "My voice",
     about:
       "The app opens each call in a copy of your voice, and says it’s an AI. The copy says nothing else.",
     aboutCopy:
@@ -652,9 +653,10 @@ export const en = {
   },
 
   calendar: {
-    title: "Calendar",
-    open: "Open the calendar",
-    empty: "Nothing is planned yet.",
+    earlier: "Previous month",
+    later: "Next month",
+    empty: "Nothing on this day.",
+    talked: "You talked",
     say: "Say who to call, and when",
     example: "For example: “Call Mammi on Sunday at 6 in the evening, and ask about her knee.”",
     type: "Fill it in yourself",

@@ -97,11 +97,6 @@ export function TodayScreen() {
       ))}
     </ul>
   );
-  const calendar = (
-    <Link href="/calendar" className={`${quiet} flex items-center justify-center`}>
-      {words.calendar.open}
-    </Link>
-  );
   if (!suggestion) {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
@@ -114,7 +109,6 @@ export function TodayScreen() {
         <Link href="/people" className={quiet}>
           {t.callAnyway}
         </Link>
-        {calendar}
       </div>
     );
   }
@@ -215,7 +209,6 @@ export function TodayScreen() {
               </button>
             )
           )}
-          {!urgent && calendar}
         </div>
       )}
     </>

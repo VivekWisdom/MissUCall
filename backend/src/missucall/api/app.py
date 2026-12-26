@@ -242,6 +242,17 @@ class EntryView(BaseModel):
     reminder: ReminderView | None
 
 
+class TalkedView(BaseModel):
+    person_id: int
+    name: str
+    date: date
+
+
+class CalendarView(BaseModel):
+    ahead: list[EntryView]
+    talked: list[TalkedView]  # days in the last month when they talked
+
+
 class HeardReminder(BaseModel):
     """What we understood. Nothing is saved until the user sends a ReminderEdit."""
 
@@ -777,12 +788,18 @@ def entry_view(entry: reminders.Entry) -> EntryView:
 
 
 @app.get("/api/calendar")
-async def read_calendar(user: MyUser, timezone: TimeZone) -> list[EntryView]:
-    """The days ahead, on the user's own clock."""
-    found = await store.people_of(user.id)
-    mine = await store.reminders_of(user.id)
-    ahead = reminders.coming(found, mine, datetime.now(UTC), ZoneInfo(timezone))
-    return [entry_view(one) for one in ahead]
+async def read_calendar(user: MyUser, timezone: TimeZone) -> CalendarView:
+    """The days ahead, and those they talked on, by the user's own clock."""
+    zone = ZoneInfo(timezone)
+    found, mine = await asyncio.gather(store.people_of(user.id), store.reminders_of(user.id))
+    ahead = reminders.coming(found, mine, datetime.now(UTC), zone)
+    shown = {person.id: person for person, _ in found if not person.stopped_at}
+    talks = await store.talks_with(list(shown))
+    days = dict.fromkeys((who, when.astimezone(zone).date()) for who, when in talks)
+    return CalendarView(
+        ahead=[entry_view(one) for one in ahead],
+        talked=[TalkedView(person_id=who, name=shown[who].name, date=day) for who, day in days],
+    )
 
 
 async def reminder_values(user: store.User, edit: ReminderEdit) -> dict:

@@ -15,19 +15,34 @@ export const CLOSES = "20:00";
 export const INDIA = "Asia/Kolkata";
 const DAY_MS = 86_400_000;
 
-// Chrome has no Odia dates and shows English ones instead. Sunday and January come first.
-const ODIA_DAYS = ["ରବି", "ସୋମ", "ମଙ୍ଗଳ", "ବୁଧ", "ଗୁରୁ", "ଶୁକ୍ର", "ଶନି"];
-const ODIA_MONTHS = [
-  ...["ଜାନୁଆରୀ", "ଫେବୃଆରୀ", "ମାର୍ଚ୍ଚ", "ଅପ୍ରେଲ", "ମଇ", "ଜୁନ"],
-  ...["ଜୁଲାଇ", "ଅଗଷ୍ଟ", "ସେପ୍ଟେମ୍ବର", "ଅକ୍ଟୋବର", "ନଭେମ୍ବର", "ଡିସେମ୍ବର"],
-];
+// Chrome has no dates in these two: Odia ones come out in English, Punjabi ones as "M12 27".
+// Sunday and January come first. A full weekday is the short one with `day` after it.
+const OWN_DATES: Partial<Record<Words["language"], { days: string[]; day: string; months: string[] }>> = {
+  od: {
+    days: ["ରବି", "ସୋମ", "ମଙ୍ଗଳ", "ବୁଧ", "ଗୁରୁ", "ଶୁକ୍ର", "ଶନି"],
+    day: "ବାର",
+    months: [
+      ...["ଜାନୁଆରୀ", "ଫେବୃଆରୀ", "ମାର୍ଚ୍ଚ", "ଅପ୍ରେଲ", "ମଇ", "ଜୁନ"],
+      ...["ଜୁଲାଇ", "ଅଗଷ୍ଟ", "ସେପ୍ଟେମ୍ବର", "ଅକ୍ଟୋବର", "ନଭେମ୍ବର", "ଡିସେମ୍ବର"],
+    ],
+  },
+  pa: {
+    days: ["ਐਤ", "ਸੋਮ", "ਮੰਗਲ", "ਬੁੱਧ", "ਵੀਰ", "ਸ਼ੁੱਕਰ", "ਸ਼ਨਿੱਚਰ"],
+    day: "ਵਾਰ",
+    months: [
+      ...["ਜਨਵਰੀ", "ਫ਼ਰਵਰੀ", "ਮਾਰਚ", "ਅਪ੍ਰੈਲ", "ਮਈ", "ਜੂਨ"],
+      ...["ਜੁਲਾਈ", "ਅਗਸਤ", "ਸਤੰਬਰ", "ਅਕਤੂਬਰ", "ਨਵੰਬਰ", "ਦਸੰਬਰ"],
+    ],
+  },
+};
 
 /** "27 December", and "Sunday, 27 December" with the weekday. */
 export function dayAndMonth(moment: Date, t: Words, zone = ownZone(), weekday = false) {
-  if (t.language === "od") {
+  const own = OWN_DATES[t.language];
+  if (own) {
     const day = new Date(dateIn(zone, moment)); // midnight in UTC on that date
-    const date = `${day.getUTCDate()} ${ODIA_MONTHS[day.getUTCMonth()]}`;
-    return weekday ? `${ODIA_DAYS[day.getUTCDay()]}ବାର, ${date}` : date;
+    const date = `${day.getUTCDate()} ${own.months[day.getUTCMonth()]}`;
+    return weekday ? `${own.days[day.getUTCDay()]}${own.day}, ${date}` : date;
   }
   return moment.toLocaleDateString(t.locale, {
     timeZone: zone,
@@ -37,9 +52,22 @@ export function dayAndMonth(moment: Date, t: Words, zone = ownZone(), weekday = 
   });
 }
 
+/** "December 2026", for a month written as "2026-12". */
+export function monthText(month: string, t: Words) {
+  const [year, number] = month.split("-").map(Number);
+  const own = OWN_DATES[t.language];
+  if (own) return `${own.months[number - 1]} ${year}`;
+  return new Date(`${month}-01`).toLocaleDateString(t.locale, {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 /** "Mon" to "Sun". 1 January 2024 was a Monday. */
 export function dayNames(t: Words) {
-  if (t.language === "od") return [...ODIA_DAYS.slice(1), ODIA_DAYS[0]];
+  const own = OWN_DATES[t.language]?.days;
+  if (own) return [...own.slice(1), own[0]];
   const day = new Intl.DateTimeFormat(t.locale, { weekday: "short", timeZone: "UTC" });
   return [1, 2, 3, 4, 5, 6, 7].map((date) => day.format(Date.UTC(2024, 0, date)));
 }

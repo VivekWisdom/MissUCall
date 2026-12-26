@@ -11,7 +11,7 @@ import { chip, field, hint, label, primary, quiet, title } from "@/lib/ui";
 const LAST_DAY = 366; // as in core/reminders.py
 const OFTEN: (Repeat | null)[] = [null, "daily", "weekly"];
 
-type Props = { draft: Draft; people: Person[]; onDone: () => void; onCancel: () => void };
+type Props = { draft: Draft; people: Person[]; onDone: (day?: string) => void; onCancel: () => void };
 
 /** Everything is checked here by the user. Speech only fills it in. */
 export function ReminderForm({ draft, people, onDone, onCancel }: Props) {
@@ -28,12 +28,12 @@ export function ReminderForm({ draft, people, onDone, onCancel }: Props) {
   const today = dateIn(ownZone());
   const saved = draft.id === undefined ? null : `/api/reminders/${draft.id}`;
 
-  async function send(change: () => Promise<void>) {
+  async function send(change: () => Promise<void>, savedOn?: string) {
     setBusy(true);
     setError(null);
     try {
       await change();
-      onDone();
+      onDone(savedOn);
     } catch (reason) {
       setError(limitReached(reason, words) ?? words.didntSave);
       setBusy(false);
@@ -52,7 +52,7 @@ export function ReminderForm({ draft, people, onDone, onCancel }: Props) {
       note: note.trim() || null,
       repeat,
     };
-    void send(() => api(saved ?? "/api/reminders", { method: saved ? "PUT" : "POST", json }));
+    void send(() => api(saved ?? "/api/reminders", { method: saved ? "PUT" : "POST", json }), day);
   }
 
   const missing = draft.said !== undefined || tried;

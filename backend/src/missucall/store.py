@@ -1,6 +1,7 @@
 """The database, through Supabase's Data API. Server-side only: it uses the secret key."""
 
 import os
+from collections.abc import Sequence
 from dataclasses import dataclass, fields
 from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID, uuid4
@@ -615,14 +616,21 @@ async def forget_moment(person_id: int, moment_id: int) -> None:
 
 async def talks_of(person_id: int) -> list[datetime]:
     """When the two of them talked in the last month, oldest first."""
+    return [when for _, when in await talks_with([person_id])]
+
+
+async def talks_with(person_ids: Sequence[int]) -> list[tuple[int, datetime]]:
+    """The same for several people at once, with who it was."""
+    if not person_ids:
+        return []
     params = {
-        "person_id": f"eq.{person_id}",
+        "person_id": f"in.({','.join(map(str, person_ids))})",
         "talked_at": f"gte.{(datetime.now(UTC) - LASTS).isoformat()}",
-        "select": "talked_at",
+        "select": "person_id,talked_at",
         "order": "talked_at",
     }
     rows = await _send("GET", "talks", params=params)
-    return [datetime.fromisoformat(row["talked_at"]) for row in rows]
+    return [(row["person_id"], datetime.fromisoformat(row["talked_at"])) for row in rows]
 
 
 async def chosen_before(person_id: int, language: str, lines_key: str) -> Choice | None:

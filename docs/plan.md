@@ -1,6 +1,6 @@
 # Plan
 
-Status: M0 to M5, M7 to M12 and M16 to M18 are online at https://missucall.vercel.app, 26 December 2026. M19 is built, not online yet. M6, M13 to M15 and M20 are planned. The order is under "Order". Docs checked the same day.
+Status: M0 to M5, M7 to M12 and M16 to M19 are online at https://missucall.vercel.app, 26 December 2026. M6, M13 to M15 and M20 are planned. The order is under "Order". Docs checked the same day.
 
 ## Transport
 
@@ -348,7 +348,7 @@ They speak Bengali, and the user reads and hears Hindi or English.
 
 Asked for on 26 December. Today picks one person for now. The calendar shows the days ahead, and the user can add to it by talking.
 
-**The calendar.** A new page, "Calendar", opened from Today, as a list of days, because a month grid is too small on a phone. Each day shows who to call and why. It has three kinds of entry, and only the first is stored as new data:
+**The calendar.** A tab, "Calendar", showing one month at a time, from last month to a year ahead. It was a list of days at first; the user asked for real months to swipe through, as in other calendar apps. Marks show which days have something, because names don't fit in a cell on a phone. Tapping a day shows who to call and why. Days on which they talked are shaded, for the last month. It has three kinds of entry, and only the first is stored as new data:
 
 - **Reminders** the user made: a person, a date, a time, an optional note ("ask about the knee") and an optional repeat (every day, every week).
 - **Times they asked for** on a call ("call me at seven").
@@ -395,7 +395,7 @@ Asked for on 26 December. Today picks one person for now. The calendar shows the
 
 **Never on the page:** mood, private things, `avoid` notes, emergencies, a "stop calling me", missed calls, or a count that could make someone feel guilty.
 
-## M19: a letter from home, with Document AI (built, not online yet)
+## M19: a letter from home, with Document AI (built)
 
 The user photographs a handwritten letter, a note or a family recipe. It becomes text they can keep as a moment in "This month" (M18), next to the person who wrote it.
 

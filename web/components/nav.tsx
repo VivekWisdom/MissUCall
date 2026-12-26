@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { Small } from "./screens";
 
 const TABS = [
-  { href: "/", name: "today" }, // the calendar opens from here
+  { href: "/", name: "today" },
+  { href: "/calendar", name: "calendar" },
   { href: "/people", name: "people" },
-  { href: "/voice", name: "voice" },
-  { href: "/settings", name: "settings" },
+  { href: "/settings", name: "settings" }, // My voice opens from here
 ] as const;
 
 export function Nav() {
@@ -17,7 +17,10 @@ export function Nav() {
     <nav className="sticky bottom-0 border-t border-foreground/10 bg-background">
       <ul className="mx-auto flex max-w-md">
         {TABS.map(({ href, name }) => {
-          const here = href === "/" ? ["/", "/calendar"].includes(path) : path.startsWith(href);
+          const here =
+            href === "/"
+              ? path === "/"
+              : path.startsWith(href) || (href === "/settings" && path === "/voice");
           return (
             <li key={href} className="flex-1">
               <Link

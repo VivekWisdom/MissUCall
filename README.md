@@ -17,7 +17,7 @@ Built for the Sarvam Year-End Hackathon, "Call Family More" track.
 5. **You don't:** Jumbo takes over. It's an AI with its own voice and says so. It chats, takes messages, and remembers earlier calls. How it talks depends on their age group, and you can have it speak slower or wait longer.
 6. You get a recap: mood and the reason for it, what they shared, what to ask next, and a good time to call.
 
-The Today screen then suggests one person to call, and says why. The calendar shows the days ahead. You can add a reminder by saying "call Mammi on Sunday at six", and keep one thing from a call, or a letter that you photograph. "This month" puts the best of those lines on one page.
+The Today screen then suggests one person to call, and says why. The calendar shows each month: who to call on which day, and when you talked. You can add a reminder by saying "call Mammi on Sunday at six", and keep one thing from a call, or a letter that you photograph. "This month" puts the best of those lines on one page.
 
 ## What each Sarvam model does
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { Confirm } from "@/components/confirm";
 import { LoadFailed } from "@/components/load-failed";
@@ -66,7 +67,10 @@ export function VoiceScreen() {
   return (
     <>
       <header className="flex flex-col gap-2">
-        <h1 className={title}>{words.nav.voice}</h1>
+        <Link href="/settings" className={`${quiet} flex items-center self-start`}>
+          {words.nav.settings}
+        </Link>
+        <h1 className={title}>{t.title}</h1>
         <p className="text-xl text-muted">{t.about}</p>
         {me.is_visitor && <p className={hint}>{t.aboutCopy}</p>}
       </header>

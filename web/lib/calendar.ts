@@ -1,5 +1,5 @@
 import type { Words } from "./words";
-import { clockText, dateIn, dateText, laterDate, ownZone } from "./times";
+import { clockText, dateIn, dateText, laterDate, ownZone } from "./times.ts";
 
 export type Repeat = "daily" | "weekly";
 /** One thing in the days ahead. The date and time are on the user's own clock. */
@@ -13,6 +13,37 @@ export type Entry = {
   outside_hours: boolean;
   reminder: { id: number; starts: string; note: string | null; repeat: Repeat | null } | null;
 };
+
+/** A day on which they talked. */
+export type Talked = { person_id: number; name: string; date: string };
+export type Calendar = { ahead: Entry[]; talked: Talked[] };
+
+export const MONTHS_BACK = 1; // talks are shown for a month
+export const MONTHS_AHEAD = 12; // a reminder can be a year away
+const DAY_MS = 86_400_000;
+
+/** "2026-12" and 1 give "2027-01". */
+export function laterMonth(month: string, by: number) {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
+}
+
+/** Its dates, after a blank for each day of the first week that is in the month before. */
+export function daysOf(month: string): (string | null)[] {
+  const first = new Date(`${month}-01`);
+  const count = (Date.parse(`${laterMonth(month, 1)}-01`) - first.getTime()) / DAY_MS;
+  return [
+    ...Array<null>(first.getUTCDay()).fill(null), // Sunday is 0
+    ...Array.from({ length: count }, (_, n) => laterDate(`${month}-01`, n)),
+  ];
+}
+
+/** Whether it shows on that day. The API gives the next one, and a repeated one goes on from it. */
+export function isOn({ date, reminder }: Entry, day: string) {
+  if (day === date) return true;
+  if (!reminder?.repeat || day < date) return false;
+  return reminder.repeat === "daily" || (Date.parse(day) - Date.parse(date)) % (7 * DAY_MS) === 0;
+}
 
 /** What the form holds. `id` is there when a saved one is being changed. */
 export type Draft = {

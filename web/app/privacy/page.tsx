@@ -170,7 +170,7 @@ export default function PrivacyPage() {
             <Link href="/voice" className={link}>
               My voice
             </Link>{" "}
-            and choose “Delete everything about me”. Your voices are deleted at Sarvam too, and so is
+            in Settings and choose “Delete everything about me”. Your voices are deleted at Sarvam too, and so is
             your sign-in at Supabase. This browser forgets which language you chose.
           </li>
           <li>

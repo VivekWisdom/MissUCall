@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CallLanguagePicker } from "@/components/call-language";
+import { Chevron } from "@/components/chevron";
 import { KeepSpace } from "@/components/keep-space";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
@@ -34,6 +35,17 @@ export function SettingsScreen() {
         <LanguageChoice />
         <p className={hint}>{t.appHint}</p>
       </section>
+
+      <Link
+        href="/voice"
+        className="flex items-center gap-4 rounded-2xl border-2 border-foreground/20 px-5 py-4 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+      >
+        <span className="flex flex-1 flex-col gap-1">
+          <span className={heading}>{words.voice.title}</span>
+          <span className={hint}>{words.voice.about}</span>
+        </span>
+        <Chevron />
+      </Link>
 
       <section className="flex flex-col gap-5">
         <header className="flex flex-col gap-1">

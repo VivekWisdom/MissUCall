@@ -7,10 +7,20 @@ import { Loading } from "@/components/loading";
 import { Record } from "@/components/record";
 import { useWords } from "@/components/screens";
 import { api, useLoad } from "@/lib/api";
-import { type Draft, dayHeading, EMPTY, type Entry, whenText } from "@/lib/calendar";
+import {
+  type Calendar,
+  daysOf,
+  type Draft,
+  dayHeading,
+  EMPTY,
+  type Entry,
+  isOn,
+  whenText,
+} from "@/lib/calendar";
 import type { Person } from "@/lib/people";
 import { dateIn, ownZone } from "@/lib/times";
-import { heading, hint, quiet, secondary, title } from "@/lib/ui";
+import { heading, hint, quiet, secondary } from "@/lib/ui";
+import { MonthGrid } from "./month-grid";
 import { ReminderForm } from "./reminder-form";
 import { ThisMonth } from "./this-month";
 
@@ -20,11 +30,12 @@ export function CalendarScreen() {
   const words = useWords();
   const t = words.calendar;
   const zone = encodeURIComponent(ownZone());
-  const { data: entries, failed, reload } = useLoad<Entry[]>(`/api/calendar?timezone=${zone}`);
+  const { data, failed, reload } = useLoad<Calendar>(`/api/calendar?timezone=${zone}`);
   const { data: people, failed: noPeople, reload: again } = useLoad<Person[]>("/api/people");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [chosen, setDay] = useState<string | null>(null);
 
-  if (!entries || !people) {
+  if (!data || !people) {
     const error = failed ?? noPeople;
     if (!error) return <Loading />;
     return (
@@ -38,7 +49,8 @@ export function CalendarScreen() {
     );
   }
 
-  function close() {
+  function close(savedOn?: string) {
+    if (savedOn) setDay(savedOn);
     setDraft(null);
     reload();
   }
@@ -54,12 +66,67 @@ export function CalendarScreen() {
     );
   }
 
-  const days = [...new Set(entries.map((entry) => entry.date))];
+  // Read only once there is something to show: the page is built ahead, on no particular day.
+  const today = dateIn(ownZone());
+  const day = chosen ?? today;
+  const { ahead, talked } = data;
+  const planned = (date: string) => ahead.filter((entry) => isOn(entry, date));
+  const talks = (date: string) => talked.filter((talk) => talk.date === date);
+
+  function marks(date: string) {
+    const here = planned(date);
+    const before = talks(date);
+    return {
+      reminder: here.some((entry) => entry.reminder),
+      suggested: here.some((entry) => !entry.reminder),
+      talked: before.length > 0,
+      names: [...new Set([...here, ...before].map((one) => one.name))],
+    };
+  }
+
+  /** Swiping to a month opens today, the first day with something on it, or the first of all. */
+  function openMonth(month: string) {
+    const dates = daysOf(month).filter((date) => date !== null);
+    const first = dates.find((date) => planned(date).length || talks(date).length);
+    setDay(dates.includes(today) ? today : (first ?? dates[0]));
+  }
+
+  const [entries, before] = [planned(day), talks(day)];
   return (
     <>
-      <h1 className={title}>{t.title}</h1>
+      <MonthGrid day={day} today={today} marks={marks} onDay={setDay} onMonth={openMonth} />
+
+      <section className="flex flex-col gap-1">
+        <header className="flex items-center justify-between gap-4">
+          <h2 className={heading}>{dayHeading(day, words)}</h2>
+          {day !== today && (
+            <button type="button" onClick={() => setDay(today)} className={quiet}>
+              {words.nav.today}
+            </button>
+          )}
+        </header>
+        {!entries.length && !before.length && <p className="text-xl">{t.empty}</p>}
+        <ul className="flex flex-col divide-y divide-foreground/10">
+          {before.map((talk) => (
+            <li key={`talked-${talk.person_id}`} className="py-3 text-xl">
+              <Link
+                href={`/people/${talk.person_id}`}
+                className="font-semibold underline-offset-4 hover:underline"
+              >
+                {talk.name}
+              </Link>
+              <span className="text-muted"> · {t.talked}</span>
+            </li>
+          ))}
+          {entries.map((entry) => (
+            <li key={`${entry.kind}-${entry.reminder?.id ?? entry.person_id}`} className="py-3">
+              <Planned entry={entry} day={day} onChange={setDraft} onDone={reload} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="flex flex-col gap-3">
-        <p className={hint}>{t.example}</p>
         <Record
           atOnce
           seconds={28}
@@ -71,37 +138,32 @@ export function CalendarScreen() {
             setDraft(await api<Heard>(path, { method: "POST", body: clip }));
           }}
         />
-        <p className={hint}>{t.notKept}</p>
-        <button type="button" onClick={() => setDraft(EMPTY)} className={secondary}>
+        <p className={hint}>
+          {t.example} {t.notKept}
+        </p>
+        <button
+          type="button"
+          onClick={() => setDraft({ ...EMPTY, date: day < today ? null : day })}
+          className={secondary}
+        >
           {t.type}
         </button>
+        <p className={hint}>{t.never}</p>
       </section>
-
-      {!days.length && <p className="text-xl">{t.empty}</p>}
-      {days.map((day) => (
-        <section key={day} className="flex flex-col gap-1">
-          <h2 className={heading}>{dayHeading(day, words)}</h2>
-          <ul className="flex flex-col divide-y divide-foreground/10">
-            {entries
-              .filter((entry) => entry.date === day)
-              .map((entry) => (
-                <li key={`${entry.kind}-${entry.reminder?.id ?? entry.person_id}`} className="py-3">
-                  <Planned entry={entry} onChange={setDraft} onDone={reload} />
-                </li>
-              ))}
-          </ul>
-        </section>
-      ))}
-      <p className={hint}>{t.never}</p>
 
       <ThisMonth />
     </>
   );
 }
 
-type PlannedProps = { entry: Entry; onChange: (draft: Draft) => void; onDone: () => void };
+type PlannedProps = {
+  entry: Entry;
+  day: string; // the one that is open. A repeated reminder shows on several
+  onChange: (draft: Draft) => void;
+  onDone: () => void;
+};
 
-function Planned({ entry, onChange, onDone }: PlannedProps) {
+function Planned({ entry, day, onChange, onDone }: PlannedProps) {
   const words = useWords();
   const t = words.calendar;
   const [busy, setBusy] = useState(false);
@@ -146,7 +208,7 @@ function Planned({ entry, onChange, onDone }: PlannedProps) {
       <div className="flex flex-wrap gap-x-5">
         {reminder ? (
           <>
-            {date === dateIn(ownZone()) && (
+            {day === dateIn(ownZone()) && (
               <button type="button" onClick={talked} disabled={busy} className={quiet}>
                 {words.person.talkedToday}
               </button>

@@ -54,6 +54,18 @@ def heard(monkeypatch):
     return said
 
 
+@pytest.fixture(autouse=True)
+def talks(monkeypatch):
+    """When they talked, for the calendar."""
+    found = []
+
+    async def talks_with(person_ids):
+        return [(who, when) for who, when in found if who in person_ids]
+
+    monkeypatch.setattr(store, "talks_with", talks_with)
+    return found
+
+
 def new(**changes):
     day = (datetime.now(UTC) + timedelta(days=2)).date().isoformat()
     return {"person_id": 1, "date": day, "timezone": ZONE} | changes
@@ -177,10 +189,27 @@ def test_changing_one_makes_it_new_again(monkeypatch):
 def test_a_reminder_does_not_let_anyone_be_rung(client, database):  # noqa: F811
     database["person"] = person(consent_at=None)
     database["reminders"] = [reminder()]
-    [entry] = client.get(f"/api/calendar?timezone={ZONE}").json()
+    [entry] = client.get(f"/api/calendar?timezone={ZONE}").json()["ahead"]
     assert entry["kind"] == "reminder"
     refused = client.post("/api/calls", json={"person_id": 1})
     assert (refused.status_code, refused.json()["detail"]) == (409, "no_consent")
+
+
+def test_the_calendar_shows_each_day_they_talked_once(client, talks):  # noqa: F811
+    late = datetime(2026, 12, 20, 20, 0, tzinfo=UTC)  # already the 21st in India
+    talks += [(1, late), (1, late + timedelta(hours=2)), (1, late + timedelta(days=2))]
+    found = client.get(f"/api/calendar?timezone={ZONE}").json()["talked"]
+    assert [(one["name"], one["date"]) for one in found] == [
+        ("मम्मी", "2026-12-21"),
+        ("मम्मी", "2026-12-23"),
+    ]
+
+
+def test_someone_who_said_stop_is_nowhere_in_the_calendar(client, database, talks):  # noqa: F811
+    database["person"] = person(stopped_at="2026-12-02T10:00:00+00:00")
+    database["reminders"] = [reminder()]
+    talks.append((1, datetime.now(UTC)))
+    assert client.get(f"/api/calendar?timezone={ZONE}").json() == {"ahead": [], "talked": []}
 
 
 def test_today_and_the_file_show_it(client, database):  # noqa: F811
