@@ -43,7 +43,11 @@ const KEPT: [string, string][] = [
   ],
   [
     "If people can ring a phone number that Jumbo answers",
-    "So far only the maker of this app has such a number. For someone you add, a scrambled form of their number and its last four digits, never the number itself. For each call, when it was, whether it sounded like an emergency, and the same short notes, without a mood. A call from a number you haven’t saved is kept with its last four digits, and deleted after 30 days. If a caller seems to need help, also when you were alerted and those four digits, for 30 days.",
+    "So far only the maker of this app has such a number. If one number is opened for everyone, it answers for you only once you switch it on in Settings, and then says your first name to anyone who rings from a number you have saved, or who fakes it. For someone you add, a scrambled form of their number and its last four digits, never the number itself. For each call, when it was, whether it sounded like an emergency, and the same short notes, without a mood. A call from a number you haven’t saved is kept with its last four digits, and deleted after 30 days. With “Only my people” switched on, or on a number for everyone, nothing is kept of a call from a number that nobody has saved, except how many were turned away. If a caller seems to need help, also when you were alerted and those four digits, for 30 days.",
+  ],
+  [
+    "If Jumbo rings someone’s ordinary phone for you",
+    "This is switched off for now. The app would keep when it rang and whether anyone picked up, and the same short notes. You type the number for each call. It goes to Sarvam, which places the call, and the app doesn’t keep it.",
   ],
   [
     "If you turn on notifications",

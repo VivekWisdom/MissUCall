@@ -18,6 +18,7 @@ import { dayAndMonth } from "@/lib/times";
 import { heading, hint, primary, quiet, secondary, title } from "@/lib/ui";
 import { PersonForm } from "../person-form";
 import { AppInvite } from "./app-invite";
+import { RingTheirPhone } from "./ring-their-phone";
 import { TheirNumber } from "./their-number";
 import { type BetterTime, TheirTimes } from "./their-times";
 
@@ -161,6 +162,8 @@ export function PersonScreen({ id }: { id: string }) {
       )}
 
       <TheirNumber person={person} onDone={reload} />
+
+      <RingTheirPhone key={person.phone_ending} person={person} />
 
       {!person.stopped && <AppInvite person={person} />}
 
