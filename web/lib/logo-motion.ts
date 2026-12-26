@@ -1,6 +1,6 @@
 /** How the logo moves. Plain numbers in and SVG attributes out, so it needs no animation library. */
 
-import { EAR_AT } from "@/components/logo/shapes";
+import { EAR_AT } from "../components/logo/shapes.ts";
 
 /**
  * What the logo shows. The elephant is the AI, so it is there only while the AI is.
@@ -11,6 +11,7 @@ import { EAR_AT } from "@/components/logo/shapes";
  * - `company`: the AI and the person are talking
  * - `together`: the AI has left, and the U is the line between two phones
  * - `goodbye`: a good call has ended
+ * - `welcome`: on Today, the elephant comes up and waves
  */
 export type LogoState =
   | "calm"
@@ -19,7 +20,8 @@ export type LogoState =
   | "join"
   | "company"
   | "together"
-  | "goodbye";
+  | "goodbye"
+  | "welcome";
 
 const { PI, abs, exp, floor, max, min, sin } = Math;
 const TURN = 2 * PI;
@@ -164,6 +166,7 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
     line: away === wasAway ? (away ? 1 : 0) : away ? max(0, spring(t - 0.3)) : 1 - smooth(t / 0.25),
     eye: blink(t),
   };
+  if (state === "welcome") look.up = spring(t - 0.15);
 
   if (state === "ringing") {
     const jolt = shake(t % 1.5, 0.65);
@@ -206,8 +209,9 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
       voice: { at: mine ? mix(106, -8, at) : mix(-8, 106, at), strength: sin(PI * at), mine },
     });
   }
-  if (state === "goodbye" && t > 0.35) {
-    const s = t - 0.35;
+  const waves = state === "goodbye" ? 0.35 : state === "welcome" ? 0.75 : Infinity;
+  if (t > waves) {
+    const s = t - waves;
     const w = exp(-1.1 * s) * min(1, s * 5);
     return draw({
       ...look,
@@ -220,6 +224,9 @@ export function pose(state: LogoState, before: LogoState, t: number, left = 1): 
   }
   return draw(look);
 }
+
+/** How long the wave on Today takes, with a blink or two after it. */
+export const WELCOME_SECONDS = 8.2;
 
 /** How long the wordmark takes to play. */
 export const INTRO_SECONDS = 5.6;

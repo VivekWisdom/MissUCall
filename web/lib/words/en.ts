@@ -63,6 +63,8 @@ export const en = {
   },
 
   today: {
+    hello: (name: string) => `Hello, ${name}`,
+    helloThere: "Hello!",
     since: (days: number) => (days === 1 ? "It’s been a day." : `It’s been ${days} days.`),
     emergency: "They described an emergency on their last call, and were told to call 112.",
     low: "They seemed low on their last two calls.",
@@ -620,8 +622,9 @@ export const en = {
     title: "Keep your space",
     text: "Sign in with Google to keep your space after three days, and to open it on your other devices.",
     button: "Continue with Google",
-    what: "Supabase, which runs the sign-in, keeps your Google name and email. The app doesn’t use them.",
+    what: "Supabase, which runs the sign-in, keeps your Google name and email. The app takes only your first name, and you can change it in setup.",
     kept: "Your space is kept with your Google account. It isn’t deleted by itself.",
+    signedIn: (name: string) => `You’re signed in as ${name}`,
     signOut: "Sign out",
     failed: "Signing in didn’t work. Try again in a moment.",
   },

@@ -172,7 +172,7 @@ The brief ruled out login. The user has since asked for it, so that people can c
 - **If that device already has a different trial space,** the saved one opens and the trial one expires as usual. Telling them first isn't built.
 - **The database stays closed to browsers.** The API checks the sign-in, then sets the same httpOnly cookie as today.
 - **Daily limits stay.** The code now treats any space without an end date as the owner's, with no limits. "Owner" must become its own field before any space is kept.
-- **Only the sign-in ID goes in our tables,** not the email address. Supabase Auth holds that.
+- **Only the sign-in ID goes in our tables,** not the email address. Supabase Auth holds that. Since 26 December the first name goes there too, if they still have the made-up one. The user asked for it.
 - **Deleting everything** also deletes the sign-in account and the voice at Sarvam. Deleting a kept space that nobody has used for 90 days was proposed, and isn't built.
 
 **Scoped again on 25 December.** Google only, through Supabase Auth. Vercel hosts it, and its own "Sign in with Vercel" is only for people with Vercel accounts. Email codes wait, because they need a mail provider.

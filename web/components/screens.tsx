@@ -13,6 +13,7 @@ import {
 import { api } from "@/lib/api";
 import { field, hint, label } from "@/lib/ui";
 import { ALL_LANGUAGES, htmlLang, isLanguage, type Language, LANGUAGES } from "@/lib/languages";
+import type { Me } from "@/lib/people";
 import { loadWords, type Words, wordsIn } from "@/lib/words";
 import { en } from "@/lib/words/en";
 import { SMALL } from "@/lib/words/small";
@@ -78,7 +79,12 @@ async function save(language: Language) {
 }
 
 /** Whether we are inside `Screens`, and whether this browser has a space to save a choice in. */
-const Inside = createContext({ screens: false, hasSpace: false });
+const Inside = createContext<{ screens: boolean; me: Me | null }>({ screens: false, me: null });
+
+/** Whose space it is. Null until we know, and without a space. */
+export function useMe() {
+  return useContext(Inside).me;
+}
 
 /** Reads the browser itself, so that parts of a page React wakes later still start in English. */
 function useLanguage(which: () => Language) {
@@ -112,23 +118,23 @@ export function Small({ word }: { word: keyof (typeof SMALL)["en"] }) {
 export function Screens({ children }: { children: React.ReactNode }) {
   const language = useLanguage(shown);
   const wanted = useLanguage(remembered);
-  const [hasSpace, setHasSpace] = useState(false);
+  const [me, setMe] = useState<Me | null>(null);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
     const before = saves;
-    api<{ language: Language }>("/api/me").then(
-      (me) => {
+    api<Me>("/api/me").then(
+      (found) => {
         if (!active) return;
-        if (!saving && saves === before) remember(me.language);
-        setHasSpace(true);
+        if (!saving && saves === before) remember(found.language);
+        setMe(found);
       },
       () => {}, // nobody's space yet, or offline: the page itself says so
     );
     return () => {
       active = false;
-      setHasSpace(false); // coming back asks again, so an old answer can't undo a new choice
+      setMe(null); // coming back asks again, so an old answer can't undo a new choice
     };
   }, []);
 
@@ -148,7 +154,7 @@ export function Screens({ children }: { children: React.ReactNode }) {
         suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: HIDE_ENGLISH }}
       />
-      <Inside value={{ screens: true, hasSpace }}>{children}</Inside>
+      <Inside value={{ screens: true, me }}>{children}</Inside>
     </div>
   );
 }
@@ -160,7 +166,7 @@ export function Screens({ children }: { children: React.ReactNode }) {
 export function LanguageChoice({ withoutSpace = false }: { withoutSpace?: boolean }) {
   const t = useWords();
   const chosen = useLanguage(remembered);
-  const { hasSpace } = useContext(Inside);
+  const hasSpace = useMe() !== null;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const note = useId();

@@ -2,10 +2,12 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
+import { forgetGreeting, signingIn } from "@/lib/greeting";
 import { stopHere } from "@/lib/notify";
 import { inPhoneApp, tellApp } from "@/lib/phone-app";
 import type { Me } from "@/lib/people";
 import { heading, hint, secondary } from "@/lib/ui";
+import { Avatar } from "./avatar";
 import { leavePhoneApp } from "./phone-app";
 import { remembered, useWords } from "./screens";
 import { enter } from "./try-it";
@@ -45,6 +47,7 @@ export function GoogleSignIn({
             event.preventDefault(); // Google refuses to open inside an app
             tellApp({ type: "sign-in", language: remembered() });
           }
+          signingIn();
           const back = to ? `&to=${to}` : "";
           event.currentTarget.href = `/api/sign-in?language=${remembered()}${back}`;
         }}
@@ -71,6 +74,7 @@ export function KeepSpace({ me }: { me: Me }) {
       await stopHere(); // whoever uses this browser next must not see who rang
       await api("/api/sign-out", { method: "POST" });
       leavePhoneApp();
+      forgetGreeting();
       enter("/");
     } catch {
       setFailed(true);
@@ -81,6 +85,12 @@ export function KeepSpace({ me }: { me: Me }) {
   if (me.signed_in) {
     return (
       <section className="flex flex-col gap-3">
+        {!me.name_is_made_up && (
+          <div className="flex items-center gap-4">
+            <Avatar id={me.name.length} name={me.name} />
+            <h2 className={`${heading} min-w-0 break-words`}>{t.signedIn(me.name)}</h2>
+          </div>
+        )}
         <p className="text-xl">{t.kept}</p>
         {failed && (
           <p role="alert" className="text-xl text-danger">

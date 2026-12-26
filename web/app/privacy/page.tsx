@@ -51,7 +51,7 @@ const KEPT: [string, string][] = [
   ],
   [
     "If you connect with someone who has an account too",
-    "On your side, that you two are connected, that you said you are 18 or over, and when you agreed. An invite works once and for seven days, and we keep only a scrambled form of it. Each of you has your own space: neither sees the other’s notes, recaps, moods, calling hours, or what the other calls them. The invite shows the name you typed for yourself. Either of you can end it, and it then ends for both.",
+    "On your side, that you two are connected, that you said you are 18 or over, and when you agreed. An invite works once and for seven days, and we keep only a scrambled form of it. Each of you has your own space: neither sees the other’s notes, recaps, moods, calling hours, or what the other calls them. The invite shows your name. Either of you can end it, and it then ends for both.",
   ],
   [
     "When two accounts ring each other",
@@ -87,7 +87,7 @@ const KEPT: [string, string][] = [
   ],
   [
     "Your Google account, if you sign in",
-    "Supabase, which runs the sign-in, keeps the name, email address and picture link that Google gives it. The app itself uses only an ID, to find your space.",
+    "Supabase, which runs the sign-in, keeps the name, email address and picture link that Google gives it. The app itself uses an ID, to find your space, and your first name: we keep it as your name, to greet you and to say who is calling, unless you typed another one. You can change it in setup.",
   ],
   [
     "One note in your browser, if you choose a language other than English",

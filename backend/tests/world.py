@@ -77,6 +77,9 @@ def world(monkeypatch):
             raise sign_in.SignInFailed("no")
         return account
 
+    async def first_name(_account):
+        return None
+
     async def send(phones, ring):
         made.pushed += [(push_token, ring.payload()) for _, push_token in phones]
         return [push.Sent.YES] * len(phones)
@@ -103,6 +106,7 @@ def world(monkeypatch):
     monkeypatch.setattr(livekit, "LiveKitAPI", NoRooms)
     monkeypatch.setattr(notify, "tell", tell)
     monkeypatch.setattr(sign_in, "who_signed_in", who_signed_in)
+    monkeypatch.setattr(sign_in, "first_name", first_name)
     monkeypatch.setattr(push, "send", send)
     monkeypatch.setattr(push, "services", lambda: {push.Platform.ANDROID: None})
     return made

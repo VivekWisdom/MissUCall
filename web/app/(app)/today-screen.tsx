@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LoadFailed } from "@/components/load-failed";
 import { GoodToday } from "@/components/good-today";
+import { Hello } from "@/components/hello";
 import { Loading } from "@/components/loading";
 import { NotificationOffer } from "@/components/notifications";
 import { OtherCalls } from "@/components/other-calls";
@@ -103,6 +104,7 @@ export function TodayScreen() {
   if (!suggestion) {
     return (
       <div className="flex flex-1 flex-col justify-center gap-4">
+        <Hello />
         <OtherCalls>
           <Answers />
           <h1 className={title}>{t.caughtUp}</h1>
@@ -227,6 +229,7 @@ export function TodayScreen() {
 
   return (
     <>
+      {!urgent && <Hello />}
       <OtherCalls urgentChild={urgent}>
         {/* Someone who may need help comes before what others answered. */}
         {!urgent && <Answers />}

@@ -69,6 +69,8 @@ export type Me = {
   is_visitor: boolean;
   signed_in: boolean;
   name: string;
+  /** They still have the name we gave them, so it isn't theirs. */
+  name_is_made_up: boolean;
   consented: boolean;
   styles: Opening[];
   /** Of the screens. */
