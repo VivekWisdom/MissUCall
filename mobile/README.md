@@ -2,7 +2,7 @@
 
 For the person who is called. Their phone rings like for any other call, and they talk in the app. Android and iPhone share this code (Expo and React Native). The name of the app comes from `../app.config.json`.
 
-**It has never run on a real phone.** See [What is not proven](#what-is-not-proven).
+**On 26 December 2026 it rang a Pixel 9a, and both sides heard each other.** It has never run on an iPhone. See [What is not proven](#what-is-not-proven).
 
 ## Try it without a server
 
@@ -70,7 +70,7 @@ If the module doesn't work out, `react-native-callkeep` with `react-native-voip-
 
 Checked without a phone: the logic by tests, both bundles, `expo prebuild` (permissions, background modes, texts), the mock screens in a browser, and both `RingPush` files compiled and run alone.
 
-Nothing native has been built as an app. So these are open:
+On Android it has been built, and one call worked. The rest of these are open:
 
 - That the pinned versions link on an iPhone, and that the whole patch compiles on both.
 - That a push rings a phone that is locked, asleep or has the app closed.
