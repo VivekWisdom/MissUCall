@@ -17,7 +17,13 @@ import { heading } from "@/lib/ui";
 import { Slider } from "./slider";
 
 /** What a day shows before it is opened. */
-export type Marks = { reminder: boolean; suggested: boolean; talked: boolean; names: string[] };
+export type Marks = {
+  reminder: boolean;
+  others: boolean; // someone else's turn
+  suggested: boolean;
+  talked: boolean;
+  names: string[];
+};
 
 type Props = {
   day: string; // the chosen one. It decides which week and month show
@@ -158,6 +164,7 @@ function Day({ date, column, marks, chosen, isToday, onChoose, children }: DayPr
       </span>
       <span className="flex h-2 items-center gap-1">
         {marks.reminder && <i className="size-2 rounded-full bg-accent" />}
+        {marks.others && <i className="size-2 rounded-full bg-foreground/30" />}
         {marks.suggested && <i className="size-2 rounded-full border-2 border-accent" />}
       </span>
     </button>

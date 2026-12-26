@@ -11,12 +11,28 @@ export type Entry = {
   date: string;
   time: string | null;
   outside_hours: boolean;
+  /** From a week plan that knew no time that suits. */
+  ask_time: boolean;
   reminder: { id: number; starts: string; note: string | null; repeat: Repeat | null } | null;
 };
 
 /** A day on which they talked. */
 export type Talked = { person_id: number; name: string; date: string };
-export type Calendar = { ahead: Entry[]; talked: Talked[] };
+/** A call that someone else makes, from a week plan. We don't know if it takes place. */
+export type Planned = {
+  circle_id: number;
+  person_id: number;
+  name: string;
+  caller_name: string;
+  /** Which question from the fixed list. */
+  ask: string;
+  date: string;
+  time: string | null;
+  time_there: string | null;
+  /** The day where the person lives. */
+  their_day: string;
+};
+export type Calendar = { ahead: Entry[]; talked: Talked[]; planned: Planned[] };
 
 export const MONTHS_BACK = 1; // talks are shown for a month
 export const MONTHS_AHEAD = 12; // a reminder can be a year away

@@ -5,9 +5,19 @@ import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { useWords } from "@/components/screens";
 import { api } from "@/lib/api";
-import { type Draft, dayHeading, EMPTY, type Entry, type Talked, whenText } from "@/lib/calendar";
+import {
+  type Draft,
+  dayHeading,
+  EMPTY,
+  type Entry,
+  type Planned,
+  type Talked,
+  whenText,
+} from "@/lib/calendar";
 import { lastTalked, type Person } from "@/lib/people";
+import { clockText } from "@/lib/times";
 import { hint, quiet } from "@/lib/ui";
+import { questions } from "@/lib/week";
 
 const card = "rounded-3xl bg-white px-4 py-3 shadow-sm shadow-foreground/10";
 const outline =
@@ -68,6 +78,55 @@ export function TalkedCard({ talk }: { talk: Talked }) {
   );
 }
 
+/** Someone else's turn, from a week plan. Lighter, and with nothing to press but its removal:
+ * whether they called is not for us to say. */
+export function TheirCard({ call, onGone }: { call: Planned; onGone: () => void }) {
+  const words = useWords();
+  const t = words.family;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const title = t.theyCall(call.caller_name, call.name);
+  const there = call.time_there && t.there(clockText(call.time_there, words), call.name);
+  const question = questions(words)[call.ask];
+
+  async function remove() {
+    setBusy(true);
+    setError(false);
+    try {
+      const path = `/api/circles/${call.circle_id}/plan/calls/${call.person_id}/${call.their_day}`;
+      await api(path, { method: "DELETE" });
+      onGone();
+    } catch {
+      setError(true);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col rounded-3xl border-2 border-foreground/10 px-4 py-3">
+      <p className="text-xl wrap-anywhere">{title}</p>
+      <p className={hint}>
+        {call.time ? [clockText(call.time, words), there].filter(Boolean).join(" · ") : t.askTime}
+      </p>
+      {question && <p className={hint}>{t.ask(question)}</p>}
+      {error && (
+        <p role="alert" className="text-xl text-danger">
+          {words.didntSave}
+        </p>
+      )}
+      <button
+        type="button"
+        aria-label={`${title}. ${t.removeCall}`}
+        disabled={busy}
+        onClick={remove}
+        className={`${quiet} self-start`}
+      >
+        {t.removeCall}
+      </button>
+    </div>
+  );
+}
+
 type PlannedProps = {
   entry: Entry;
   isToday: boolean;
@@ -124,6 +183,7 @@ export function PlannedCard({ entry, isToday, onChange, onDone }: PlannedProps) 
       </div>
       {!reminder && time && <p className={hint}>{why}</p>}
       {reminder?.note && <p className="text-xl">{reminder.note}</p>}
+      {entry.ask_time && <p className={hint}>{words.family.askTime}</p>}
       {entry.outside_hours && <p className={hint}>{t.outside}</p>}
       {error && (
         <p role="alert" className="text-xl text-danger">

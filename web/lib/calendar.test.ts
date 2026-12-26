@@ -21,6 +21,7 @@ const entry = (date: string, repeat: Repeat | null): Entry => ({
   date,
   time: null,
   outside_hours: false,
+  ask_time: false,
   reminder: { id: 1, starts: date, note: null, repeat },
 });
 
