@@ -9,6 +9,7 @@ import logging
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from . import notify, store
@@ -17,6 +18,7 @@ from .core.flow import Event, Outcome, State
 from .core.incoming import Finished
 from .core.rules import Person
 from .sarvam import prism, recap, voice
+from .stores import help as alerts
 
 logger = logging.getLogger("missucall.phone")
 
@@ -77,6 +79,37 @@ async def _known(person: Person) -> Sequence[str]:
     return [memory.text for memory in await store.remembered(person.id)]
 
 
+async def alert(call_id: UUID, user: store.User, person: Person | None, ending: str) -> None:
+    """Tell the user at once that someone may need help, and only once for each call. It counts as
+    sent when a browser was reached, so the check after the call tries again if none was. When the
+    database doesn't answer, two alerts are better than none."""
+    try:
+        if not await alerts.begin(call_id, user.id, person, ending):
+            return
+    except store.StoreError as error:
+        logger.warning("an alert couldn't be noted (%s)", type(error).__name__)
+    await _send_alert(call_id, user, person)
+
+
+async def _send_alert(call_id: UUID, user: store.User, person: Person | None) -> None:
+    if await notify.tell(user, notify.Note(notify.Kind.EMERGENCY, person, str(call_id))):
+        try:
+            await alerts.sent(call_id)
+        except store.StoreError as error:
+            logger.warning("an alert couldn't be marked (%s)", type(error).__name__)
+
+
+async def _alert_after(call: Finished, user: store.User, person: Person | None) -> None:
+    """In case the agent never told us, or nobody was reached then."""
+    try:
+        new = await alerts.begin(call.id, user.id, person, incoming.ending(call.phone))
+        if not new and await alerts.was_sent(call.id):
+            return
+    except store.StoreError as error:
+        logger.warning("an alert couldn't be looked up (%s)", type(error).__name__)
+    await _send_alert(call.id, user, person)
+
+
 async def take(call: Finished, user: store.User, person: Person | None) -> None:
     """Everything after the call. It is already saved by now, marked as being written."""
     kind: notify.Kind | None = notify.Kind.RANG  # also when it can't be written
@@ -113,7 +146,7 @@ async def _write(call: Finished, user: store.User, person: Person | None) -> not
         await store.may_have_stopped(person.id, call.at)
     if Event.EMERGENCY in events:
         # Before it is saved, so that nothing can hold it up.
-        await notify.tell(user, notify.Note(notify.Kind.EMERGENCY, person, str(call.id)))
+        await _alert_after(call, user, person)
         if person:
             await store.finish_call(call.id, Outcome.EMERGENCY, recap="none")
         else:

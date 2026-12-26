@@ -62,11 +62,14 @@ class Note:
 
     def payload(self, language: str) -> bytes:
         """Everything a browser is told."""
+        page = f"/people/{self.person.id}" if self.person else "/"
+        if self.kind is Kind.EMERGENCY and self.call_id:
+            page = f"/help#{self.call_id}"  # after the #, so that it reaches no server log
         found = {
             "kind": self.kind,
             "name": self.person.name if self.person else None,
             "language": language,
-            "open": f"/people/{self.person.id}" if self.person else "/",
+            "open": page,
             # An emergency stays, whatever else comes about the same call.
             "tag": f"{self.call_id}{self.kind}" if self.kind is Kind.EMERGENCY else self.call_id,
         }

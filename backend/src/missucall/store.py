@@ -450,14 +450,14 @@ async def new_call(person_id: int) -> UUID:
     return UUID((await _send("POST", "calls", json={"person_id": person_id}))[0]["id"])
 
 
-async def _add_once(table: str, **values) -> bool:
+async def _add_once(table: str, key: str = "id", **values) -> bool:
     """False if it is there already."""
     return bool(
         await _send(
             "POST",
             table,
             prefer="resolution=ignore-duplicates",
-            params={"on_conflict": "id"},
+            params={"on_conflict": key},
             json=values,
         )
     )

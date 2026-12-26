@@ -354,7 +354,7 @@ class Call:
         logger.info("%s -> %s", event, move.state)
         if event is Event.EMERGENCY:
             self.tell(notify.Kind.EMERGENCY)  # now, not once the call is over
-        if move.state in (State.CONNECTED, State.TRANSLATING) and not self.interpreter:
+        if move.state in (State.CONNECTED, State.HELP, State.TRANSLATING) and not self.interpreter:
             self.session.input.set_audio_enabled(False)  # stop listening at this moment
         for timer in self.timers:
             timer.cancel()
@@ -407,7 +407,10 @@ class Call:
         except (RuntimeError, TimeoutError, api.ServerError) as error:
             logger.warning("move to %s hit %s", move.state, type(error).__name__)
         self.touch()
-        if move.state in (State.CONNECTED, State.ENDED):
+        here = RELATIVE in self.ctx.room.remote_participants
+        if move.outcome is Outcome.EMERGENCY and here and self.dispatch(Event.TOLD_112):
+            return  # Jumbo goes, but the line stays open for the user
+        if move.state in (State.CONNECTED, State.HELP, State.ENDED):
             await self.leave(hang_up=move.state is State.ENDED)
 
     async def go_on_without(self, move: Move) -> bool:
