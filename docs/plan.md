@@ -401,7 +401,7 @@ The user photographs a handwritten letter, a note or a family recipe. It becomes
 
 **How it works**
 
-1. The user picks one photo and says which language it is in. The browser makes it smaller and turns it into a JPEG, because iPhones save HEIC.
+1. The user takes or picks one photo. The browser makes it smaller and turns it into a JPEG, because iPhones save HEIC.
 2. The API sends it to Document AI Parse: `POST /doc-ai/v1/job/parse` with `language`, `content_type="handwritten"` (or `mixed`) and `output_format="md"`. It is a job: we ask for its status until it is done, then fetch a ZIP with the text. The screen shows that it is reading.
 3. The text appears beside the photo for correcting. **Nothing is saved until the user presses Save.**
 4. The photo is never saved by the app.

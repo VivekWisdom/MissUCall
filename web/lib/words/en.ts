@@ -716,8 +716,8 @@ export const en = {
     papers: "Please don’t use this for medical, bank or identity papers.",
     goes:
       "The photo goes to Sarvam to be read, and Sarvam may keep it for a time. This app doesn’t keep it.",
-    language: "Which language is it in?",
-    choose: "Take or choose a photo",
+    take: "Take a photo",
+    choose: "Choose from your photos",
     reading: "Reading the page…",
     text: "What it says",
     check: "Compare it with the photo and correct it. Nothing is saved yet.",

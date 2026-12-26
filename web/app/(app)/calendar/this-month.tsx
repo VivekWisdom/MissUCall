@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Chevron } from "@/components/chevron";
+import { Envelope } from "@/components/envelope";
 import { LoadFailed } from "@/components/load-failed";
 import { Loading } from "@/components/loading";
 import { useWords } from "@/components/screens";
@@ -45,12 +47,22 @@ export function ThisMonth() {
           <ul className="flex flex-col gap-4">
             {page.lines.map((line) => (
               <li key={line.text} className="border-l-4 border-accent pl-4">
-                <p
-                  lang={langOf(line.text)}
-                  className={line.is_letter ? "line-clamp-6 text-xl whitespace-pre-line" : "text-2xl"}
-                >
-                  {line.text}
-                </p>
+                {line.is_letter ? (
+                  <details className="group" lang={langOf(line.text)}>
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 text-2xl focus-visible:outline-4 focus-visible:outline-foreground [&::-webkit-details-marker]:hidden">
+                      <Envelope small />
+                      <span className="min-w-0 flex-1 truncate">{line.text}</span>
+                      <span className="text-muted group-open:rotate-90">
+                        <Chevron />
+                      </span>
+                    </summary>
+                    <p className="py-2 text-xl whitespace-pre-line">{line.text}</p>
+                  </details>
+                ) : (
+                  <p lang={langOf(line.text)} className="text-2xl">
+                    {line.text}
+                  </p>
+                )}
                 <p className={hint}>
                   {[
                     day(line.when),

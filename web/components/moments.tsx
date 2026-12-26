@@ -5,7 +5,9 @@ import { api, useLoad } from "@/lib/api";
 import { langOf } from "@/lib/languages";
 import type { Person } from "@/lib/people";
 import { dayAndMonth } from "@/lib/times";
-import { heading, hint, quiet } from "@/lib/ui";
+import { card, heading, hint, quiet } from "@/lib/ui";
+import { Chevron } from "./chevron";
+import { Envelope } from "./envelope";
 import { KeepMoment } from "./keep-moment";
 import { LetterFromHome } from "./letter-from-home";
 import { useWords } from "./screens";
@@ -37,7 +39,7 @@ export function Moments({ person }: Props) {
 
   return (
     <>
-      <section className="flex flex-col gap-4">
+      <section className={`${card} flex flex-col gap-4`}>
         <h2 className={heading}>{t.title}</h2>
         {error && (
           <p role="alert" className="text-xl text-danger">
@@ -45,20 +47,36 @@ export function Moments({ person }: Props) {
           </p>
         )}
         {kept && kept.length > 0 && (
-          <ul className="flex flex-col gap-3 text-xl">
+          <ul className="flex flex-col divide-y divide-foreground/10">
             {kept.map(({ id, text, created_at, is_letter }) => (
               <li key={id}>
-                <p lang={langOf(text)} className="whitespace-pre-line">
-                  {text}
-                </p>
-                <p className={`${hint} flex items-center gap-4`}>
-                  {[dayAndMonth(new Date(created_at), words), is_letter && words.letter.from]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  <button type="button" disabled={busy} onClick={() => remove(id)} className={quiet}>
+                <details className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 text-xl focus-visible:outline-4 focus-visible:outline-foreground [&::-webkit-details-marker]:hidden">
+                    {is_letter && <Envelope small />}
+                    <span lang={langOf(text)} className="min-w-0 flex-1 truncate group-open:hidden">
+                      {text}
+                    </span>
+                    <span className={`${hint} hidden flex-1 group-open:block`}>
+                      {[dayAndMonth(new Date(created_at), words), is_letter && words.letter.from]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <span className="text-muted group-open:rotate-90">
+                      <Chevron />
+                    </span>
+                  </summary>
+                  <p lang={langOf(text)} className="text-xl whitespace-pre-line">
+                    {text}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => remove(id)}
+                    className={`${quiet} mb-2`}
+                  >
                     {t.remove}
                   </button>
-                </p>
+                </details>
               </li>
             ))}
           </ul>

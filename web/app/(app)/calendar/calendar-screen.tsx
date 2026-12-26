@@ -10,7 +10,7 @@ import { api, useLoad } from "@/lib/api";
 import { type Calendar, type Draft, dayHeading, EMPTY, isOn } from "@/lib/calendar";
 import type { Person } from "@/lib/people";
 import { dateIn, ownZone } from "@/lib/times";
-import { heading, hint, quiet } from "@/lib/ui";
+import { heading, hint, quiet, secondary } from "@/lib/ui";
 import { PlannedCard, Suggested, TalkedCard } from "./cards";
 import { Days } from "./days";
 import { ReminderForm } from "./reminder-form";
@@ -135,7 +135,7 @@ export function CalendarScreen() {
         <button
           type="button"
           onClick={() => setDraft({ ...EMPTY, date: day < today ? null : day })}
-          className={quiet}
+          className={secondary}
         >
           {t.type}
         </button>

@@ -965,15 +965,13 @@ async def forget_moment(person: MyPerson, moment_id: int) -> None:
 
 
 @app.post("/api/people/{person_id}/letters/read")
-async def read_letter(
-    request: Request, user: MyUser, person: MyPerson, language: Language
-) -> LetterText:
+async def read_letter(request: Request, user: MyUser, _person: MyPerson) -> LetterText:
     """The text of a photographed page, for the user to correct. It saves nothing."""
     photo = await body_of(request, letter.LARGEST_PHOTO)
     if not photo.startswith(letter.JPEG):
         raise letter.Refused(letter.Problem.PHOTO)
     await allow(limits.Kind.LETTER, user)
-    return LetterText(text=await reader.read(voice.client(), photo, language))
+    return LetterText(text=await reader.read(voice.client(), photo))
 
 
 async def choice_for(

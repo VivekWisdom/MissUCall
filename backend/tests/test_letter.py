@@ -14,7 +14,7 @@ from missucall.sarvam import prism
 
 from .test_api import client, database  # noqa: F401
 
-READ = "/api/people/1/letters/read?language=hi"
+READ = "/api/people/1/letters/read"
 PHOTO = letter.JPEG + b"a made-up page"
 
 
@@ -54,14 +54,14 @@ def prism_says(monkeypatch):
 
 
 def read(sarvam):
-    return asyncio.run(reader.read(sarvam, PHOTO, Language.HINDI))
+    return asyncio.run(reader.read(sarvam, PHOTO))
 
 
 def test_a_page_is_read_in_order(prism_says):
     sarvam = DocumentAI(block("तुम्हारी माँ", 2), block("## प्यारे बेटे,", 1))
     assert read(sarvam) == "प्यारे बेटे,\nतुम्हारी माँ"
     [sent] = sarvam.sent
-    assert (sent["language"], sent["content_type"]) == ("hi-IN", "handwritten")
+    assert sent["content_type"] == "handwritten" and "language" not in sent
     assert sent["file"][0][0] == "page.jpg"  # never the name of the user's file
 
 
@@ -117,8 +117,8 @@ def page(monkeypatch, client, database):  # noqa: F811
     """What reading answers, and everything that was saved."""
     data = {"text": "Dear Meera", "asked": [], "saved": []}
 
-    async def fake(_sarvam, photo, language):
-        data["asked"].append((photo, language))
+    async def fake(_sarvam, photo):
+        data["asked"].append(photo)
         if isinstance(data["text"], Exception):
             raise data["text"]
         return data["text"]
@@ -137,7 +137,7 @@ def page(monkeypatch, client, database):  # noqa: F811
 
 def test_reading_a_letter_saves_nothing(client, page):  # noqa: F811
     assert client.post(READ, content=PHOTO).json() == {"text": "Dear Meera"}
-    assert page["asked"] == [(PHOTO, Language.HINDI)]
+    assert page["asked"] == [PHOTO]
     assert page["saved"] == []
 
 

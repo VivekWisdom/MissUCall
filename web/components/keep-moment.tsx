@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api, limitReached } from "@/lib/api";
-import { field, hint, label, primary, quiet } from "@/lib/ui";
+import { field, hint, label, primary, quiet, secondary } from "@/lib/ui";
 import { Record } from "./record";
 import { useWords } from "./screens";
 
@@ -66,10 +66,9 @@ export function KeepMoment({ person, onKept }: Props) {
             setText(heard.text);
           }}
         />
-        <p className={hint}>{words.calendar.notKept}</p>
         <button
           type="button"
-          className={quiet}
+          className={secondary}
           onClick={() => {
             setRough(false);
             setText("");
@@ -77,6 +76,7 @@ export function KeepMoment({ person, onKept }: Props) {
         >
           {t.type}
         </button>
+        <p className={hint}>{words.calendar.notKept}</p>
       </div>
     );
   }

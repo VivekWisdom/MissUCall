@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError, limitReached } from "@/lib/api";
-import { ALL_LANGUAGES, LANGUAGES, type Language } from "@/lib/languages";
 import { smaller } from "@/lib/photo";
 import { field, hint, label, primary, quiet, secondary } from "@/lib/ui";
 import type { Words } from "@/lib/words";
@@ -11,9 +10,11 @@ import { useWords } from "./screens";
 const LONGEST = 4000; // as in core/letter.py
 
 type Props = {
-  person: { id: number; name: string; language: Language };
+  person: { id: number };
+  onStart: () => void;
   onKept: () => void;
-  onClose: () => void;
+  /** Without it there is nothing to go back to, so there is no Cancel before a photo is read. */
+  onClose?: () => void;
 };
 
 function problem(reason: unknown, words: Words) {
@@ -25,12 +26,12 @@ function problem(reason: unknown, words: Words) {
 }
 
 /** A letter or a recipe from home, read from a photo. Only the corrected text is saved. */
-export function KeepLetter({ person, onKept, onClose }: Props) {
+export function KeepLetter({ person, onStart, onKept, onClose }: Props) {
   const words = useWords();
   const t = words.letter;
   const path = `/api/people/${person.id}`;
-  const file = useRef<HTMLInputElement>(null);
-  const [language, setLanguage] = useState<Language>(person.language);
+  const camera = useRef<HTMLInputElement>(null);
+  const library = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,6 +41,7 @@ export function KeepLetter({ person, onKept, onClose }: Props) {
 
   async function read(chosen: File | undefined) {
     if (!chosen) return;
+    onStart();
     setBusy(true);
     setError(null);
     try {
@@ -47,7 +49,7 @@ export function KeepLetter({ person, onKept, onClose }: Props) {
         throw new ApiError(0, null, "photo");
       });
       setPhoto(URL.createObjectURL(body));
-      const found = await api<{ text: string }>(`${path}/letters/read?language=${language}`, {
+      const found = await api<{ text: string }>(`${path}/letters/read`, {
         method: "POST",
         body,
       });
@@ -85,48 +87,47 @@ export function KeepLetter({ person, onKept, onClose }: Props) {
   );
 
   if (text === null) {
+    const input = {
+      type: "file",
+      accept: "image/*",
+      hidden: true,
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+        void read(event.target.files?.[0]);
+        event.target.value = ""; // so that the same photo can be chosen again
+      },
+    };
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-xl font-semibold">{t.papers}</p>
-        <p className={hint}>{t.goes}</p>
-        <label className="flex flex-col gap-2">
-          <span className={label}>{t.language}</span>
-          <select
-            className={field}
-            value={language}
-            disabled={busy}
-            onChange={(event) => setLanguage(event.target.value as Language)}
-          >
-            {ALL_LANGUAGES.map((one) => (
-              <option key={one} value={one}>
-                {LANGUAGES[one].own}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="text-lg font-semibold">{t.papers}</p>
         {trouble}
         {picture}
-        <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(event) => {
-            void read(event.target.files?.[0]);
-            event.target.value = ""; // so that the same photo can be chosen again
-          }}
-        />
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => file.current?.click()}
-          className={secondary}
-        >
-          {busy ? t.reading : t.choose}
-        </button>
-        <button type="button" disabled={busy} onClick={onClose} className={quiet}>
-          {words.cancel}
-        </button>
+        {/* Asked for by itself, because Android offers only the photos already taken. */}
+        <input ref={camera} capture="environment" {...input} />
+        <input ref={library} {...input} />
+        {busy ? (
+          <p role="status" className="min-h-14 py-3 text-center text-xl font-semibold">
+            {t.reading}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => camera.current?.click()}
+              className={`${primary} text-xl! pointer-fine:hidden`} // a computer has no such camera
+            >
+              {t.take}
+            </button>
+            <button type="button" onClick={() => library.current?.click()} className={secondary}>
+              {t.choose}
+            </button>
+          </div>
+        )}
+        <p className={hint}>{t.goes}</p>
+        {onClose && (
+          <button type="button" disabled={busy} onClick={onClose} className={quiet}>
+            {words.cancel}
+          </button>
+        )}
       </div>
     );
   }
@@ -150,7 +151,17 @@ export function KeepLetter({ person, onKept, onClose }: Props) {
       <button type="submit" disabled={busy || !text.trim()} className={primary}>
         {words.save}
       </button>
-      <button type="button" disabled={busy} onClick={onClose} className={quiet}>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setText(null);
+          setPhoto(null);
+          setError(null);
+          onClose?.();
+        }}
+        className={quiet}
+      >
         {words.cancel}
       </button>
     </form>

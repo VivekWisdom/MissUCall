@@ -2,32 +2,29 @@
 
 import { useState } from "react";
 import type { Person } from "@/lib/people";
-import { chip, heading, label, secondary } from "@/lib/ui";
+import { card, chip, heading, label, secondary } from "@/lib/ui";
+import { Envelope } from "./envelope";
 import { KeepLetter } from "./keep-letter";
 import { useWords } from "./screens";
 
-type Props = { people: Pick<Person, "id" | "name" | "language">[]; onKept: () => void };
+type Props = { people: Pick<Person, "id" | "name">[]; onKept: () => void };
 
 /** The way in to `KeepLetter`: for one person on their page, or anyone from the calendar. */
 export function LetterFromHome({ people, onKept }: Props) {
   const words = useWords();
   const t = words.letter;
-  const [open, setOpen] = useState(false);
+  const alone = people.length === 1; // nobody to choose, so nothing to open first
+  const [opened, setOpened] = useState(false);
+  const open = alone || opened;
+  const [reads, setReads] = useState(0); // a fresh start after each one that is kept
   const [kept, setKept] = useState(false);
   const [chosen, setChosen] = useState<number | null>(null);
-  const person = people.length === 1 ? people[0] : people.find((one) => one.id === chosen);
+  const person = alone ? people[0] : people.find((one) => one.id === chosen);
 
   return (
-    <section className="flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-sm shadow-foreground/10">
+    <section className={`${card} flex flex-col gap-4`}>
       <h2 className={`${heading} flex items-center gap-3`}>
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden
-          className="size-8 shrink-0 fill-none stroke-accent stroke-2"
-        >
-          <rect x="3" y="5" width="18" height="14" rx="2" />
-          <polyline points="3.5 7 12 13.5 20.5 7" strokeLinejoin="round" />
-        </svg>
+        <Envelope />
         {t.title}
       </h2>
       {kept && (
@@ -41,13 +38,13 @@ export function LetterFromHome({ people, onKept }: Props) {
           className={secondary}
           onClick={() => {
             setKept(false);
-            setOpen(true);
+            setOpened(true);
           }}
         >
           {t.add}
         </button>
       )}
-      {open && people.length > 1 && (
+      {open && !alone && (
         <fieldset>
           <legend className={`${label} mb-3`}>{t.whose}</legend>
           <div className="flex flex-wrap gap-2">
@@ -68,11 +65,13 @@ export function LetterFromHome({ people, onKept }: Props) {
       )}
       {open && person && (
         <KeepLetter
-          key={person.id}
+          key={`${person.id}-${reads}`}
           person={person}
-          onClose={() => setOpen(false)}
+          onStart={() => setKept(false)}
+          onClose={alone ? undefined : () => setOpened(false)}
           onKept={() => {
-            setOpen(false);
+            setOpened(false);
+            setReads(reads + 1);
             setKept(true);
             onKept();
           }}

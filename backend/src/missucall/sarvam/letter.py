@@ -8,7 +8,6 @@ from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
 from ..core import letter
-from ..core.language import Language, code
 from . import prism
 
 logger = logging.getLogger("missucall.letter")
@@ -20,10 +19,10 @@ WAITING = {"pending", "accepted", "running"}
 DONE = {"completed", "partially_completed"}
 
 
-async def read(sarvam: AsyncSarvamAI, photo: bytes, language: Language) -> str:
+async def read(sarvam: AsyncSarvamAI, photo: bytes) -> str:
     """The text of the page, for the user to correct. Raises `letter.Refused`."""
     try:
-        text = letter.clean(await asyncio.wait_for(_parse(sarvam, photo, language), SECONDS))
+        text = letter.clean(await asyncio.wait_for(_parse(sarvam, photo), SECONDS))
     except (ApiError, httpx.HTTPError, TimeoutError) as error:
         logger.warning("reading a page failed (%s)", type(error).__name__)
         raise letter.Refused(letter.Problem.FAILED) from None
@@ -38,11 +37,11 @@ async def read(sarvam: AsyncSarvamAI, photo: bytes, language: Language) -> str:
     return text
 
 
-async def _parse(sarvam: AsyncSarvamAI, photo: bytes, language: Language) -> str:
+async def _parse(sarvam: AsyncSarvamAI, photo: bytes) -> str:
+    # No language: it read the same made-up letters equally well without one, in all 11.
     # The name of the user's file stays here: it can say who or where.
     job = await sarvam.doc_ai.parse(
         file=[("page.jpg", photo, "image/jpeg")],
-        language=code(language),
         content_type="handwritten",
         output_format="md",
     )
