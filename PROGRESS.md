@@ -7,6 +7,11 @@
 **Later** (see "Order" in `docs/plan.md`): five milestones hold all open work. M30, someone needs help, first. M33, trust and quality. M31, one app, both ways. M27, family together. M32, the phone line for everyone.
 
 ## 26 December
+- **M31, the server and web part (built, not online).** Two accounts connect and ring each other, with own hours, and the user's own phones ring for a call or for help. Tested only on a made-up database and with made-up answers from the API.
+  - Not proven: the migration has never run on Postgres, and no call between two accounts has gone through LiveKit.
+  - Not proven: Jumbo's message mode has not been heard or scored in any language, nor has "stop" or an emergency in it.
+  - Not proven: no push for `direct` or `help` has reached a phone. Joining after an emergency needs M30's change, which keeps the line open.
+  - Nobody fluent has checked the new texts in any language but English.
 - **Notifications in the user's browser are online.** Switched on in Settings, or from a small offer on Today that never comes back after "Not now". They tell the user at once when someone rang, may need help, chatted with Jumbo, or named a better time. Only the name shows, never what was said. No new package, and our own code does the encryption, checked against the example in the standard (RFC 8291).
   - Checked: real notifications through Google to Chrome on a Mac, in five languages, with a throwaway key. The screens fit a 360 px phone in all 11 languages. Not tried: a real Android phone, and an iPhone, where the site must first be added to the Home Screen.
   - The table is live, and the API and the worker have the same key. The user's test from the live site arrived.

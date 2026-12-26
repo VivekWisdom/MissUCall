@@ -134,7 +134,7 @@ function Day({
                 required
                 value={span[end]}
                 onChange={(event) => set({ ...span, [end]: event.target.value })}
-                className={`${field} min-w-0 px-2!`}
+                className={`${field} min-w-0 px-2! text-lg!`}
               />
             </label>
           ))}
@@ -190,7 +190,7 @@ export function OwnHoursSettings() {
   const [open, setOpen] = useState(false);
   return (
     <details
-      className="rounded-2xl border-2 border-foreground/20 px-5 py-4"
+      className="rounded-2xl border-2 border-foreground/20 px-3 py-4"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className={`${heading} cursor-pointer`}>{t.hours}</summary>

@@ -169,7 +169,7 @@ function Ring({ person }: { person: Person }) {
       return (
         <>
           <Now
-            logo="calm"
+            logo="together"
             what={phase === "ready" ? ring.call(name) : ring.callAnyway(name)}
             more={t.noAi}
           />
@@ -193,7 +193,7 @@ function Ring({ person }: { person: Person }) {
     case "ringing":
       return (
         <>
-          <Now logo="calm" what={t.calling(name)} more={t.noAi} />
+          <Now logo="together" what={t.calling(name)} more={t.noAi} />
           <button type="button" className={danger} onClick={giveUp}>
             {ring.leave}
           </button>
@@ -261,7 +261,7 @@ function Ring({ person }: { person: Person }) {
     case "talked":
       return (
         <>
-          <Now logo="goodbye" what={ring.youTalked(name)} />
+          <Now logo="together" what={ring.youTalked(name)} />
           <div className="text-left">
             <OurTime person={person} />
           </div>

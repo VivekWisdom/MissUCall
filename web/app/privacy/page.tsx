@@ -42,6 +42,22 @@ const KEPT: [string, string][] = [
     "Whether it’s an iPhone or an Android phone, the address that Apple or Google gives it for ringing, when it was paired and when it last rang. Their key to the app, and the code in the link you send them, are held only in a scrambled form. The code goes when it’s used or replaced, or in the daily clean-up once it has ended.",
   ],
   [
+    "If you connect with someone who has an account too",
+    "On your side, that you two are connected, that you said you are 18 or over, and when you agreed. An invite works once and for seven days, and we keep only a scrambled form of it. Each of you has your own space: neither sees the other’s notes, recaps, moods, calling hours, or what the other calls them. The invite shows the name you typed for yourself. Either of you can end it, and it then ends for both.",
+  ],
+  [
+    "When two accounts ring each other",
+    "Both of you keep who it was, when, and whether you talked. No AI is in that call. If nobody answers and the caller chooses to talk to Jumbo, the notes go only to the one who was rung. Jumbo says so first.",
+  ],
+  [
+    "If you choose when your phone may ring",
+    "The hours for each day and your time zone, and whether it may ring at any hour when someone may need help. Someone who rings you at another time learns only that your phone won’t ring now.",
+  ],
+  [
+    "If you use the phone app yourself",
+    "Its kind, the address that Google or Apple gives it for ringing, and its key in a scrambled form. They go when you sign out there. If you pick people from your contacts, the app gets only the ones you pick, and we keep only the names you then add. Picking someone never lets the app call them.",
+  ],
+  [
     "If people can ring a phone number that Jumbo answers",
     "So far only the maker of this app has such a number. For someone you add, a scrambled form of their number and its last four digits, never the number itself. For each call, when it was, whether it sounded like an emergency, and the same short notes, without a mood. A call from a number you haven’t saved is kept with its last four digits, and deleted after 30 days.",
   ],
@@ -90,12 +106,12 @@ const HANDLERS: [string, string, string][] = [
   ],
   [
     "Google",
-    "If you sign in with it, it knows that you use this app. If someone you call has the phone app on Android, it passes on each ring: your name, the call’s number, its language and when it ends. If you turn on notifications, the maker of your browser delivers them (Google, Apple, Mozilla or Microsoft). They are locked, so it can’t read them. They hold only a name and what happened, such as “They rang you”.",
+    "If you sign in with it, it knows that you use this app. If you or someone you call has the phone app on Android, it passes on each ring: the name to show, the kind of ring, the call’s number, its language and when it ends. If you turn on notifications, the maker of your browser delivers them (Google, Apple, Mozilla or Microsoft). They are locked, so it can’t read them. They hold only a name and what happened, such as “They rang you”.",
     "https://policies.google.com/privacy",
   ],
   [
     "Apple",
-    "Only if someone you call has the phone app on an iPhone. It passes on each ring, with the same four things.",
+    "Only if you or someone you call has the phone app on an iPhone. It passes on each ring, with the same things.",
     "https://www.apple.com/legal/privacy/",
   ],
   [
@@ -198,6 +214,9 @@ export default function PrivacyPage() {
             calls, moods, notes, reminders, what you kept about them and their paired phone go too.
           </li>
         </ul>
+        <p>
+          If you delete your account, everyone you were connected with is disconnected from you.
+        </p>
         <p>
           If this app called you, the person who added you can delete you. On a call, you can say
           “stop calling me”, ask Jumbo to keep something private, or say you don’t want your mood

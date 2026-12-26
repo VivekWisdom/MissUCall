@@ -86,7 +86,7 @@ export function AnswerScreen() {
   if (!call || phase === "over") {
     return (
       <>
-        <Now logo="calm" what={ring.ended} />
+        <Now logo="together" what={ring.ended} />
         {back}
       </>
     );
@@ -94,7 +94,7 @@ export function AnswerScreen() {
   if (phase === "ringing") {
     return (
       <>
-        <Now logo="calm" what={t.rings(call.name)} more={t.noAi} />
+        <Now logo="together" what={t.rings(call.name)} more={t.noAi} />
         <div className="flex flex-col gap-4">
           {error && (
             <p role="alert" className="text-xl text-danger">
@@ -134,7 +134,7 @@ export function AnswerScreen() {
   return (
     <>
       <Now
-        logo={phase === "talked" ? "goodbye" : "calm"}
+        logo="together"
         what={phase === "talked" ? ring.youTalked(call.name) : t.missed(call.name)}
       />
       {phase === "talked" ? (

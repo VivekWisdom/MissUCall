@@ -1,6 +1,6 @@
 # Project guide
 
-An app that gets people talking to family and friends. It rings someone in the user's cloned voice, connects both people if they are free, and otherwise lets an AI companion chat and send a recap. The goal is real conversations between people, not AI minutes.
+An app that gets people talking to family and friends. Two people with accounts ring each other directly, with no AI in the call. For someone without an account, it rings them in the user's cloned voice and connects both people if they are free. When someone can't talk, an AI companion chats and sends a recap. The goal is real conversations between people, not AI minutes.
 
 See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief is `PROMPT.md`, kept local and out of git.
 
@@ -36,7 +36,7 @@ See `docs/plan.md` for the design and `PROGRESS.md` for status. The full brief i
 - Never call anyone without recorded consent. "Stop calling me" blocks all later calls.
 - Asked whether it is the user, or "Are you a real person?", the AI always says it is an AI.
 - No medical, legal or financial advice. Emergency: say to call 112, end the chat, alert the user at once.
-- Call only between 9 AM and 8 PM in the person's time zone.
+- Ring people only within their hours: the ones they chose themselves if they have an account, otherwise 9 AM to 8 PM in their time zone. The server decides. Only a call for help may ring the user's own phone outside them, and they can switch that off.
 - People can delete their data. Deleting a user also deletes the cloned voice at Sarvam.
 - Private items never appear in the recap, including through the mood reason.
 - Mood comes from words, not tone. Below the threshold it is `not_sure`. Adults only. Never a diagnosis.
@@ -107,6 +107,16 @@ Each rule needs an automated test.
 - `user_key()` decides whose space a browser sees. Never set `LOCAL_OWNER` on a server: it makes every visitor the owner.
 - `HOSTED=1` is set only on Vercel and in the worker's Dockerfile. A local worker uses the agent name `missucall-call-local`, so it never answers public calls.
 - Run `supabase db push` before deploying code that reads a new column.
+- Two connected accounts each keep their own `people` row, joined by `linked_user_id`. Never read or show anything from the other one's space. The few reads that cross are in `stores/accounts.py` and `stores/direct.py`, and what they find only answers whether someone may be rung. `why_not_call` stays the one place that says no.
+- `people.linked_user_id` has no foreign key on purpose: a second one to `users` makes every `people(*,users(...))` request ambiguous. `forget_user` clears it.
+- Accepting an invite is the consent, and needs a Google account, 18 or over, and "I agree". Ending it sets `stopped_at` on both rows. Only a new invite and a new yes undo that. An invite works once, for 7 days, never for its sender. We never send one.
+- Nobody may learn the hours of a connected person (`hides_hours`): no screen or route says "outside hours", only "silent" after they press Call.
+- `core/hours.py` holds the hours each user chose. Null means not chosen, so 9 AM to 8 PM.
+- A direct call (`api/direct.py`) is two rows in `calls`, one in each space. The one who was rung gets the incoming one, and Jumbo's message hangs only on that. Use `/talk` for connected people, and `/ring` for everyone else and for "Send a link instead".
+- When nobody answers, `worker/message.py` runs the same companion and safety checks for the caller: the AI disclosure first, no cloned voice, no mood, nothing from earlier calls, and nothing the other one wrote about them.
+- Emergencies ring the user's own phones through `notify.tell` (`rings.for_help`), never for a number that isn't on their list. `api/help_ring.py` lets the user in only after Jumbo has said to call 112. The worker needs `FCM_SERVICE_ACCOUNT` for that.
+- `web/lib/phone-app.ts` is the bridge to our Android app. In a normal browser it does nothing. People picked from contacts are only names to tick: nothing is saved before Add, and it is never consent.
+- `tests/world.py` has two accounts on a made-up database (`tests/fake_db.py`). Test there what each may see. A new column needs a default in `fake_db.py`.
 - `core/setup.py` lists the setup steps, and `STEPS` in `web/lib/people.ts` must match. A step only says where someone is. It never grants consent.
 - Anything that costs money for a visitor goes through `allow()` in the API, with its limit in `core/limits.py`. Usage rows outlive the visitor, so deleting a space doesn't reset the shared limit.
 - A visitor at the daily call limit is told when making the link (`store.used_up`, which counts nothing). The call itself is counted when it is answered. On the called person's page only `busy` means "try again soon".

@@ -31,7 +31,7 @@ export function useLine(onEnd: () => void) {
   return { enter, hangUp, status };
 }
 
-/** What is going on, in large letters. */
+/** What is going on, in large letters. The elephant is Jumbo, so between two people it is `together`. */
 export function Now({
   logo,
   what,

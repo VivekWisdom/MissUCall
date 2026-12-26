@@ -675,6 +675,8 @@ Asked for on 26 December. Nothing is built. It replaces today's split, where one
 
 Jumbo opening the call in the user's cloned voice stays, for relatives who have no account.
 
+**Built, not online (26 December), on the server and the website:** steps 1 to 5: sign-in for the app, own hours, connecting two accounts, ringing each other, Jumbo's message when nobody answers, and the user's own phones ringing for a call or for help. Accounts are for people of 18 or over. The iPhone app isn't built.
+
 **In this order, each useful alone**
 
 1. **Sign up and sign in on Android, with all the screens.** The Android app shows our website inside it, and keeps its own code for what a website can't do: ringing, contacts, notifications. So both are always the same, in all 11 languages, and nothing is written twice. Needs one new package, `react-native-webview`. Google refuses its sign-in page inside such a view, so sign-in opens in the phone's browser and comes back with a code that works once.
