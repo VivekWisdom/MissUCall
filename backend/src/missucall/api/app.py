@@ -1465,7 +1465,7 @@ async def other_calls(user: MyUser) -> list[OtherCall]:
     if not user.auth_user_id and not await has_line(user):
         return []
     known = await store.rang_lately(user.id)
-    others = await store.other_calls_of(user.id) if has_line(user) else []
+    others = await store.other_calls_of(user.id) if await has_line(user) else []
     shown = []
     for person, row in known:
         [row] = await in_their_language(user, person, [row])

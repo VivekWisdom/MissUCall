@@ -33,6 +33,11 @@ worker = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A check that nobody waits for counts as passed: `if may_do_it(user)` is always true.
+filterwarnings = [
+    "error:coroutine '[a-z_]+' was never awaited:RuntimeWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+]
 
 [tool.ruff]
 line-length = 100
