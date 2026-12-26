@@ -243,7 +243,7 @@ export function PersonScreen({ id }: { id: string }) {
             <section className="flex flex-col gap-3">
               <h2 className={heading}>{words.settings.calls}</h2>
               <p className={hint}>{words.settings.callsHint}</p>
-              <CallsWith key={person.language} person={person} offered={me.call_languages} />
+              <CallsWith person={person} offered={me.call_languages} onSaved={reload} />
               {!person.is_practice && <p className={hint}>{words.settings.theirName}</p>}
             </section>
           )}
