@@ -1,4 +1,4 @@
-"""App-wide settings. The product name lives only in app.config.json at the repo root."""
+"""App-wide settings. The product name and its ID live only in app.config.json at the repo root."""
 
 import json
 import os
@@ -30,16 +30,27 @@ load_dotenv(ROOT / ".env")
 
 
 @lru_cache
+def _app() -> dict[str, str]:
+    return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+
+
 def app_name() -> str:
-    return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))["name"]
+    """What people see."""
+    return _app()["name"]
+
+
+def app_id() -> str:
+    """For names that other services and installed apps know us by. It stays when the name changes."""
+    return _app()["id"]
 
 
 def agent_name() -> str:
     """The name LiveKit uses to send a call to our worker.
 
-    A worker on someone's computer has another name, so it never answers a real visitor's call.
+    Vercel and LiveKit must agree on it, or no call gets Jumbo. So it comes from the ID, never the
+    name. A worker on someone's computer has another name, so it never answers a real visitor's call.
     """
-    return f"{app_name().lower()}-call" + ("" if HOSTED else "-local")
+    return f"{app_id()}-call" + ("" if HOSTED else "-local")
 
 
 def local_owner() -> bool:

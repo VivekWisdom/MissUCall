@@ -72,9 +72,10 @@ test("the first voice is always said to be an AI", () => {
 
 test("the product name is typed nowhere in the app", () => {
   const files = readdirSync("src", { recursive: true, encoding: "utf8" })
-    .filter((file) => /\.tsx?$/.test(file))
+    .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".test.ts"))
     .map((file) => `src/${file}`);
   for (const file of [...files, "app.config.ts", "package.json"]) {
-    assert.ok(!readFileSync(file, "utf8").toLowerCase().includes(app.name.toLowerCase()), file);
+    const text = readFileSync(file, "utf8").toLowerCase();
+    for (const name of [app.name, app.id]) assert.ok(!text.includes(name.toLowerCase()), `${name} in ${file}`);
   }
 });

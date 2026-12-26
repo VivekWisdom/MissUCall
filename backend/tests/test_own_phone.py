@@ -12,7 +12,6 @@ import pytest
 
 from missucall.api import app as module
 from missucall.api import phone
-from missucall.config import app_name
 from missucall.stores import own_phones
 
 from .world import ANDROID
@@ -43,7 +42,7 @@ def code_in(address):
 def test_the_app_signs_in_with_a_code_and_the_browser_gets_no_session(world):
     verifier, challenge = proof()
     address, browser = back_from_google(world, challenge)
-    assert address.startswith(f"{app_name().lower()}://signed-in?code=")
+    assert address.startswith("missucall://signed-in?code=")
     assert "space" not in browser.cookies and world.db.rows("sessions") == []
     code = code_in(address)
     assert code not in str(world.db.tables)  # only its fingerprint is kept
@@ -103,7 +102,7 @@ def test_a_failed_sign_in_goes_back_to_the_app_without_a_code(world):
     browser = world.browser()
     browser.get("/api/sign-in", params={"app": proof()[1]})
     address = browser.get("/api/sign-in/back?error=access_denied").headers["location"]
-    assert address == f"{app_name().lower()}://signed-in?failed=1"
+    assert address == "missucall://signed-in?failed=1"
 
 
 # --- the phone

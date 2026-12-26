@@ -5,8 +5,9 @@ import app from "../app.config.json";
 import { ALL_LANGUAGES, htmlLang } from "../web/lib/languages.ts";
 import { wordsFor } from "./src/words.ts";
 
-// Everything that carries the product name comes from it, also the link `<name>://pair?code=`.
-const slug = app.name.toLowerCase();
+// The project, the site, the stores and the links `<id>://pair?code=` know the app by its ID, which
+// stays when the name changes.
+const slug = app.id;
 const site = process.env.EXPO_PUBLIC_SITE ?? `https://${slug}.vercel.app`;
 /** Chosen once: neither store lets it change after the first upload. */
 const id = process.env.APP_ID ?? `app.${slug}`;

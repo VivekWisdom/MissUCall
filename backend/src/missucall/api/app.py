@@ -33,7 +33,7 @@ from pydantic import AfterValidator, BaseModel, Field, ValidationError
 from sarvamai.core.api_error import ApiError
 
 from .. import faults, notify, phone_line, push, sign_in, store
-from ..config import agent_name, app_name, local_owner, owner_code
+from ..config import agent_name, app_id, app_name, local_owner, owner_code
 from ..core import (
     availability,
     incoming,
@@ -1794,8 +1794,8 @@ async def finish_sign_in(
 
 
 def app_link(**query: str) -> str:
-    """Opens the phone app. Its scheme is the product name, as in mobile/app.config.ts."""
-    return f"{app_name().lower()}://signed-in?{urlencode(query)}"
+    """Opens the phone app. Its scheme is the app's ID, as in mobile/app.config.ts."""
+    return f"{app_id()}://signed-in?{urlencode(query)}"
 
 
 @app.post("/api/sign-out", status_code=204)
