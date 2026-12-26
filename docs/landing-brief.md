@@ -10,12 +10,12 @@ Vivek asked for this on 25 December 2026. The logo, its motion, the icons and th
 
 ## What the logo means
 
-The elephant is Jumbo, the AI. Its trunk is the U in the name, and the trunk is also a phone. It holds the line while the user is busy, and ducks out when they join. The U is then the line between two phones.
+The elephant is the AI, and has the same name as the app. It holds a phone receiver in its trunk. It keeps the line while the user is busy, and ducks out when they join. What is left is the line between two phones. In the name itself, a thread hangs from the first o to the last.
 
 That is the same story as the cups and thread: two people, one line. So let them share it. Some ways to try:
 
 - The thread runs from one cup to the other. The elephant holds it up in the middle while someone is missing, then lets go and leaves, and the thread pulls tight between the two cups.
-- The curve of the slack thread is a U, like the trunk.
+- The curve of the slack thread is the one under the name.
 - In "You join", the elephant leaves. In "You can't", it stays and holds the thread.
 
 Pick the strongest and drop the rest. One good moment is better than an elephant in every section.
@@ -24,7 +24,7 @@ Pick the strongest and drop the rest. One good moment is better than an elephant
 
 | Thing | Where |
 |---|---|
-| Name with the elephant, playing its opening once | `components/logo/opening-wordmark.tsx` |
+| Icon and name with the thread, playing its opening once | `components/logo/opening-wordmark.tsx` |
 | The same, still | `components/logo/wordmark.tsx` |
 | Square logo that shows how a call is going (`ringing`, `hello`, `join`, `company`, `together`, `goodbye`, `calm`) | `components/logo/logo-mark.tsx` |
 | The elephant alone, to place in a drawing | `components/logo/elephant.tsx`, with poses from `lib/logo-motion.ts` |
@@ -35,7 +35,7 @@ Pick the strongest and drop the rest. One good moment is better than an elephant
 
 **Type:** Baloo 2 for headings (`font-display`, already set on `h1` to `h3`) and Mukta for the rest. Bengali falls back to Hind Siliguri.
 
-**Lines:** "Call the ones you miss." is the tagline and "Voices You Love" goes with the name in titles. Both are in `app.config.json`. "Miss U? Call." can close the page.
+**Lines:** "Call the ones you miss." is the tagline and "Voices You Love" goes with the name in titles. Both are in `app.config.json`. The tagline also closes the page.
 
 ## Rules that still hold
 
