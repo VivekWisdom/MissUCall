@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import type { ExpoConfig } from "expo/config";
+import { withGradleProperties } from "expo/config-plugins";
 import app from "../app.config.json";
 import { ALL_LANGUAGES, htmlLang } from "../web/lib/languages.ts";
 import { wordsFor } from "./src/words.ts";
@@ -104,4 +105,18 @@ const config: ExpoConfig = {
   ],
 };
 
-export default config;
+const GRADLE = {
+  // Shrinking stops at a class that LiveKit's WebRTC names but doesn't contain, and it could also
+  // remove code that is only called from native code. So it stays off.
+  "android.enableMinifyInReleaseBuilds": "false",
+  // Real phones only. The other two are for emulators on a PC.
+  reactNativeArchitectures: "armeabi-v7a,arm64-v8a",
+};
+
+export default withGradleProperties(config, (made) => {
+  made.modResults = [
+    ...made.modResults.filter((line) => line.type !== "property" || !(line.key in GRADLE)),
+    ...Object.entries(GRADLE).map(([key, value]) => ({ type: "property" as const, key, value })),
+  ];
+  return made;
+});
