@@ -24,14 +24,14 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from . import rings, store
-from .config import app_name
+from .config import app_name, app_site
 from .core.rules import Person
 from .logs import quiet_http
 
 logger = logging.getLogger("missucall.notify")
 quiet_http()
 
-SITE = "https://missucall.vercel.app"  # says who sends, as the standard asks. No email address
+SITE = app_site()  # says who sends, as the standard asks. No email address
 BROWSERS = 10  # of one user
 ANSWERS_WITHIN = 5  # seconds
 WAITS_SECONDS = 24 * 60 * 60  # for a phone that is off. After a day it is on Today anyway

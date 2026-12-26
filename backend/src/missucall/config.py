@@ -1,4 +1,4 @@
-"""App-wide settings. The product name and its ID live only in app.config.json at the repo root."""
+"""App-wide settings. The product name, its ID and its address live only in app.config.json at the repo root."""
 
 import json
 import os
@@ -42,6 +42,11 @@ def app_name() -> str:
 def app_id() -> str:
     """For names that other services and installed apps know us by. It stays when the name changes."""
     return _app()["id"]
+
+
+def app_site() -> str:
+    """The main address. Only for what has no visitor: their links keep the address they are on."""
+    return _app()["site"]
 
 
 def agent_name() -> str:

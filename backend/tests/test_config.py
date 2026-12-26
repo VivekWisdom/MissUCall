@@ -1,6 +1,7 @@
 """What differs between a computer and the public site."""
 
-from missucall import config
+from missucall import config, notify
+from missucall.api import ring_out
 from missucall.api.app import app_link
 
 
@@ -23,6 +24,12 @@ def test_the_hidden_names_stay_when_the_product_name_changes(monkeypatch):
 
 def test_the_id_never_changes():
     assert config.app_id() == "missucall"
+
+
+def test_what_has_no_visitor_uses_the_main_address():
+    assert config.app_site() == "https://www.elefonto.com"  # no slash at the end: paths follow
+    assert notify.SITE == config.app_site()
+    assert ring_out.WEBHOOK == "https://www.elefonto.com/api/line/rang"
 
 
 def test_nobody_is_the_owner_by_default_on_a_host(monkeypatch):

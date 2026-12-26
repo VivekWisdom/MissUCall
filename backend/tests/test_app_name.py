@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from missucall.config import app_name
+from missucall.config import app_name, app_site
 from missucall.core.language import Language
 from missucall.core.ring_out import opening
 from missucall.core.words import CALL_WORDS
@@ -50,6 +50,11 @@ def test_every_folder_is_looked_through():
 
 def test_name_is_not_hard_coded():
     assert files_with(app_name()) == []
+
+
+@pytest.mark.parametrize("address", ["elefonto.com", "vercel.app"])
+def test_the_address_is_not_hard_coded(address):
+    assert files_with(address) == []
 
 
 @pytest.mark.parametrize("old", OLD_NAMES)
@@ -100,3 +105,11 @@ def test_the_ai_is_called_the_same_wherever_people_meet_it(language):
 def test_the_documents_have_the_name(file):
     lines = (ROOT / file).read_text(encoding="utf-8").splitlines()
     assert {f"# {app_name()}", f"title: {app_name()}"} & set(lines)
+
+
+@pytest.mark.parametrize("file", ["README.md", "CITATION.cff", "docs/plan.md"])
+def test_the_documents_have_the_main_address(file):
+    text = (ROOT / file).read_text(encoding="utf-8")
+    assert app_site() in text
+    assert "missucall.vercel.app" not in text
+    assert "VivekWisdom/MissUCall" not in text
