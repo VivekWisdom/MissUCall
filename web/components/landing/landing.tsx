@@ -16,6 +16,9 @@ import { callLanguages, NOT_YET, PROMISES, SARVAM } from "./words";
 const wide = "mx-auto w-full max-w-6xl px-6 md:px-12";
 const tan = "text-[#e0ab74]"; // the same cup on green, where the brown would sink in
 
+/** Off until the film is made again: it still shows the app's old name and logo. */
+const SHOW_FILM = false;
+
 /** Sarvam's own file, unchanged, as sarvam.ai/brand-guidelines asks: black on light, linked. */
 function PoweredBy() {
   return (
@@ -121,16 +124,18 @@ export function Landing({ inside }: { inside?: boolean }) {
 
       <TryACall />
 
-      <section className={`${wide} flex flex-col gap-6 pt-16 md:gap-8 md:pt-24`}>
-        <h2 className="text-4xl leading-tight font-semibold tracking-tight md:text-5xl">
-          See it for real
-        </h2>
-        <Watch />
-        <p className="text-lg text-muted">
-          Setup, then two practice calls in Hindi, filmed in the app and cut short. The names are
-          made up, and every voice is a stock AI voice.
-        </p>
-      </section>
+      {SHOW_FILM && (
+        <section className={`${wide} flex flex-col gap-6 pt-16 md:gap-8 md:pt-24`}>
+          <h2 className="text-4xl leading-tight font-semibold tracking-tight md:text-5xl">
+            See it for real
+          </h2>
+          <Watch />
+          <p className="text-lg text-muted">
+            Setup, then two practice calls in Hindi, filmed in the app and cut short. The names are
+            made up, and every voice is a stock AI voice.
+          </p>
+        </section>
+      )}
 
       <Joys />
 
